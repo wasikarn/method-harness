@@ -14,7 +14,7 @@ read at execution time. Provenance for all of it: `provenance.md`.
 
 ## Phase 1 — Diverge prompt (per Agent call)
 
-The Agent tool takes one prompt; put the DIVERGENT block first, then this payload.
+The Agent tool (Codex: `spawn_agent`'s `message`) takes one prompt; put the DIVERGENT block first, then this payload.
 
 ```
 PROBLEM:
@@ -75,9 +75,9 @@ Source: `provenance.md`'s "3-axis scoring rubric source" section.
 
 ## Critic invocation (default path)
 
-Collect the Phase 1 `ideas[]` JSON into the envelope in `${CLAUDE_SKILL_DIR}/../../../agents/ideate-critic.md` (open it via `realpath`; give each idea an
+Collect the Phase 1 `ideas[]` JSON into the envelope in `agents/ideate-critic.md` (at the repo root, `../../../` from the skill folder; open it via `realpath`; give each idea an
 `id` `i1`..`iN` and its branch's `frameId` and `frameLabel`; pass `options` `{"topK": 3}` and `rankPy`, the
-rank.py path SKILL.md gives) and pass it as the whole prompt of one `subagent_type: ideate-critic` Agent call; parse its final message
+rank.py path SKILL.md gives) and pass it as the whole prompt of one `subagent_type: ideate-critic` Agent call (Codex: one `spawn_agent` call, `fork_turns: "none"`, its `message` the critic file's body then the envelope); parse its final message
 as JSON (a reply with text outside the braces is a parse failure, reported like a failed
 branch) and render the output shape from its returned `scores`, `clusters`,
 `shortlist`, `shortlistReasons`, `nonObviousPick`, `nonObviousPickReason`, `runnerUp`,

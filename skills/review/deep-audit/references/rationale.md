@@ -43,8 +43,8 @@ turns "checked and cleared" and "never looked" into different, citable strings.
 intentionally left unchanged: it backs many unrelated Rule-4 validator dispatches. This skill's
 `check-verdict.py` validates against the unconditional 6-key contract, so an
 agent following the 5-field shape is rejected:
-`echo '{"pass": true, "findings": [], "checked": [{"claim": "x", "evidence": "a.py:1"}], "scope_ok": true, "unexpected_files": []}' | python3 "${CLAUDE_SKILL_DIR}/scripts/check-verdict.py"`
-exits 1 on `missing=['contract_version']`.
+`echo '{"pass": true, "findings": [], "checked": [{"claim": "x", "evidence": "a.py:1"}], "scope_ok": true, "unexpected_files": []}' | python3 "<skill folder>/scripts/check-verdict.py"`
+(`<skill folder>` holds SKILL.md, one level above this file) exits 1 on `missing=['contract_version']`.
 
 ## Step 3: how check-verdict.py parses a raw message
 

@@ -12,6 +12,17 @@ Divergent ideation: five isolated generator agents under different cognitive fra
 critic agent that scores, clusters, ranks and deepens. Explicit (`ideate <problem>`,
 "brainstorm") and auto-routed invocations run the same algorithm.
 
+**In Codex.** Codex leaves the `CLAUDE_SKILL_DIR` placeholder below as text: put the folder that
+holds this SKILL.md in its place (its location in the skills list, without `/SKILL.md`), and
+open `../../../` paths with the shell (`cat`), which follows the symlink. Every Agent call
+becomes `spawn_agent` with `fork_turns: "none"` (the Isolation invariant needs a branch that
+sees no parent history) and the same prompt as `message`; collect replies with `wait_agent`.
+For the critic, the `message` is the body of `../../../agents/ideate-critic.md` (below its
+frontmatter) followed by the envelope. Codex cannot apply that file's Opus pin or its
+Bash-only tool list, so the critic grades on the session's model. Without `spawn_agent`, take
+the opt-in host path and run the branches yourself one after another; each later branch has
+seen the earlier ones, so say in the brief that isolation was lost.
+
 ## Pre-flight gate
 
 A run costs 6 Agent calls (8 on the opt-in host path), 30-90 s, and 5-10x a direct

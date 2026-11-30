@@ -25,6 +25,6 @@ Three `--auto-archive` invocations, run in order:
 
 1. **plan** — `--auto-archive --dry-run --json` → the action plan (what would move, projected before/after size) without touching the store. Never skip straight to apply: drift the plan review and you `mv` entries you meant to keep.
 2. **apply** — `--auto-archive --yes` → executes the reversible `mv`s (collapsed pointers stay grep-able in `_archive/`; never `rm`).
-3. **status** — `python3 "${CLAUDE_SKILL_DIR}/scripts/memory-lint.py"` (detector mode) → current finding count + load-budget %; run before and after an apply to read the size delta.
+3. **status** — `python3 "<skill folder>/scripts/memory-lint.py"` (detector mode; `<skill folder>` holds SKILL.md, one level above this file) → current finding count + load-budget %; run before and after an apply to read the size delta.
 
 Reach for trim when MEMORY.md is over its 200-line / 25KB cap or after a big session; for routine link/index checks the default detector is enough.

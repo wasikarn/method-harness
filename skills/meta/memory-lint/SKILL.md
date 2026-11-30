@@ -11,6 +11,10 @@ Deterministic bookkeeping check for the auto-memory store. Claude Code only warn
 `MEMORY.md` nears its 200-line / 25 KB load cap; nothing else resolves `[[wikilinks]]`, finds
 orphans or notices index drift. Semantic review of memory content is out of scope.
 
+**In Codex.** Codex leaves the `CLAUDE_SKILL_DIR` placeholder below as text: put the folder that
+holds this SKILL.md in its place (its location in the skills list, without `/SKILL.md`). The
+store is still Claude Code's (`~/.claude/projects/<project>/memory`).
+
 ## The loop
 
 1. **Run the detector.** Exit code equals the finding count, so `0` proves a clean store.

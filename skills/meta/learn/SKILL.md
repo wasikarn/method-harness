@@ -22,6 +22,16 @@ them.
 Read `references/autonomy-posture.md` before the first write of a run, or when a candidate looks
 like something native auto-memory should have caught.
 
+**In Codex.** Codex leaves the `CLAUDE_SKILL_DIR` placeholder below as text: put the folder that
+holds this SKILL.md in its place (its location in the skills list, without `/SKILL.md`).
+`find-transcript.sh` and `transcript-user-turns.py` read Claude Code transcripts only. For a
+Codex session, step 1 is `ls ~/.codex/sessions/*/*/*/rollout-*-"$CODEX_SESSION_ID".jsonl`, and
+step 2's operator-turn filter is
+`jq -c 'select(.type=="event_msg" and .payload.item.type=="UserMessage") | {timestamp, uuid: .payload.item.id, text: (.payload.item.content | map(.text // "") | join(" "))}' <path>`;
+the keyword pass and the rest of the procedure stay the same. The memory store is Claude
+Code's (`~/.claude/projects/...`); Codex's own memory lives in `~/.codex/memories`, which this
+skill does not write.
+
 ## Procedure
 
 1. **Locate the transcript.** Run `bash "${CLAUDE_SKILL_DIR}/scripts/find-transcript.sh"`. It

@@ -25,7 +25,7 @@ except its Failure modes section, which `SKILL.md` loads before reporting.
   3 agents) on the wrong artifact; one confirmation question is far cheaper.
 - `ideate` output is out of scope: a freshly brainstormed idea has no external primary source,
   so every Phase 1/2 check would degrade to `Not independently checkable`.
-  `agents/ideate-critic.md` scores ideate's own ideas instead.
+  `agents/ideate-critic.md` (at the repo root, `../../../` from the skill folder) scores ideate's own ideas instead.
 
 ## Phase 1: saving the source
 
@@ -74,7 +74,7 @@ except its Failure modes section, which `SKILL.md` loads before reporting.
   verification.
 - The attacker is `general-purpose`, not `plan-reviewer`, which hard-stops when handed a summary
   rather than a plan artifact (`agents/plan-reviewer.md`).
-- The Agent tool has no per-invocation `disallowedTools` (that field exists only in agent
+- The Agent tool (Codex: `spawn_agent`) has no per-invocation `disallowedTools` (that field exists only in agent
   frontmatter), so the attacker keeps `Bash` and has no sandbox; the `git status --porcelain`
   diff is the behavioral backstop.
 

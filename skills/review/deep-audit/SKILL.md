@@ -9,6 +9,16 @@ Audit everything implemented or changed in this session as if someone else built
 session output is a set of claims; each one is true only once evidence outside the model's own
 memory says so.
 
+**In Codex.** Codex leaves the `CLAUDE_SKILL_DIR` placeholder in the commands below as text: put
+the folder that holds this SKILL.md in its place (its location in the skills list, without
+`/SKILL.md`), and open `../../../` paths with the shell (`cat`, `ls`), which follows the
+symlink. Dispatch steps 3 and 6 with `spawn_agent` (`fork_turns: "none"`, so the checker never
+sees your claims; the brief goes in `message`), then `wait_agent`. Step 6's brief starts with
+the text of `../../../agents/blind-spot-hunter.md`, read from this folder. Codex cannot apply
+that file's model pin or tool list, so the checkers are read-only by request, not by
+enforcement. Without `spawn_agent`, run each checker pass yourself after the main pass, working
+from the brief alone, and list "checker not independent" under Remaining risks.
+
 ## 1. Reconstruct scope from the tree, not from memory
 
 Scope is what git shows, since a compacted session remembers a retelling, not the work. Find

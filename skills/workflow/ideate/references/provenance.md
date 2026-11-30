@@ -38,7 +38,7 @@ how many waves a skill runs.
 Source for the algorithm shape: upstream
 `/tmp/adhd-repo/skills/adhd/SKILL.md:47-82` and
 `/tmp/adhd-repo/src/engine.ts:28-36, 61-101`. The
-`kbg-vs-adhd.md` doc (read via Bash: `cat "${CLAUDE_SKILL_DIR}/../../../docs/research/kbg-vs-adhd.md"`)
+`kbg-vs-adhd.md` doc (read via Bash: `cat "<skill folder>/../../../docs/research/kbg-vs-adhd.md"`, where `<skill folder>` holds SKILL.md)
 records the port decisions (deterministic frame pick replacing
 `Math.random()`, no zod, parse-failure surface-not-swallow).
 
@@ -107,7 +107,7 @@ before any of these is cited again.
 
 ## Cross-references
 
-- **Why this exists** — `kbg-vs-adhd.md` (read via Bash: `cat "${CLAUDE_SKILL_DIR}/../../../docs/research/kbg-vs-adhd.md"`)
+- **Why this exists** — `kbg-vs-adhd.md` (read via Bash: `cat "<skill folder>/../../../docs/research/kbg-vs-adhd.md"`, where `<skill folder>` holds SKILL.md)
   records the port decisions, the eval-rigor limitation (n=1
   upstream), and the things explicitly rejected.
 - **5-agent design limit (load-bearing)** — this skill's 2-wave
@@ -115,7 +115,7 @@ before any of these is cited again.
   peak-concurrent cap when the skill was designed (raised to 10 on 2026-10-05); the lead
   applies it by clamping the work-list before spawning, and the skill keeps 5 as its own limit.
 - **Fresh-context critic pattern** —
-  `${CLAUDE_SKILL_DIR}/../../../agents/ideate-critic.md`
+  `agents/ideate-critic.md` (repo root, `../../../` from the skill folder)
   is the kbg-native critic used for the same-model-critic-circularity
   caveat (`SKILL.md`, "Phase 2: Focus"). Score + cluster +
   deepen are engineered to be re-pointable at this fresh-context
@@ -132,7 +132,7 @@ before any of these is cited again.
   built.
 - **Eval rigor limitation (explicit)** — this skill ports
   faithfully from an n=1 upstream demo. The
-  `kbg-vs-adhd.md`'s "Eval rigor limitation" section (read via Bash: `cat "${CLAUDE_SKILL_DIR}/../../../docs/research/kbg-vs-adhd.md"`)
+  `kbg-vs-adhd.md`'s "Eval rigor limitation" section (read via Bash: `cat "<skill folder>/../../../docs/research/kbg-vs-adhd.md"`, where `<skill folder>` holds SKILL.md)
   is the load-bearing
   disclaimer: treat this as a structured brainstorming tool, not
   a quality-validated generator. That doc is frozen research: its

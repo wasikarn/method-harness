@@ -15,6 +15,16 @@ reconciles and ships a scored adopt/defer/reject decision. Converges on an alrea
 idea, the reverse of `ideate` (which diverges new ideas from an open problem). Why each rule
 exists: `references/rationale.md` (not needed to run).
 
+**In Codex.** Codex leaves the `CLAUDE_SKILL_DIR` placeholder below as text: put the folder that
+holds this SKILL.md in its place (its location in the skills list, without `/SKILL.md`), and
+open `../../../` paths with the shell (`cat`, `ls`), which follows the symlink. Each Agent call
+(Phase 1's two analysts, Phase 2's attacker) becomes `spawn_agent` with `fork_turns: "none"` and
+the same brief as `message`; collect the results with `wait_agent`. The attacker is read-only by
+request in both tools; the `git status --porcelain` diff stays the check. Without `spawn_agent`,
+run Agent A, then Agent B, then the attacker yourself, one after another, each from its brief
+alone; that loses isolation (each later pass has seen the earlier ones), so mark the adversarial
+criterion `insufficient evidence` in Phase 3.
+
 ## Pre-flight gate
 
 Explicit invocation (`idea-audit <source>`, "audit this for adoption") skips checks 1-2 below;

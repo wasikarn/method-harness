@@ -1,6 +1,6 @@
 # deep-audit: step 3 Claude checker
 
-Load before dispatching step 3's Claude `general-purpose` agent.
+Load before dispatching step 3's Claude `general-purpose` agent (in Codex: the `spawn_agent` checker SKILL.md names).
 
 ## Return contract
 
@@ -13,8 +13,9 @@ unexpected_files[]}`, **not** `docs/reference/spawn-brief.md`'s 5-field
 Pipe the
 agent's raw final message (never a fence-stripped copy) to the same script:
 ```
-python3 "${CLAUDE_SKILL_DIR}/scripts/check-verdict.py" <<< "$AGENT_FINAL_MESSAGE"
+python3 "<skill folder>/scripts/check-verdict.py" <<< "$AGENT_FINAL_MESSAGE"
 ```
+`<skill folder>` is the folder that holds this skill's SKILL.md, one level above this file.
 The script checks a literal `NEEDS-DECISION` first, then requires exactly one candidate object
 that fully validates (exact keys, booleans, non-empty `checked[]`, citation-shaped `evidence`);
 its docstring has the parsing detail. Exit 0 with the validated JSON on stdout means accept;
