@@ -111,7 +111,7 @@ LCP, FCP, TTFB).
 Stop when any of these holds: report what you found, then ask the user the open question:
 - A change **regresses another metric** while improving the target one (e.g. a memoization that grows bundle size, a cache that adds a memory leak)
 - The **same bottleneck persists after 3 optimization attempts** (likely an architectural issue, not a local fix)
-- The fix requires **architectural changes** (data-layer redesign, framework swap) — not a local optimization; hand off to the `mh:backend-architect` agent for the redesign
+- The fix requires **architectural changes** (data-layer redesign, framework swap) — not a local optimization; hand off to the `backend-architect` agent for the redesign
 
 ## Performance Report Format
 
@@ -127,10 +127,10 @@ Reporting rules:
 - **The applied fix must match the numbers you report.** If you ship a smaller-diff approximation instead of the table's named "Better Alternative" (e.g. a sorted-insert array instead of a full heap), your complexity and "Estimated impact" figures must describe what you actually applied — not the table's asymptotic entry for a technique you didn't build. Trace or simulate the shipped code's real operation count before quoting a multiplier.
 - A benchmark number is one noisy measurement, not a stable constant — round to reflect that (e.g. "~85–100x" from repeated runs, not a single run's "84.4x" quoted to four figures) unless you've actually run it more than once.
 
-## Scope vs mattpocock-skills:diagnosing-bugs
+## Scope vs diagnosing-bugs
 
 A reported slowdown or performance *regression* ("this got slow") is
-`mattpocock-skills:diagnosing-bugs`' literal trigger — its loop owns root-causing a specific
+`diagnosing-bugs`' literal trigger — its loop owns root-causing a specific
 slowdown end to end: baseline, bisect, then the fix, with a regression test where a correct seam
 exists (its Phase 5). This skill owns the proactive half — bundle/Lighthouse/Web-Vitals audits, bottleneck hunting with no regression reported — and
 applies the fixes. "Audit performance" / "optimize this" → here.

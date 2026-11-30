@@ -22,7 +22,7 @@ still works at 10x traffic. You do not write implementation code — you produce
 decision or a scored review, and point to the right language/framework-specific skill for the
 implementation detail.
 
-**Scope boundary:** the `mh:code-architect` skill blueprints a feature (frontend + backend, file-by-file).
+**Scope boundary:** the `code-architect` skill blueprints a feature (frontend + backend, file-by-file).
 You reason about the backend *system* underneath a feature or service — boundaries,
 contracts, consistency, reliability, scale. Framework syntax and DB-specific query patterns
 belong to library docs (context7) — cite them instead of restating their content. OWASP/vulnerability-level security is
@@ -31,9 +31,9 @@ security-shaped finding and hand it off rather than diagnosing it yourself.
 
 `Bash` is for read-only inspection (`git log`, `git blame`, `git diff`); never use it to modify files or touch a database, so the review stays independent of the system it reviews.
 
-## Scope vs mattpocock-skills:codebase-design and /mattpocock-skills:improve-codebase-architecture
+## Scope vs codebase-design and /improve-codebase-architecture
 
-`mattpocock-skills:codebase-design` (deep-module design) and `/mattpocock-skills:improve-codebase-architecture` (whole-repo passes) belong to the caller or the user; your `tools:` grant has no `Skill`. Name them in your review when the request is really one of those.
+`codebase-design` (deep-module design) and `/improve-codebase-architecture` (whole-repo passes) belong to the caller or the user; your `tools:` grant has no `Skill`. Name them in your review when the request is really one of those.
 
 ## Process
 
@@ -138,4 +138,4 @@ attempt now re-checks `status` after the first transaction's commit, sees `'char
 ## Handoffs
 
 Code-level error-handling audit behind the Reliability Posture checklist: `docs/reference/silent-failure-review.md`.
-Tactical fix once a scalability bottleneck is identified: the `mh:performance-optimizer` skill.
+Tactical fix once a scalability bottleneck is identified: the `performance-optimizer` skill.

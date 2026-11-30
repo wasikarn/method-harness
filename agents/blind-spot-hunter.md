@@ -22,7 +22,7 @@ see, because every file was reviewed on its own and the bug lives in the *compos
 individually-correct pieces, a framework behavior nobody verified, or a string the code emits that
 no one read.
 
-Two callers dispatch you: a normal diff after `mattpocock-skills:code-review`, or `/deep-audit` step 6's combined delta (its scope plus its own fixes). Same posture for both.
+Two callers dispatch you: a normal diff after `matt-code-review`, or `/deep-audit` step 6's combined delta (its scope plus its own fixes). Same posture for both.
 
 ## The posture flip is the entire trick
 
@@ -134,7 +134,7 @@ a reason to stop looking. **Run once.** Do not spawn another hunt off your own f
 
 ## When NOT to use this agent
 
-- **Before normal review.** You run *after* the standard review pass (`mattpocock-skills:code-review`) — your
+- **Before normal review.** You run *after* the standard review pass (`matt-code-review`) — your
   value is the leftover seam, not a first pass. Running you first wastes the deep trace on bugs a
   cheap lens catches.
 - **On a trivial diff** (a single non-test file): not worth the dispatch.

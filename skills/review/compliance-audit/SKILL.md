@@ -1,6 +1,6 @@
 ---
 name: compliance-audit
-description: "Compliance-audit: verify a finished implementation against its plan; a fresh-context verifier reruns the gauntlet. Not for claim audits (/mh:deep-audit)."
+description: "Compliance-audit: verify a finished implementation against its plan; a fresh-context verifier reruns the gauntlet. Not for claim audits (/deep-audit)."
 argument-hint: "[plan-path|pr-number|commit-range]"
 disable-model-invocation: true
 disable-model-invocation-reason: a done-declaration gate — the user decides when compliance is checked and what counts as compliant, not the model
@@ -13,11 +13,11 @@ effort: xhigh
 Prove a finished implementation matches the plan that was approved for it — every planned
 requirement landed, no unexplained deviation, no regression. This is a conformance check against
 a specific prior plan, not a general code review: standards and spec lenses belong to
-`mattpocock-skills:code-review`, security to `/security-review`. Pre-code mirror image: `mh:plan-reviewer` reviews the plan before code
+`matt-code-review`, security to `/security-review`. Pre-code mirror image: `plan-reviewer` reviews the plan before code
 exists; this audits the diff after.
 
 **When to use / not:** use after a plan-driven change. Don't use for an unplanned diff
-(`mattpocock-skills:code-review`).
+(`matt-code-review` or `/code-review`).
 
 ## Core Principles
 
@@ -170,7 +170,7 @@ fix.
    - The gauntlet run's exact command, SHA, exit code, and verbatim/tail output.
    - `scope_ok` and any `unexpected_files[]` (diff touched something the plan never named).
 3. **No automated fixer, no re-verify-only-the-touched-item in this version** (it could miss a
-   regression the fix caused elsewhere). If real gaps are found, the report hands them back — fixing and re-running `/mh:compliance-audit` again is a separate,
+   regression the fix caused elsewhere). If real gaps are found, the report hands them back — fixing and re-running `/compliance-audit` again is a separate,
    later invocation, not an automatic loop.
 4. **Suggested next step**, read straight from step 1's Phase-3 re-run of `check-verdict.py`'s
    computed `pass` — never re-derived by eye here:
@@ -179,10 +179,10 @@ fix.
      first for a remote branch; for a PR, also pass `gh pr merge --match-head-commit
      <pinned-sha>`; where a repo ships its own merge script, run `check-head.sh` and that script in one
      command; the script pins the head it reads, so a small race remains). Exit 1 = the branch moved since the audit: the verdict does not cover the
-     new head, so re-run `/mh:compliance-audit` before shipping.
+     new head, so re-run `/compliance-audit` before shipping.
    - `pass` false for any reason — an open requirement, a failed gauntlet, `scope_ok: false`, or
      a non-empty `unexpected_files[]` —
-     blocks "done," even with a clean requirement table. Consider `mh:post-mortem` only if a gap
+     blocks "done," even with a clean requirement table. Consider `post-mortem` only if a gap
      reveals a systemic pattern, not for a one-off miss.
 
 **Done.**

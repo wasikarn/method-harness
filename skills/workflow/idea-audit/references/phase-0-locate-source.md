@@ -3,7 +3,7 @@
 Load when check 3 has nothing to point at (a topic/tool/practice named with no URL, local file,
 or pasted text attached).
 
-1. **`qmd` MCP `query` with `collections: ["llm-wiki"]`, first.**
+1. **`qmd search "<url or title>" -c llm-wiki`, first.**
 2. **If nothing usable there:** `firecrawl_developer_search` for a repo/library/tool name (or
    `firecrawl_search`/`WebSearch` for a general article or practice).
 3. **Present the top 1-3 candidates** (title, URL, one-line snippet) and require an explicit pick

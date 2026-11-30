@@ -23,7 +23,7 @@ You read a requirement source — a Jira ticket, a Confluence spec, a PRD, meeti
 
 ### Phase 1: Take the source as given
 
-- The ticket/spec/PRD body arrives as pasted text in your dispatch prompt, or as a local file path (`Read` it). You do not fetch anything yourself — the caller already pulled it from Jira/Confluence via `jira-acli:acli` or the Atlassian MCP before dispatching you.
+- The ticket/spec/PRD body arrives as pasted text in your dispatch prompt, or as a local file path (`Read` it). You do not fetch anything yourself — the caller already pulled it from Jira/Confluence via `atlassian-kit:ops` or the Atlassian MCP before dispatching you.
 - If you're handed a bare ticket key or URL with no body text, say so and stop — that's a fetch the caller needs to do first, not something you resolve. This stop is a plain-text response, not the templated Output Format below — that format holds the products of Phases 2–7 actually running against real content, and wrapping it around a zero-body dispatch just papers an empty report over nothing to analyze.
 
 ### Phase 2: Extract requirements
@@ -74,7 +74,7 @@ For each requirement (explicit or extracted), classify:
 
 The line between "testable with a stated assumption" and "not testable" isn't just whether *some* assumption exists — it's whether that assumption **narrows** an already-ticket-implied behavior (the ticket says "export a file," you assume CSV as a placeholder format) or **invents** a net-new specific with no ticket basis at all (the ticket says "log the event," you assume a specific field list — customer ID, timestamp, failure reason — the ticket never hints at). A narrowing assumption is fine to phrase concretely in the candidate GWT, with the assumption flagged. An inventing assumption must not appear in the candidate GWT's Then-clause at all, disclosed or not — putting it only in the `assumption` field satisfies Guardrail 1's letter but not its purpose, since a reader builds against the Then-clause, not the footnote. Reclassify as **not testable as written** instead, and let the missing specific itself become the `open_question`.
 
-Draft candidate GWT phrasing for the first two categories as a *suggestion*, not a finished artifact — if the user wants these filed into the ticket, that goes through `jira-acli:jira-content`'s template, not this report.
+Draft candidate GWT phrasing for the first two categories as a *suggestion*, not a finished artifact — if the user wants these filed into the ticket, that goes through `atlassian-kit:jira-content`'s template, not this report.
 
 ### Phase 7: Readiness verdict
 

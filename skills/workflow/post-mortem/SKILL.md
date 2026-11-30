@@ -11,7 +11,7 @@ effort: high
 # Post-Mortem
 
 Draft the engineering record of a fixed bug: the document that answers "what happened and why"
-for a reader who was not there. It follows `mattpocock-skills:diagnosing-bugs`, whose Phases 2, 5 and 6
+for a reader who was not there. It follows `diagnosing-bugs`, whose Phases 2, 5 and 6
 outputs (minimised repro, regression test, confirmed hypothesis in the commit / PR message) are this
 skill's input.
 
@@ -47,7 +47,7 @@ Fetch only what the conversation did not already give:
    with why it fell short.
 2. The regression test: file, name, and the assertion that fails pre-fix.
 3. CI on the fix commit: `gh run list --commit <sha>` or `gh pr checks <pr>`.
-4. Related issues: `gh issue list --search <keyword>`; for Jira, the `jira-acli:acli` skill,
+4. Related issues: `gh issue list --search <keyword>`; for Jira, the `atlassian-kit:ops` skill,
    never a raw `acli` or MCP call. Skip with a note when the tool is absent.
 5. Impact: support tickets, SLO breaches, error-rate spikes tied to the bug.
 
@@ -88,26 +88,23 @@ Done when: the checklist shows eight results and the draft reflects every fix.
 ## 5. Present and archive
 
 Present the post-mortem in one markdown block, then decide where it lives. When the user
-already named the destination (in the invocation or this turn), use it; otherwise recommend
-one from the facts (public bug and in-repo issue tracking point to repo markdown; a ticket-bound
-bug points to its tracker; a process escape points to the wiki) and confirm with one
-**AskUserQuestion**, the recommendation tagged `(Recommended)` and the runner-up named with
-the fact that would flip the pick:
+already named the destination (in the invocation or this turn), use it; otherwise pick one from
+the facts (public bug and in-repo issue tracking point to repo markdown; a ticket-bound bug
+points to its tracker; a process escape points to the wiki) and state the pick in the report:
 
-- **Repo markdown**: write `docs/post-mortems/<slug>.md`, then ask yes/no before committing
-  it (stage by path).
+- **Repo markdown**: write `docs/post-mortems/<slug>.md` and commit it (stage by path).
 - **GitHub comment**: `gh issue comment` / `gh pr comment` after the user says "post it".
-- **Jira comment**: a bespoke document, not one of `jira-acli:jira-content`'s four templated
-  shapes. Convert with `jira-acli:acli`'s `md2adf.py <file>.md > note.json`, then
+- **Jira comment**: a bespoke document, not one of `atlassian-kit:jira-content`'s four templated
+  shapes. Convert with `atlassian-kit:ops`'s `md2adf.py <file>.md > note.json`, then
   `acli jira workitem comment create --key <KEY> --body-file note.json`, after "post it" —
-  never a raw `--body` or MCP call, which garbles the ADF payload. Without `jira-acli`, hand the
+  never a raw `--body` or MCP call, which garbles the ADF payload. Without `atlassian-kit`, hand the
   text to the user.
 - **Wiki / Confluence** or **print-only**: hand the text to the user.
 
 Then: update a runbook or ADR when Section 7 shows a systemic gap; create Section 10's
-follow-ups (`gh issue create`, or `jira-acli:jira-content` for a Jira Task/Bug) or say they
+follow-ups (`gh issue create`, or `atlassian-kit:jira-content` for a Jira Task/Bug) or say they
 still need creating; write a `project` memory entry when the escape reason is a gap the next
-session would hit again. Tag the record with the incident severity when there was one.
+session would hit again. In an Orca bot home (a `bot.json` beside the cwd), write memory in that bot's MEMORY.md one-line format. Tag the record with the incident severity when there was one.
 
 Done when: the record is delivered, its location is stated, and each follow-up has a ticket
 or an explicit "needs creation".

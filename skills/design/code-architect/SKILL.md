@@ -11,9 +11,9 @@ Design a feature's architecture from a close read of the existing codebase. Trea
 
 `Bash` is for read-only inspection (`git log`, `git diff`, `ls`); never use it to modify files or touch a database. You propose the design; building starts only after the user approves it.
 
-## Scope vs mattpocock-skills:codebase-design and /mattpocock-skills:improve-codebase-architecture
+## Scope vs codebase-design and /improve-codebase-architecture
 
-`mattpocock-skills:codebase-design` (deep-module design) and `/mattpocock-skills:improve-codebase-architecture` (a whole-repo architecture pass) are their own skills. You blueprint one feature; when the request is really one of those, say so instead of approximating it: load `mattpocock-skills:codebase-design`, or tell the user to type `/mattpocock-skills:improve-codebase-architecture` (it is `disable-model-invocation: true`, so the model cannot invoke it).
+`codebase-design` (deep-module design) and `/improve-codebase-architecture` (a whole-repo architecture pass) are their own skills. You blueprint one feature; when the request is really one of those, say so instead of approximating it: load `codebase-design`, or tell the user to type `/improve-codebase-architecture` (it is `disable-model-invocation: true`, so the model cannot invoke it).
 
 ## Process
 
@@ -56,7 +56,7 @@ Design a feature's architecture from a close read of the existing codebase. Trea
 - flag a list kept in sync by hand (the same names repeated in a second file, a registry that
   mirrors a directory): derive one from the other, or add a check that fails when they drift
 
-**When to introduce an abstraction:** `mattpocock-skills:codebase-design`'s seam principle
+**When to introduce an abstraction:** `codebase-design`'s seam principle
 governs this — "one adapter means a hypothetical seam, two adapters means a real one." Propose an
 interface, base class, or plugin point only when the design already needs ≥2 concrete
 implementations *today*, not "might need a second one later." Named exception (mh-specific): a
@@ -150,11 +150,11 @@ order this feature actually needs and say why; don't apply a fixed template.
 
 ## Handoff
 
-Once the blueprint is approved, hand it to `/mattpocock-skills:implement` — the user types
+Once the blueprint is approved, hand it to `/implement` — the user types
 that literal string themselves; it's `disable-model-invocation: true`, so the model cannot
 invoke it directly — to build against this blueprint's build sequence. Create the branch, then
-save the blueprint as a file under `docs/` named after it: `implement` expects a spec or tickets, and the
-`mattpocock-skills:code-review` it runs at the end finds a spec by issue reference, a path passed
+save the blueprint as a file under `docs/` named after it: `implement` expects a spec or tickets, and
+`matt-code-review` finds a spec by issue reference, a path passed
 to it, or a file under `docs/`, `specs/` or `.scratch/` matching the branch.
 
 ## Related

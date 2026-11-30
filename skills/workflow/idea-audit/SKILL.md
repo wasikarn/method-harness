@@ -29,7 +29,7 @@ it never skips check 3, a hard precondition. Otherwise ask and abort on any NO:
    source or aborts with the same message check 3 always gave.
 
 Not a check, so never an abort: before Phase 1, grep `docs/research/` (names do not always say `audit`) and the memory index
-for the source's URL or title. Then run one `qmd` MCP `query` with no `collections` filter: an
+for the source's URL or title. Then run one `qmd search "<url or title>"` with no `-c` filter: an
 audit of the same source done from another repo is invisible to this repo's grep. Also grep
 `scripts/` and `evals/` for the topic, since an earlier audit may already have shipped a tool or
 run. On a hit, name the earlier audit in the report and say what changed since, instead of
@@ -40,7 +40,7 @@ adversarial check, run `idea-audit <source>`."*
 
 **Not this skill's job:**
 - **A research file already in the repo** (e.g. `docs/research/*.md`, or wherever
-  `mattpocock-skills:research` saved it: the repo's existing notes folder, else somewhere
+  `research` saved it: the repo's existing notes folder, else somewhere
   sensible) is a **local file**: use check 3's Local-file branch, skip Phase 0. Treat it as a *synthesis*, not
   the primary source: Agent A and the attacker chase its citations back to primary evidence, and
   anything not independently traced is `Author-asserted`, never `Yes — observed directly` on the
@@ -90,8 +90,10 @@ single checked instance is not verification** — if more than one instance of a
 exists, check more than one. **Quote cap:** quote short, distinctive fragments only — **at most
 ~15 words each, at most 3 quotes total** — never a long verbatim span.
 
+Harness docs below sit in this skill's repo, not the audited one. The skill dir is a symlink, so the Read tool cannot follow a `${CLAUDE_SKILL_DIR}/../../../docs/...` path; open it as `realpath "${CLAUDE_SKILL_DIR}/../../../docs/reference/<file>"` first.
+
 **Agent B — Fit.** Analyze the live host repo: existing overlap (composer-not-creator shape —
-`docs/reference/composer-not-creator.md` if present), architecture fit, blast radius, what
+`${CLAUDE_SKILL_DIR}/../../../docs/reference/composer-not-creator.md` if present), architecture fit, blast radius, what
 adopting this would concretely touch.
 
 Neither scores yet — anchoring guard, same as `ideate` Phase 2.
@@ -140,7 +142,7 @@ adversarial criterion `insufficient evidence` (never scores it as a passed check
 directly — grep, read, or run it, don't restate it. A single checked instance is not verification.
 Also checks: internal consistency between A and B, whether B's overlap check actually ran, blast
 radius / one-way-door-ness of what's recommended. Done-when quoted from
-`docs/reference/spawn-brief.md`'s own `## Done-when` section: exit status plus a task-relevant
+`${CLAUDE_SKILL_DIR}/../../../docs/reference/spawn-brief.md`'s own `## Done-when` section: exit status plus a task-relevant
 assertion, never presence alone.
 
 ## Phase 3: Reconcile + score

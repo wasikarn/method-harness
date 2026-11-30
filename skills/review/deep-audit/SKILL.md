@@ -73,8 +73,11 @@ true is separate current-state work.
 
 ## 3. Hunt gaps with a fresh-context checker
 
-The maker never grades its own work (`docs/reference/operating-model.md`). Build the checker's
-brief in the `docs/reference/spawn-brief.md` shape, with **only step 1's scope list** (the
+The skill dir is a symlink, so the Read tool cannot follow a `${CLAUDE_SKILL_DIR}/../../../docs/...`
+path; open it as `realpath "${CLAUDE_SKILL_DIR}/../../../docs/reference/<file>"` first.
+
+The maker never grades its own work (`${CLAUDE_SKILL_DIR}/../../../docs/reference/operating-model.md`). Build the checker's
+brief in the `${CLAUDE_SKILL_DIR}/../../../docs/reference/spawn-brief.md` shape, with **only step 1's scope list** (the
 changed paths and the commit range/diff to review) and this task's framing: assume the session
 is complacent; find what it missed across correctness, edge cases, failure modes, hidden
 assumptions, regressions, missing checks, consistency between files (doc versus code, two docs
@@ -156,17 +159,12 @@ speculative "consider X" is dropped. Rank survivors by severity, impact, likelih
 and effort. Zero survivors is a valid result: an already-high baseline is a legitimate baseline,
 and only evidence separates "nothing worth fixing" from "under-audited".
 
-## 4. Confirm, then fix
+## 4. Fix
 
-Present the ranked findings and confirm with one **AskUserQuestion**:
-
-- `Apply all fixes now` (findings low-risk and inside the session's scope)
-- `Apply only some` (a finding is out of scope or needs its own decision); ask which
-- `Skip fixes, report findings only` (review-only pass); 0 fixes also skips step 6 (it needs a
-  landed fix to check) — go straight to step 7 with the baseline as both scores
-
-Skip the ask only when the same turn already said "audit and fix"; an earlier or implied
-authorization is not that.
+Apply every ranked finding that is inside the session's scope, then report what was applied. A
+finding that is out of scope or needs its own decision is reported, not applied. Zero fixes also
+skips step 6 (it needs a landed fix to check): go straight to step 7 with the baseline as both
+scores.
 
 Each fix names its failure class (Rule 3: missing_context, bad_tool_contract, missing_guardrail,
 weak_verification) and lands test-first where a test can express it: the new test is red on the
@@ -202,8 +200,8 @@ the **combined delta**: every file step 1 put in scope, unioned with every fix c
 — how to frame that brief, and what to report if the dispatch fails. **Load before dispatching
 step 6.**
 
-Findings from this pass go through the same **Confirm, then fix** gate as step 4 (a fresh
-`AskUserQuestion`, same three options) — never applied silently. Any fix made here re-enters step
+Findings from this pass follow step 4's **Fix** rule: in-scope ones are applied and reported,
+the rest are reported. Any fix made here re-enters step
 5 (re-verify) before the final re-score in step 7; this step's own fixes do not get a second
 whole-picture pass on top (Rule 4's 3-round stop applies here too — if the fixes from this step
 seem to need another combined-fix check, stop and report the loop instead of continuing
@@ -212,7 +210,7 @@ indefinitely).
 A clean result from this pass (`CLEAN` or `CLEAN (N dormant: ...)`, per the agent's own output
 contract) is reported the same way step 3's zero-findings pass is: a legitimate outcome, not a
 skipped check. Report its dormant findings as deferred, each with what would make it live; they
-skip the confirm gate. A failed dispatch
+are not applied. A failed dispatch
 is neither: it did not run, and the Final output says so (see the reference above).
 
 ## 7. Re-score on the same rubric

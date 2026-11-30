@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
 # 80. External skill references resolve (GH #394, pstack-claude adoption audit 2026-10-03).
 # Prose names skills as `<namespace>:<name>`; a rename or a retirement upstream leaves the name
-# dangling with nothing to flag it (mattpocock-skills:writing-fragments and
-# git-guardrails-claude-code sit on disk in the plugin cache but outside its plugin.json skills[],
-# so Claude Code never loads them). Each reference resolves per namespace:
+# dangling with nothing to flag it. Each reference resolves per namespace:
 #   - mh:<n>                -> this tree: skills/**/<n>/SKILL.md or agents/<n>.md (the cache lags
 #                              the tree; check 75 owns shipped-vs-excluded)
-#   - mattpocock-skills:<n> -> newest cached version: plugin.json skills[] when present (an entry
-#   - codex:<n>                holding a SKILL.md is itself, else its direct children, as check 75's
+#   - mattpocock-skills:<n> -> $HOME/.claude/skills/<n>/SKILL.md (the matt skills are installed
+#                              there as plain-named user skills, not as a plugin)
+#   - codex:<n>             -> newest cached version: plugin.json skills[] when present (an entry
+#                              holding a SKILL.md is itself, else its direct children, as check 75's
 #                              loads()), else skills/<n>/; plus commands/<n>.md and agents/<n>.md
-# A namespace with no plugin cache (CI) is an INFO skip. Scope is prose: *.md in README.md,
+# A namespace with nothing installed (CI) is an INFO skip. Scope is prose: *.md in README.md,
 # CLAUDE.md, GLOSSARY.md, AGENTS.md, docs/ (minus the frozen research/, plans/, post-mortems/ and
 # any `status: deprecated` ADR), skills/, agents/. Code and tests name hook ids (mh:gate:...) and
 # fake tokens by design. A token followed by `:` is a hook id, not a reference. WARN: doc rot.
-_ck80_out=$(python3 - "$CLAUDE_DIR" "$HOME/.claude/plugins/cache" <<'PYEOF'
+_ck80_out=$(python3 - "$CLAUDE_DIR" "$HOME/.claude/plugins/cache" "$HOME/.claude/skills" <<'PYEOF'
 import glob, json, os, re, sys
 
-root, cache = sys.argv[1], sys.argv[2]
-PLUGINS = {"mattpocock-skills": "mattpocock-skills", "codex": "codex"}
+root, cache, user_skills = sys.argv[1], sys.argv[2], sys.argv[3]
+PLUGINS = {"codex": "codex"}
 FROZEN = ("docs/research/", "docs/plans/", "docs/post-mortems/")
 REF = re.compile(r"(?<![\w.-])(mattpocock-skills|codex|mh):([a-z][a-z0-9-]*[a-z0-9])(?![\w:-])")
 
@@ -57,6 +57,11 @@ for d, dirs, files in os.walk(os.path.join(root, "skills")):
     if "SKILL.md" in files:
         mh.add(os.path.basename(d))
 known["mh"] = mh
+user = set(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(user_skills, "*", "SKILL.md")))
+if user:
+    known["mattpocock-skills"] = user
+else:
+    print("I:mattpocock-skills not installed (no %s/<name>/SKILL.md), its references not checked" % user_skills)
 for ns, plugin in PLUGINS.items():
     vers = [p for p in glob.glob(os.path.join(cache, "*", plugin, "*")) if os.path.isdir(p)]
     if not vers:

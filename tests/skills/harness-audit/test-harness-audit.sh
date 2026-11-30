@@ -231,19 +231,13 @@ expect_warn_match 79 check-79-bad-version-mismatch 'version 1.0.1.*1.0.0'
 expect_warn_match 79 check-79-bad-check-table 'check table lacks 03'
 expect_info_only  79 check-79-info-no-sources 'README.md absent, skill count pin skipped'
 
-# Check 80: external skill references resolve (GH #394). A fake HOME carries the plugin caches.
-# mattpocock-skills has two versions: 1.9.0 ships writing-fragments in its manifest, the newer
-# 1.10.0 keeps it on disk (in-progress/) but out of plugin.json skills[] -- so the bad fixture's
-# reference only dangles if the check picks the newest version numerically and reads the manifest,
-# not the disk. codex has no skills[] (default scan: commands/, agents/, skills/<n>/).
+# Check 80: external skill references resolve (GH #394). A fake HOME carries ~/.claude/skills and
+# the codex plugin cache. mattpocock-skills:<n> resolves against $HOME/.claude/skills/<n>/SKILL.md:
+# tdd is installed, writing-fragments is not. codex has no skills[] (default scan: commands/,
+# agents/, skills/<n>/).
 H80="$CODEX_TMP/home80"
-MP80="$H80/.claude/plugins/cache/mattpocock/mattpocock-skills"
-mkdir -p "$MP80/1.9.0/.claude-plugin" "$MP80/1.10.0/.claude-plugin" \
-  "$MP80/1.10.0/skills/engineering/tdd" "$MP80/1.10.0/skills/in-progress/writing-fragments"
-printf '{"skills":["./skills/engineering/tdd","./skills/in-progress/writing-fragments"]}\n' > "$MP80/1.9.0/.claude-plugin/plugin.json"
-printf '{"skills":["./skills/engineering/tdd"]}\n' > "$MP80/1.10.0/.claude-plugin/plugin.json"
-printf -- '---\nname: tdd\n---\n' > "$MP80/1.10.0/skills/engineering/tdd/SKILL.md"
-printf -- '---\nname: writing-fragments\n---\n' > "$MP80/1.10.0/skills/in-progress/writing-fragments/SKILL.md"
+mkdir -p "$H80/.claude/skills/tdd"
+printf -- '---\nname: tdd\n---\n' > "$H80/.claude/skills/tdd/SKILL.md"
 CX80="$H80/.claude/plugins/cache/openai-codex/codex/1.0.6"
 mkdir -p "$CX80/commands" "$CX80/agents" "$CX80/skills/gpt-prompting"
 printf 'x\n' > "$CX80/commands/setup.md"
