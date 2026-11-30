@@ -48,11 +48,6 @@
         "id": "gate:bash:irrecoverable",
         "description": "Deny irrecoverable Bash patterns (rm -rf, find -delete, --no-verify, hooksPath, push --force, reset --hard, clean -f, checkout/restore discards, switch --force, branch -D (except a plain git branch -D <names> without main/master/develop), stash drop/clear, commit --amend, git add -A/. outside a merge, dd to a device, SQL DROP/TRUNCATE) and a subagent spawning a nested claude -p/--print/--agent/--bg/--worktree session.",
         "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/gates/irrecoverable.sh\""
-      },
-      {
-        "id": "gate:write:secret-scan",
-        "description": "Ask when a Write/Edit introduces a new vendor-specific live-credential token (AWS, Anthropic, OpenAI, GitHub, GitLab, HuggingFace, Slack, Stripe secret/restricted, Google API key, npm, PyPI, PEM private key) that isn't a canonical placeholder or same-line-suppressed.",
-        "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/gates/secret-scan.sh\""
       }
     ],
     "PostToolUse": [

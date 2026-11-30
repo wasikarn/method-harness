@@ -6,9 +6,8 @@ if hasattr(sys, "set_int_max_str_digits"):
 
 
 def load_secret_scan():
-    # Reuse the live PATTERNS and is_placeholder: run secret-scan.py with an empty
-    # payload and read its globals (same approach as scripts/_lib/gate-differential.py).
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gates", "secret-scan.py")
+    # PATTERNS and is_placeholder from secret_patterns.py beside this file, read as globals.
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "secret_patterns.py")
     ns = {"__name__": "secret_scan_patterns", "__file__": path}
     saved = sys.stdin
     sys.stdin = io.StringIO("{}")
@@ -21,7 +20,7 @@ def load_secret_scan():
         sys.stdin = saved
     # Output text glues tokens to word characters far more often than source files do
     # (a JSON-escaped newline before a token, a KEY_ prefix, a `_old` suffix), so drop the
-    # gate's word boundary at both ends: over-redacting output is cheaper than leaking a token.
+    # patterns' word boundary at both ends: over-redacting output is cheaper than leaking a token.
     edge = "\\b"
     patterns = []
     for label, p, chk in ns["PATTERNS"]:
@@ -32,10 +31,10 @@ def load_secret_scan():
     return patterns, ns["is_placeholder"]
 
 
-# The gate's Private key pattern only has to detect a key, so it stops at the first
+# The Private key pattern in secret_patterns.py only has to detect a key, so it stops at the first
 # body line. Redaction has to take the whole block: every body line and the END line, or,
 # when the output was cut off, every body line there is. It needs a body line under the
-# header (16+ base64 characters; the gate asks for 40): a header alone is text about keys, and
+# header (16+ base64 characters; the pattern asks for 40): a header alone is text about keys, and
 # taking everything after it erased the rest of a grep or cat of this repo's own tests.
 # A line break is a real one or a JSON-escaped one, since keys also arrive inside JSON strings.
 _NL = r"[ \t]*(?:\\r\\n|\\n|\r?\n)"
