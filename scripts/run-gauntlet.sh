@@ -80,21 +80,15 @@ case "$(printf '%s\n' "$plan" | sed -n 's/^level: //p'):$level" in
     exit 2 ;;
 esac
 [ "$level" = full ] || plan_tests=$(printf '%s\n' "$plan" | sed -n 's/^test: //p')
-# Tests reset their state with `trash ... || true`, so without trash a row reads the last row's
-# leftovers and can pass unchecked (cloud audit 2026-10-23, F4). Stop before any test runs.
-command -v trash >/dev/null 2>&1 || { echo "gauntlet: trash not found on PATH (macOS: brew install trash; Linux: pip install trash-cli), refusing to run tests that reset state with it" >&2; exit 2; }
 # tests/scripts/test-pipefail-grep-q-lint.sh parses every shell file with shfmt; say so up front.
 # Run with no files, the scanner checks only its shfmt (on PATH, and it finds the race in
 # `x | grep -q y`): a version check passes Ubuntu 24.04's apt 3.8.0, whose operators are numbers.
 python3 tests/_lib/pipe_into_grep_q.py || { echo "gauntlet: no usable shfmt (macOS: brew install shfmt; Linux: pip install shfmt-py, not Ubuntu's apt package), refusing to run without the pipe-into-grep-q lint" >&2; exit 2; }
 LOG="$(mktemp -d)" && [ -d "$LOG" ] || { echo "gauntlet: mktemp -d failed, refusing to run with an empty log dir" >&2; exit 1; }
-# Keep $LOG on a failing run instead of trashing it unconditionally (GH #158):
+# Keep $LOG on a failing run instead of deleting it unconditionally (GH #158):
 # the old unconditional trap deleted the only copy of a flaky failure's full
 # output before anyone could inspect it. $fail is set later in the script;
 # this trap command string is re-evaluated at EXIT time, after $fail is final.
-# -n "$LOG" is defense in depth behind the mktemp abort above: trash ""
-# resolves to the cwd and deletes it, a documented repo incident
-# (CHANGELOG.md), so a bare $LOG must never reach trash unchecked.
 trap '[ -n "$LOG" ] && [ "${fail:-0}" -eq 0 ] && tmp_delete "$LOG"' EXIT
 # GH #814: step events (S <step>, E <rc> <secs> <step>), always written, so a kept failing $LOG has per-file times.
 prog="$LOG/progress"

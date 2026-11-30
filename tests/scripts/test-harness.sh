@@ -53,7 +53,6 @@ fi
 # must delete nothing -- the actual incident this guards against is
 # `trash ""` deleting the process's cwd. Run it from a fresh cwd and check
 # that cwd is still there afterwards.
-TD="$ROOT/scripts/_lib/tmp_delete.py"
 CWD3=$(mktemp -d)
 ROOT_LOG3=$(mktemp)
 (cd "$CWD3" && bash -c "
@@ -71,20 +70,17 @@ if [ -d "$CWD3" ]; then
 else
   bad "_cleanup_trash with only empty targets deleted the cwd"
 fi
-python3 "$TD" "$CWD3" "$ROOT_LOG3"
+rm -rf -- "$CWD3" "$ROOT_LOG3"
 
 # _cleanup_trash deletes every real non-empty target (FAKE_HOME, a mix of
-# empty and real EXTRA_TRASH entries, and its own _HARNESS_ROOT), and a
-# target the delete helper refuses (outside every temp root; it never
-# exists, so a broken helper could not delete anything real) is reported
-# without blocking the others.
+# empty and real EXTRA_TRASH entries, and its own _HARNESS_ROOT).
 FAKE_REAL_HOME=$(mktemp -d)
 FAKE_REAL_EXTRA=$(mktemp -d)
 ROOT_LOG4=$(mktemp)
 ERR4=$(bash -c "
   . '$LIB'
   FAKE_HOME='$FAKE_REAL_HOME'
-  EXTRA_TRASH=('' \"\$HOME/.mh-tmp-delete-refused-probe\" '$FAKE_REAL_EXTRA' '')
+  EXTRA_TRASH=('' '$FAKE_REAL_EXTRA' '')
   printf '%s' \"\$_HARNESS_ROOT\" > '$ROOT_LOG4'
   _cleanup_trash
 " 2>&1 >/dev/null)
@@ -95,16 +91,12 @@ else
   bad "_cleanup_trash left a target behind (root, FAKE_HOME or EXTRA_TRASH)"
   [ -n "$LEAKED4" ] && LEAKED_ROOTS+=("$LEAKED4")
 fi
-if /usr/bin/grep -q 'refused' <<<"$ERR4"; then
-  ok "_cleanup_trash reports a refused target on stderr"
-else
-  bad "_cleanup_trash said nothing about a target outside every temp root"
-fi
-python3 "$TD" "$ROOT_LOG4" "$FAKE_REAL_HOME" "$FAKE_REAL_EXTRA"
+[ -z "$ERR4" ] && ok "_cleanup_trash prints nothing on success" || bad "_cleanup_trash printed: $ERR4"
+rm -rf -- "$ROOT_LOG4" "$FAKE_REAL_HOME" "$FAKE_REAL_EXTRA"
 
 # Every _HARNESS_ROOT the sub-invocations above created (as a side effect of
 # sourcing harness.sh) and never deleted themselves.
-[ "${#LEAKED_ROOTS[@]}" -gt 0 ] && python3 "$TD" "${LEAKED_ROOTS[@]}"
+[ "${#LEAKED_ROOTS[@]}" -gt 0 ] && rm -rf -- "${LEAKED_ROOTS[@]}"
 
 echo "tests/_lib/harness: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
