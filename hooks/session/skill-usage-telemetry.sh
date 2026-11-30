@@ -13,7 +13,7 @@
 # satisfy a schema would be a false metric, not a health signal.
 #
 # Restored 2026-09-20 (harness gap-audit H9) after deletion in a1055f64; the
-# $HOME guard below is new, ported from hooks/gates/_journal.py's pattern
+# $HOME guard below is new, ported from the former gate journal's pattern
 # after the same failure class was found and fixed elsewhere in this pass
 # (hooks/stop/cost-tracker.sh's M8).
 #

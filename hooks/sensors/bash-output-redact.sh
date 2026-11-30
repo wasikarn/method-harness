@@ -3,7 +3,7 @@
 # Bash stdout/stderr or MCP text blocks with a [REDACTED:<kind>] marker before the model sees them
 # (PostToolUse hookSpecificOutput.updatedToolOutput; probed 2026-10-22 on CC
 # 2.1.307, GH #534). Bash and MCP text blocks; Read output was not rewritable in the same probe.
-# Best-effort, not a guarantee: it reuses secret-scan.py's vendor-prefix
+# Best-effort, not a guarantee: it reuses secret_patterns.py's vendor-prefix
 # PATTERNS, so a secret outside those shapes passes through.
 #
 # Never denies or blocks. Fails OPEN: a crash, bad JSON or a missing sibling

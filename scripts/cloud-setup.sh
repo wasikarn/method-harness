@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Setup script for Claude Code on the web: paste this file's contents into the cloud
 # environment's "Setup script" box. Installs and enables mh (gates, skills, agents), then
-# trash-cli (so the irrecoverable gate offers "use trash instead"), then mattpocock-skills.
+# trash-cli, then mattpocock-skills.
 # Evidence: docs/research/mh-cloud-probe-2026-11-06/probe-results.md.
 # The setup script must exit 0 within about 5 minutes: each step gets at most its own cap and
 # what is left of a 270 s budget, so a slow early step skips later ones (mh comes first).

@@ -630,7 +630,7 @@ tmp_delete "$fake_home" "$transcript" "$decoy"
 # the append can fail to persist a real row -- any other append failure must
 # also not set the marker. Structural failure, uid-independent (a chmod-based
 # fixture is a no-op as root -- same ENOTDIR-style precedent as
-# tests/hooks/test-gate-journal.sh's case 3): plant costs.jsonl as a
+# the former gate-journal test's case 3): plant costs.jsonl as a
 # DIRECTORY, so `>> costs.jsonl` fails with "Is a directory" without ever
 # tripping the `-L` (symlink) check.
 fake_home=$(mktemp -d)

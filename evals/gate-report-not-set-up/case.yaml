@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: gate-report-not-set-up
-context:
-  scaffold_script: scaffold.sh

@@ -166,7 +166,6 @@ for d in "$EVALS"/*/; do
     ste-lint-*)      /usr/bin/grep -q 'skill: "mh:ste-lint"' "$d/prompt.md" || { bad "$c: prompt.md does not name the skill"; continue; } ;;
     perf-*)          /usr/bin/grep -q 'skill: "mh:performance-optimizer"' "$d/prompt.md" || { bad "$c: prompt.md does not name the skill"; continue; } ;;
     code-architect-*) /usr/bin/grep -q 'skill: "mh:code-architect"' "$d/prompt.md" || { bad "$c: prompt.md does not name the skill"; continue; } ;;
-    gate-report-*)   /usr/bin/grep -q '^/mh:gate-report' "$d/prompt.md" || { bad "$c: prompt.md does not invoke the skill by slash command"; continue; } ;;
     model-bench-*)   /usr/bin/grep -q '^/mh:model-bench' "$d/prompt.md" || { bad "$c: prompt.md does not invoke the skill by slash command"; continue; } ;;
     hr-*|fb-*|fh-*) : ;;  # headroom cases (fb-: fair-blind, topics chosen blind; fh-: fair-hard): a plain task that names no skill or agent
     ab-*) : ;;  # blind A/B of one skill or agent (second tag names the part under test): a plain task written by an agent that never saw it, so it names no agent
@@ -389,7 +388,7 @@ for shape in "mech.md|type: regex\ntarget: trace\nmatch: not_contains\npattern: 
              "mech.md|type: tool_used\ntool: Agent\ninput_match: 'plan-reviewer'" \
              "mech.md|type: tool_used\ntool: Bash\ninput_match: 'cost-report-dedup\\.js'" \
              "mech.md|type: regex\ntarget: trace\npattern: 'Four inputs or no draft'" \
-             "mech.md|type: regex\ntarget: trace\npattern: '\"skills\".*\"mh:gate-report\"'" \
+             "mech.md|type: regex\ntarget: trace\npattern: '\"skills\".*\"mh:skill-usage\"'" \
              "agent-fired.md|type: regex\ntarget: last_message\npattern: 'specialist report'"; do
   f="${shape%%|*}"; fm="${shape#*|}"
   printf -- '---\n%b\n---\n' "$fm" >"$actl/$f"

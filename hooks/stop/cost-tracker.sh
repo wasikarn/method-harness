@@ -36,7 +36,6 @@ head_commit=$(git -C "${cwd:-/nonexistent}" rev-parse HEAD 2>/dev/null)
 # Unset/relative HOME must never resolve into the current working directory --
 # this exact bug once wrote a sibling metrics file into this repo's own tree
 # (2026-08-28; see .gitignore's ".local/" comment and CHANGELOG.md).
-# hooks/gates/_journal.py carries the identical guard for gate-decisions.jsonl.
 if [ -z "${HOME:-}" ] || [[ "$HOME" != /* ]]; then
   printf '%s' "$payload"
   exit 0

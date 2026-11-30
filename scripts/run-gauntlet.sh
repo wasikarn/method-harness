@@ -135,8 +135,7 @@ hook_test_files() {
     [ -f "$t" ] && printf '%s\n' "$t"
   done | if [ -z "${shard:-}" ]; then cat; else
     # Shard i/N: greedy bin-packing by byte size, largest file first, each to the
-    # lightest shard (lowest index on a tie), so the largest files (the three
-    # test-gates*.sh parts and test-subagent-git-guard.sh, ~half of all test time) spread out. Byte size is
+    # lightest shard (lowest index on a tie), so the largest files spread out. Byte size is
     # a rough proxy for run time, but needs no timing table to keep current.
     # Same input gives the same split on every runner; output keeps glob order.
     # One wc for all files, not one per file; head drops its "total" line. A read loop, not
@@ -154,12 +153,10 @@ hook_test_files() {
   return 0
 }
 # Start order for the test layer, paths on stdin: the slow list first (only those asked for), then the
-# rest by size (`ls -S`, longest job first). test-gate-differential.sh is small but ~225 s, mostly
-# fixture replays and 8 s timeouts; by size it started ~2 min in and ended last (343 s gauntlet vs
-# 279 s with it first, 2026-11-07). Checked by tests/scripts/test-run-gauntlet-wiring.sh.
+# rest by size (`ls -S`, longest job first). Checked by tests/scripts/test-run-gauntlet-wiring.sh.
 # shortcut: a hand list, not timings; add a file when a GAUNTLET_PROGRESS=1 run shows it ending last.
 start_order() {
-  local slow="tests/scripts/test-gate-differential.sh"
+  local slow="tests/skills/harness-audit/test-harness-audit.sh"
   xargs ls -S | awk -v slow="$slow" '
     BEGIN { n = split(slow, s, " "); for (i = 1; i <= n; i++) want[s[i]] = i }
     $0 in want { first[want[$0]] = $0; next }
@@ -171,27 +168,14 @@ if [ "$level" = medium ]; then hook_test_files() { printf '%s\n' "$plan_tests"; 
 
 run_hook_tests() {
   local rc=0 t
-  # Redirect the gate-verdict journal for the whole hook-test layer: several
-  # suites (the test-gates*.sh files hold ~1700 allow/deny/ask rows) exercise gates
-  # whose journal() call writes to $HOME/.local/share/kbg/metrics/
-  # gate-decisions.jsonl by default. Without this, every local
-  # run-gauntlet.sh/pre-push would silently append synthetic rows to the
-  # operator's real journal, corrupting the analytics it exists to produce.
-  # MH_GATE_JOURNAL_PATH is a narrow override (hooks/gates/_journal.py),
-  # deliberately NOT a full HOME swap: an earlier version of this fix
-  # exported a throwaway HOME for the whole test layer and broke
-  # PyYAML-dependent tests (test-ste-lint.sh, harness-audit's YAML checks) --
-  # PyYAML is resolved via the real $HOME's user site-packages, so replacing
-  # HOME wholesale has far more blast radius than this one write path needs.
+  # One temp dir for the layer's per-file output.
   local JOURNAL_TMP
   JOURNAL_TMP="$(mktemp -d)"
   trap 'tmp_delete "$JOURNAL_TMP"' RETURN
-  export MH_GATE_JOURNAL_PATH="$JOURNAL_TMP/gate-decisions.jsonl"
   # Test files run in parallel (GAUNTLET_JOBS, default 4 locally, 1 when CI is
-  # set), each with its own journal file and output file, then print in glob
+  # set), each with its own output file, then print in glob
   # order so the log reads the same as a serial run. Longest jobs start first
-  # (start_order: a short slow list, then `ls -S`): test-gates*.sh and test-subagent-git-guard.sh
-  # are ~half of all test time, so they must not queue behind the cheap files.
+  # (start_order: a short slow list, then `ls -S`), so they do not queue behind the cheap files.
   # Kept at 4, not nproc: the box is shared and timing rows (GH #158) fail under
   # heavy load. CI stays serial: its runner is slower with fewer cores, and the
   # 8 s rows already have only ~1.1x margin there; 4 concurrent files timed one out.
@@ -201,7 +185,7 @@ run_hook_tests() {
     xargs -P "${GAUNTLET_JOBS:-$([ -n "${CI:-}" ] && echo 1 || echo 4)}" -I{} bash -c \
       'o="$1/${2//\//_}"; p=${3:-/dev/null}; s=$SECONDS; case "$2" in *.py) interp=python3;; *) interp=bash;; esac
        printf "S %s\n" "$2" >>"$p"
-       MH_GATE_JOURNAL_PATH="$o.jsonl" "$interp" "$2" >"$o.out" 2>&1; rc=$?; echo $rc >"$o.rc"
+       "$interp" "$2" >"$o.out" 2>&1; rc=$?; echo $rc >"$o.rc"
        printf "E %s %s %s\n" "$rc" "$((SECONDS - s))" "$2" >>"$p"' _ "$TDIR" {} "${prog:-/dev/null}"
   local failed=""
   for t in $(hook_test_files); do

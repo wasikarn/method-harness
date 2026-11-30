@@ -1,7 +1,7 @@
 # gauntlet-rules.txt: which gauntlet level and tests a changed path needs (GH #749).
 # Read by scripts/gauntlet-plan.sh. One rule per line:  <path pattern> <level> [test pattern...]
 # Levels: low (lint only), medium (validate, audit, lint and the listed tests), full (everything).
-# Patterns are bash `case` globs, where `*` also matches `/`: `hooks/gates/*` covers every file below.
+# Patterns are bash `case` globs, where `*` also matches `/`: `hooks/sensors/*` covers every file below.
 # Every rule that matches a path counts: the path gets the highest of their levels and all their tests.
 # SELF in a test list stands for the changed path itself (a changed test file runs itself).
 # A path no rule matches gives full, and the plan takes the highest level over all changed paths.
@@ -12,16 +12,11 @@ tests/_lib/*                      full
 scripts/_lib/*                    full
 scripts/run-gauntlet.sh           full
 hooks/*.json                      full
-hooks/gates/_*                    full
 .claude/*                         full
 
 # The planner itself.
 scripts/gauntlet-plan.sh          medium tests/scripts/test-gauntlet-plan.sh tests/scripts/test-gauntlet-levels.sh
 scripts/gauntlet-rules.txt        medium tests/scripts/test-gauntlet-plan.sh tests/scripts/test-gauntlet-levels.sh
-
-# Gates: the gate's own suite plus the cross-gate suites that drive it.
-hooks/gates/brace-route.awk                 medium tests/hooks/test-gates-other.sh
-hooks/gates/irrecoverable.*                 medium tests/hooks/test-gates*.sh tests/hooks/test-gate-canary.sh tests/hooks/test-gate-journal.sh tests/scripts/test-gate-differential.sh tests/skills/test-gate-report.sh tests/skills/harness-audit/test*.sh
 
 # Sensors, session and stop hooks, the mod.
 hooks/sensors/bash-output-redact.*          medium tests/hooks/test-bash-output-redact.sh
@@ -40,8 +35,6 @@ hooks/mod/*                                 medium tests/hooks/test-cost-ledger-
 # Top-level scripts.
 scripts/check-observer-contract.sh medium tests/scripts/test-observer-contract.sh
 scripts/eval-fold.sh              medium tests/scripts/test-eval-fold.sh
-scripts/gate-canary.sh            medium tests/hooks/test-gate-canary.sh
-scripts/gate-differential.sh      medium tests/scripts/test-gate-differential.sh
 scripts/cloud-setup.sh            low
 
 # Skills and agents: the skill's own tests plus the eval checks; the audit runs at medium anyway.
@@ -51,7 +44,7 @@ evals/*                           medium tests/evals/test*.sh tests/scripts/test
 evals/ideate-run/*                medium tests/skills/test-ideate-critic-default.sh
 skills/*/ste-lint/*               medium tests/skills/test-ste-lint.sh
 skills/*/cost-report/*            medium tests/skills/test-cost-report.sh tests/hooks/test-session-stop.sh
-skills/*/gate-report/*            medium tests/skills/test-gate-report.sh tests/skills/test-skill-usage-report.sh
+skills/*/skill-usage/*            medium tests/skills/test-skill-usage-report.sh
 skills/*/harness-audit/*          medium tests/skills/harness-audit/test*.sh
 skills/*/learn/*                  medium tests/skills/learn/test*.sh tests/scripts/test-transcript-user-turns.sh tests/skills/test-idea-audit-memory-dir.sh
 skills/*/memory-lint/*            medium tests/skills/memory-lint/test_*.py tests/hooks/test-memory-health-nudge.sh
@@ -70,7 +63,6 @@ tests/evals/test*.sh              medium SELF
 tests/skills/harness-audit/*      medium tests/skills/harness-audit/test*.sh
 tests/skills/learn/*              medium tests/skills/learn/test*.sh
 tests/skills/memory-lint/*        medium tests/skills/memory-lint/test_*.py
-tests/hooks/fixtures/irrecoverable-*      medium tests/hooks/test-gates-other.sh tests/hooks/test-gates*.sh
 tests/scripts/fixtures/model-bench/*        medium tests/scripts/test-model-bench.sh
 tests/scripts/fixtures/observer-contract/*  medium tests/scripts/test-observer-contract.sh
 tests/scripts/fixtures/citation-exists/*     medium tests/scripts/test-citation-exists.sh
