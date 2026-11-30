@@ -179,9 +179,15 @@ PLUGIN=.claude-plugin/plugin.json
 MARKET=.claude-plugin/marketplace.json
 # write_manifests <dir> <plugin version> <marketplace version> <marketplace description>; the
 # description sits on the line after the version, so a version conflict takes it into the same hunk.
+# With NOMH set, marketplace.json is the repo's real one since PR #1065: no mh entry, no version
+# anywhere in it (the <marketplace version> is ignored), only another plugin's entry with the description.
 write_manifests() {
   mkdir -p "$1/.claude-plugin"
   printf '{\n  "name": "mh",\n  "version": "%s"\n}\n' "$2" >"$1/$PLUGIN"
+  if [ -n "${NOMH:-}" ]; then
+    printf '{\n  "name": "wasikarn",\n  "plugins": [\n    {\n      "name": "jira-acli",\n      "description": "%s"\n    }\n  ]\n}\n' "$4" >"$1/$MARKET"
+    return
+  fi
   printf '{\n  "name": "wasikarn",\n  "plugins": [\n    {\n      "name": "mh",\n      "version": "%s",\n      "description": "%s"\n    }\n  ]\n}\n' "$3" "$4" >"$1/$MARKET"
 }
 ver_of() { awk -F'"' '/"version"/ && !seen { print $4; seen = 1 }' "$1"; }
@@ -294,7 +300,8 @@ untouched() {
 setup; on develop "peer 1.1.2" set_ver 1.1.2
 run
 merges "behind PR"
-if [ "$(ver_of "$F/work/$PLUGIN") $(ver_of "$F/work/$MARKET")" = "1.1.3 1.1.3" ]; then ok "both manifests cut to develop + 1"; else bad "versions: $(ver_of "$F/work/$PLUGIN") $(ver_of "$F/work/$MARKET")"; fi
+# plugin.json is mh's only version since PR #1065; an mh version left in marketplace.json is not written.
+if [ "$(ver_of "$F/work/$PLUGIN") $(ver_of "$F/work/$MARKET")" = "1.1.3 1.1.2" ]; then ok "plugin.json cut to develop + 1, marketplace.json left as merged"; else bad "versions: $(ver_of "$F/work/$PLUGIN") $(ver_of "$F/work/$MARKET")"; fi
 if [ "$(w log -1 --format=%s)" = "Merge origin/develop into feat/x; bump mh to 1.1.3" ] && [ "$(w rev-list --count --merges "$FEATURE..HEAD")" = 1 ] && [ "$(w rev-list --count "$FEATURE..HEAD")" = 2 ]; then
   ok "sync and bump are one merge commit"
 else bad "commit shape: $(w log --oneline "$FEATURE..HEAD")"; fi
@@ -567,7 +574,8 @@ if [ "$(ver_of "$F/work/$PLUGIN")" = "1.1.100" ]; then ok "1.1.99 + 1 is 1.1.100
 setup; on feat/x "self-bump" set_ver 1.1.2; on feat/x "desc" set_desc "PR desc"; on develop "peers" set_ver 1.1.3
 run
 merges "version-only conflict"
-if [ "$(ver_of "$F/work/$PLUGIN") $(ver_of "$F/work/$MARKET")" = "1.1.4 1.1.4" ] && [ "$(desc_of "$F/work/$MARKET")" = "PR desc" ]; then
+# marketplace.json keeps the PR's own version from the conflict re-merge: only plugin.json is cut now.
+if [ "$(ver_of "$F/work/$PLUGIN") $(ver_of "$F/work/$MARKET")" = "1.1.4 1.1.2" ] && [ "$(desc_of "$F/work/$MARKET")" = "PR desc" ]; then
   ok "version conflict resolved, PR's description kept"
 else bad "manifests: $(cat "$F/work/$MARKET")"; fi
 
@@ -575,7 +583,7 @@ else bad "manifests: $(cat "$F/work/$MARKET")"; fi
 setup; on feat/x "minor" set_ver 1.2.0; on develop "peer" set_ver 1.1.2
 run
 merges "deliberate minor bump"
-if [ "$(ver_of "$F/work/$PLUGIN") $(ver_of "$F/work/$MARKET")" = "1.2.0 1.2.0" ]; then ok "the PR's higher version is kept"; else bad "minor bump became $(ver_of "$F/work/$PLUGIN")"; fi
+if [ "$(ver_of "$F/work/$PLUGIN")" = "1.2.0" ]; then ok "the PR's higher version is kept"; else bad "minor bump became $(ver_of "$F/work/$PLUGIN")"; fi
 
 # 5. a real conflict in another file: refuse, nothing committed or pushed.
 setup; on feat/x "pr a" append a.txt pr; on develop "dev a" append a.txt dev
@@ -747,11 +755,13 @@ run
 refuses "missing develop manifest" "cannot read"
 untouched "missing develop manifest"
 
-# 15. two manifests that disagree at the head are cut to one number above develop.
+# 15. marketplace.json's version is not read (PR #1065 dropped mh's entry): plugin.json's 1.1.5, above
+#     develop's 1.1.1, merges as is, whatever marketplace.json says.
 setup; on feat/x "mismatch" set_ver 1.1.5 1.1.9
+before=$(remote_tip feat/x)
 run
 merges "manifest mismatch"
-if [ "$(ver_of "$F/work/$PLUGIN") $(ver_of "$F/work/$MARKET")" = "1.1.2 1.1.2" ]; then ok "mismatched manifests cut to one number"; else bad "mismatch: $(ver_of "$F/work/$PLUGIN") $(ver_of "$F/work/$MARKET")"; fi
+if [ "$(ver_of "$F/work/$PLUGIN") $(ver_of "$F/work/$MARKET")" = "1.1.5 1.1.9" ] && [ "$(remote_tip feat/x)" = "$before" ]; then ok "marketplace.json's version is neither read nor written"; else bad "mismatch: $(ver_of "$F/work/$PLUGIN") $(ver_of "$F/work/$MARKET")"; fi
 
 # 16. review verdict (2026-10-25). No verdict comment at all: refuse before the load wait or any write.
 setup; STUB_LOAD=7.25 STUB_COMMENTS_JSON='[{"created_at":"2026-10-25T00:00:00Z","author_association":"OWNER","body":"A fresh-context review of this PR is in progress."}]' run
@@ -998,7 +1008,8 @@ vrefuses "--verify refuses develop's own version, naming the sync" "not above or
 setup; on feat/x "half bump" set_ver 1.1.2 1.1.3
 tip=$(remote_tip feat/x); verdict "MERGE @ $tip" >"$F/comments.json"
 vrun "$tip" develop "$F/comments.json"
-vrefuses "--verify refuses manifests that disagree, naming the sync" "must agree; run scripts/sync-pr-head.sh"
+# plugin.json alone carries mh's version since PR #1065, so a differing marketplace.json does not refuse.
+if [ "$rc" -eq 0 ] && [ "$out" = "$tip" ]; then ok "--verify reads the version from plugin.json alone"; else bad "--verify half bump rc=$rc out='$out' err=$err"; fi
 # the review gate reads the comments file through the same parser.
 setup; on feat/x "bump" set_ver 1.1.2
 tip=$(remote_tip feat/x); comments "$(verdict "MERGE @ $tip")" "$(verdict 'FIX FIRST')" >"$F/comments.json"
@@ -1158,6 +1169,47 @@ g3=$(sed -n 's/^case "\$gate" in \([a-z|-]*\)).*/\1/p' "$HERE/../../scripts/gate
 if [ -n "$g1" ] && [ "$g1" = "$g2" ] && [ "$g1" = "$g3" ]; then
   ok "REPLAY_GATES, gate_closure.GATES and gate-differential.sh name the same gates"
 else bad "gate lists differ: replay-check=[$g1] gate_closure=[$g2] gate-differential=[$g3]"; fi
+
+# 18b. PR #1065: marketplace.json has no mh entry (the repo's real state). merge-pr.sh reads and cuts the
+#      version in plugin.json alone and never adds a version or an mh entry to marketplace.json.
+export NOMH=1
+mkt_clean() {  # <label>: the work clone's marketplace.json is develop's, byte for byte, with no mh and no version
+  if [ "$(cat "$F/work/$MARKET")" = "$(git --git-dir="$F/origin.git" show "refs/heads/develop:$MARKET")" ] &&
+    ! /usr/bin/grep -q '"version"\|"mh"' "$F/work/$MARKET"; then ok "$1: marketplace.json untouched, no mh entry"
+  else bad "$1 marketplace.json: $(cat "$F/work/$MARKET")"; fi
+}
+setup; on develop "peer 1.1.2" set_ver 1.1.2
+run
+merges "no mh entry, behind PR"
+if [ "$(ver_of "$F/work/$PLUGIN")" = "1.1.3" ] && [ "$(w log -1 --format=%s)" = "Merge origin/develop into feat/x; bump mh to 1.1.3" ]; then ok "no mh entry: plugin.json cut to develop + 1 in the sync commit"; else bad "no mh entry behind: $(ver_of "$F/work/$PLUGIN") $(w log -1 --format=%s)"; fi
+mkt_clean "no mh entry, behind PR"
+setup
+run
+merges "no mh entry, up-to-date PR"
+if [ "$(w log -1 --format=%s)" = "chore: bump mh to 1.1.2" ] && [ "$(w diff-tree --no-commit-id --name-only -r HEAD)" = "$PLUGIN" ]; then ok "no mh entry: the bump commit changes plugin.json only"; else bad "no mh entry bump: $(w log -1 --format=%s) $(w diff-tree --no-commit-id --name-only -r HEAD)"; fi
+mkt_clean "no mh entry, up-to-date PR"
+setup; on feat/x "minor" set_ver 1.2.0; on develop "peer" set_ver 1.1.2
+run
+merges "no mh entry, deliberate minor bump"
+if [ "$(ver_of "$F/work/$PLUGIN")" = "1.2.0" ]; then ok "no mh entry: the PR's higher version is kept"; else bad "no mh entry minor bump became $(ver_of "$F/work/$PLUGIN")"; fi
+mkt_clean "no mh entry, deliberate minor bump"
+# the manifest-only conflict re-merge: plugin.json conflicts on the version, the PR's marketplace.json edit survives.
+setup; on feat/x "self-bump" set_ver 1.1.2; on feat/x "desc" set_desc "PR desc"; on develop "peers" set_ver 1.1.3
+run
+merges "no mh entry, version-only conflict"
+if [ "$(ver_of "$F/work/$PLUGIN")" = "1.1.4" ] && [ "$(desc_of "$F/work/$MARKET")" = "PR desc" ] && ! /usr/bin/grep -q '"version"\|"mh"' "$F/work/$MARKET"; then
+  ok "no mh entry: version conflict resolved, cut above develop, the PR's marketplace.json edit kept"
+else bad "no mh entry conflict: $(ver_of "$F/work/$PLUGIN") $(cat "$F/work/$MARKET")"; fi
+# --verify: a synced head with no mh entry passes on plugin.json's version alone.
+setup; on feat/x "bump" set_ver 1.1.2
+tip=$(remote_tip feat/x); verdict "MERGE @ $tip" >"$F/comments.json"
+vrun "$tip" develop "$F/comments.json"
+if [ "$rc" -eq 0 ] && [ "$out" = "$tip" ]; then ok "--verify passes a synced head with no mh entry"; else bad "--verify no mh entry rc=$rc out='$out' err=$err"; fi
+setup
+tip=$(remote_tip feat/x); verdict "MERGE @ $tip" >"$F/comments.json"
+vrun "$tip" develop "$F/comments.json"
+vrefuses "--verify, no mh entry: refuses develop's own version" "not above origin/develop's 1.1.1; run scripts/sync-pr-head.sh"
+unset NOMH
 
 # 17. no PR argument: usage error.
 out=$(PATH="$STUB:$PATH" bash "$SCRIPT" 2>&1); rc=$?

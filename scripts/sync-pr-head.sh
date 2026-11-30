@@ -14,8 +14,9 @@
 #      bump next to another line); a manifest the branch edited otherwise, or any other conflict,
 #      aborts: the branch's own change needs a person, so merge develop yourself. Taking develop's
 #      whole file would silently drop the branch's edit (PR #644 review).
-#   2. set both manifests to the head's own version when it is above develop's (a deliberate bump,
-#      say a minor one), else develop's + 1, in one manifest-only commit.
+#   2. set plugin.json to the head's own version when it is above develop's (a deliberate bump,
+#      say a minor one), else develop's + 1, in one manifest-only commit. plugin.json is mh's only
+#      version: marketplace.json has had no mh entry since PR #1065, so it is never written here.
 #   3. run the full gauntlet on that exact tree, under the gauntlet lock, unless a pass is cached for it
 #      (scripts/_lib/gauntlet-pass.sh; GAUNTLET_PASS_CACHE=0 forces the run). Since GH #735 a push runs
 #      only a fast lint, so this is the gate on the tree that merges; a red gauntlet pushes nothing.
@@ -88,7 +89,7 @@ if [ "$behind" -gt 1 ]; then
   exit 1
 fi
 synced=0
-if [ "$behind" -eq 0 ] && [ "$head_ver" = "$target" ] && [ "$(version_of "$head" "$MJ")" = "$target" ]; then
+if [ "$behind" -eq 0 ] && [ "$head_ver" = "$target" ]; then
   synced=1
 fi
 
@@ -174,15 +175,14 @@ if [ "$behind" -eq 1 ]; then
   fi
 fi
 
-for f in "$PJ" "$MJ"; do
-  awk -v v="$target" '!done && /"version"[[:space:]]*:/ {
-      sub(/"version"[[:space:]]*:[[:space:]]*"[^"]*"/, "\"version\": \"" v "\""); done = 1 }
-    { print }' "$wt/$f" >"$wt/$f.sync-tmp"
-  mv "$wt/$f.sync-tmp" "$wt/$f"
-  [ "$(version_of - "$wt/$f")" = "$target" ] || { echo "sync-pr-head: could not set $f to $target." >&2; exit 1; }
-done
-if ! git -C "$wt" diff --quiet -- "$PJ" "$MJ"; then
-  git -C "$wt" add -- "$PJ" "$MJ"
+f=$PJ
+awk -v v="$target" '!done && /"version"[[:space:]]*:/ {
+    sub(/"version"[[:space:]]*:[[:space:]]*"[^"]*"/, "\"version\": \"" v "\""); done = 1 }
+  { print }' "$wt/$f" >"$wt/$f.sync-tmp"
+mv "$wt/$f.sync-tmp" "$wt/$f"
+[ "$(version_of - "$wt/$f")" = "$target" ] || { echo "sync-pr-head: could not set $f to $target." >&2; exit 1; }
+if ! git -C "$wt" diff --quiet -- "$PJ"; then
+  git -C "$wt" add -- "$PJ"
   git -C "$wt" commit -q -m "chore: bump mh to $target (merge-pr.sh; origin/develop at $dev_ver)" >&2
 fi
 
