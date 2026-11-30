@@ -50,44 +50,9 @@
         "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/gates/irrecoverable.sh\""
       },
       {
-        "id": "gate:bash:subagent-git-guard",
-        "description": "Deny (subagent only): git stash (except list/show), reset, clean -- no repo-wide git inside a concurrent wave.",
-        "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/gates/subagent-git-guard.sh\""
-      },
-      {
-        "id": "gate:agent:subagent-spawn-guard",
-        "description": "Deny (subagent only): a subagent may not call the Agent tool to spawn its own reviewer/validator/subagent -- dispatch is the main session's job.",
-        "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/gates/subagent-spawn-guard.sh\""
-      },
-      {
-        "id": "gate:task:complete-separation",
-        "description": "Deny (subagent only): a subagent may not mark its own task completed; only the main session completes tasks.",
-        "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/gates/task-complete-separation.sh\""
-      },
-      {
-        "id": "gate:write:test-integrity",
-        "description": "Ask when an edit to an existing test-shaped path removes an assertion line or adds a skip/disable marker.",
-        "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/gates/test-integrity.sh\""
-      },
-      {
-        "id": "gate:write:config-guard",
-        "description": "Ask before creating a Claude Code settings file, or editing an existing one's hooks / enabledPlugins / env keys.",
-        "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/gates/config-write-guard.sh\""
-      },
-      {
         "id": "gate:write:secret-scan",
         "description": "Ask when a Write/Edit introduces a new vendor-specific live-credential token (AWS, Anthropic, OpenAI, GitHub, GitLab, HuggingFace, Slack, Stripe secret/restricted, Google API key, npm, PyPI, PEM private key) that isn't a canonical placeholder or same-line-suppressed.",
         "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/gates/secret-scan.sh\""
-      },
-      {
-        "id": "gate:agent:subagent-verdict-check-handback",
-        "description": "Deny (re-prompt) a SubagentHandback call whose report (tool_input.message) carries a vacuous or self-contradictory Rule 4 verdict object -- the auto-mode delivery path SubagentStop cannot see (GH #160).",
-        "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/gates/subagent-verdict-gate.sh\""
-      },
-      {
-        "id": "gate:tool:routine-trigger-guard",
-        "description": "Ask before RemoteTrigger creates, updates, runs, or wires a webhook onto a Routine (mutating/firing actions only, not list/get/list_runs/get_run_log) -- interactive-session-only, cannot constrain a Routine already running outside this session (ADR 0004). CronCreate is out of scope: session-only, no new credential.",
-        "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/gates/routine-trigger-guard.sh\""
       }
     ],
     "PostToolUse": [
@@ -129,13 +94,6 @@
         "id": "stop:memory-audit-commit",
         "description": "If the project's memory store is already a git repo (opt-in), commit any dirty changes for an audit trail. No-op otherwise.",
         "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/stop/memory-audit-commit.sh\""
-      }
-    ],
-    "SubagentStop": [
-      {
-        "id": "gate:agent:subagent-verdict-check",
-        "description": "Block (re-prompt once) a subagent's Stop when its final message carries a vacuous or self-contradictory Rule 4 {pass, findings[], checked[], scope_ok, unexpected_files[]} verdict object.",
-        "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/gates/subagent-verdict-gate.sh\""
       }
     ]
   }

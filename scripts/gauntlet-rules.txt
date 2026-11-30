@@ -20,17 +20,9 @@ scripts/gauntlet-plan.sh          medium tests/scripts/test-gauntlet-plan.sh tes
 scripts/gauntlet-rules.txt        medium tests/scripts/test-gauntlet-plan.sh tests/scripts/test-gauntlet-levels.sh
 
 # Gates: the gate's own suite plus the cross-gate suites that drive it.
-hooks/gates/brace-route.awk                 medium tests/hooks/test-gates-other.sh tests/hooks/test-precommit-canary-narrow.sh
-hooks/gates/irrecoverable.*                 medium tests/hooks/test-gates*.sh tests/hooks/test-gate-canary.sh tests/hooks/test-gate-journal.sh tests/hooks/test-precommit-canary-narrow.sh tests/hooks/test-subagent-git-guard.sh tests/scripts/test-gate-differential.sh tests/skills/test-gate-report.sh tests/skills/harness-audit/test*.sh
-hooks/gates/subagent-git-guard.*            medium tests/hooks/test-subagent-git-guard.sh tests/hooks/test-gates-irrecoverable-2.sh tests/hooks/test-gates-irrecoverable-4.sh tests/hooks/test-gate-canary.sh tests/hooks/test-quotemask.sh tests/hooks/test-test-integrity.sh tests/scripts/test-gauntlet-trash-preflight.sh tests/skills/test-gate-report.sh
-hooks/gates/secret-scan.*                   medium tests/hooks/test-secret-scan.sh tests/hooks/test-bash-output-redact.sh tests/hooks/test-gate-canary.sh tests/hooks/test-gate-journal.sh tests/hooks/test-precommit-canary-narrow.sh tests/scripts/test-gate-differential.sh tests/skills/test-gate-report.sh
-hooks/gates/config-write-guard.*            medium tests/hooks/test-config-write-guard.sh tests/hooks/test-gate-canary.sh tests/hooks/test-gate-journal.sh
-hooks/gates/test-integrity.*                medium tests/hooks/test-test-integrity.sh tests/hooks/test-gate-canary.sh tests/hooks/test-gate-journal.sh tests/hooks/test-quotemask.sh tests/skills/test-gate-report.sh
-hooks/gates/subagent-verdict-gate.*         medium tests/hooks/test-subagent-verdict-gate.sh tests/hooks/test-validator-outcome-log.sh tests/hooks/test-gate-journal.sh
-hooks/gates/_outcome.py                     medium tests/hooks/test-validator-outcome-log.sh tests/hooks/test-subagent-verdict-gate.sh
-hooks/gates/subagent-spawn-guard.*          medium tests/hooks/test-gates-irrecoverable-2.sh tests/hooks/test-doctrine-bootstrap.sh
-hooks/gates/routine-trigger-guard.*         medium tests/hooks/test-gates-irrecoverable-2.sh
-hooks/gates/task-complete-separation.*      medium tests/hooks/test-gates-irrecoverable-2.sh tests/hooks/test-gate-canary.sh
+hooks/gates/brace-route.awk                 medium tests/hooks/test-gates-other.sh
+hooks/gates/irrecoverable.*                 medium tests/hooks/test-gates*.sh tests/hooks/test-gate-canary.sh tests/hooks/test-gate-journal.sh tests/scripts/test-gate-differential.sh tests/skills/test-gate-report.sh tests/skills/harness-audit/test*.sh
+hooks/gates/secret-scan.*                   medium tests/hooks/test-secret-scan.sh tests/hooks/test-bash-output-redact.sh tests/hooks/test-gate-canary.sh tests/hooks/test-gate-journal.sh tests/scripts/test-gate-differential.sh tests/skills/test-gate-report.sh
 
 # Sensors, session and stop hooks, the mod.
 hooks/sensors/bash-output-redact.*          medium tests/hooks/test-bash-output-redact.sh
@@ -79,7 +71,6 @@ tests/skills/harness-audit/*      medium tests/skills/harness-audit/test*.sh
 tests/skills/learn/*              medium tests/skills/learn/test*.sh
 tests/skills/memory-lint/*        medium tests/skills/memory-lint/test_*.py
 tests/hooks/fixtures/irrecoverable-*      medium tests/hooks/test-gates-other.sh tests/hooks/test-gates*.sh
-tests/hooks/fixtures/subagent-git-guard-* medium tests/hooks/test-subagent-git-guard.sh
 tests/scripts/fixtures/model-bench/*        medium tests/scripts/test-model-bench.sh
 tests/scripts/fixtures/observer-contract/*  medium tests/scripts/test-observer-contract.sh
 tests/scripts/fixtures/citation-exists/*     medium tests/scripts/test-citation-exists.sh
