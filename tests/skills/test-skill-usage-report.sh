@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Regression test for the mh:gate-report skill's second script,
-# skills/meta/gate-report/scripts/skill-usage.py (GH #474): which skills had no recorded use in the
+# Regression test for the mh:skill-usage skill's script,
+# skills/meta/skill-usage/scripts/skill-usage.py (GH #474): which skills had no recorded use in the
 # last N sessions of skill-usage.jsonl. Points it at a synthetic log and a synthetic skills tree,
 # so it never touches the real ~/.local/share/kbg/metrics/skill-usage.jsonl.
 # Run standalone: bash tests/skills/test-skill-usage-report.sh
@@ -8,8 +8,8 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$ROOT/scripts/_lib/tmp-delete.sh"
-REPORT_PY="$ROOT/skills/meta/gate-report/scripts/skill-usage.py"
-SKILL_MD="$ROOT/skills/meta/gate-report/SKILL.md"
+REPORT_PY="$ROOT/skills/meta/skill-usage/scripts/skill-usage.py"
+SKILL_MD="$ROOT/skills/meta/skill-usage/SKILL.md"
 
 pass=0
 fail=0

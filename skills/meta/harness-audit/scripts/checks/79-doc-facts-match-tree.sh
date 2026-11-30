@@ -1,19 +1,15 @@
 #!/usr/bin/env bash
 # 79. Doc facts match the tree (pstack readme-facts pattern, GH #388).
-# Prose that states a count or lists members drifts silently: README's gate table named 9 of the
-# 10 gates for days (gate:tool:routine-trigger-guard missing), and CHANGELOG records an earlier
-# "6 gates" drift in two docs. Each pin below is one phrase in one file, compared to a value the
-# tree derives:
-#   - plugin.json / marketplace.json "<N> computational deny/ask gates (...) plus a SubagentStop
-#     verdict-check gate": N + 1 == gate ids in hooks/hook-registry.json (-handback twins dropped)
-#   - README.md gate table rows == that same id set (set compare, names the missing/extra id)
+# Prose that states a count or lists members drifts silently (README's gate table once named 9 of
+# 10 gates for days). The gate pins went with the gates (2026-11-30). Each pin below is one phrase
+# in one file, compared to a value the tree derives:
 #   - README.md "Skills (N)" == skills/*/SKILL.md + skills/*/*/SKILL.md minus MANIFEST_EXPECTED_EXCLUDED
 #   - README.md "Agents (N)" and agent-authoring-conventions.md "N-agent fleet" == agents/*.md
 #   - harness-audit SKILL.md "What it checks" ids == audit.sh _exp_ids (set compare)
 #   - plugin.json .version == the marketplace.json plugin entry of the same name
 # A source file that is absent is an INFO skip (minimal fixtures); a file that is present but no
 # longer holds its pinned phrase WARNs, so a reword cannot drop the pin unnoticed (pstack's
-# found-at-least-once guard). WARN, not CRIT: doc drift, not the irrecoverable class.
+# found-at-least-once guard). WARN, not CRIT: doc drift.
 _ck79_out=$(python3 - "$CLAUDE_DIR" "$_AUDIT_DIR/audit.sh" "${MANIFEST_EXPECTED_EXCLUDED:-}" <<'PYEOF'
 import glob, json, os, re, sys
 
@@ -65,25 +61,6 @@ def set_diff(rel, what, prose, tree, src, fmt=str):
     for x in sorted(prose - tree):
         say("W", "%s %s lists %s, which %s does not have" % (rel, what, fmt(x), src))
 
-
-# Gates: hooks/hook-registry.json is the id source of truth (check 73 keeps it synced to hooks.json).
-reg = read("hooks/hook-registry.json")
-if reg is None:
-    say("I", "hooks/hook-registry.json absent, gate pins skipped")
-else:
-    gates = set(g for g in re.findall(r'"id":\s*"(gate:[a-z:-]+)"', reg) if not g.endswith("-handback"))
-    gate_re = r"\b(\w+) computational deny/ask gates \([^)]*\) plus a SubagentStop verdict-check gate"
-    for rel in (".claude-plugin/plugin.json", ".claude-plugin/marketplace.json"):
-        pin(rel, gate_re, len(gates), "gate count", "the registry", add=1)
-    readme = read("README.md")
-    if readme is None:
-        say("I", "README.md absent, gate table pin skipped")
-    else:
-        rows = set(re.findall(r"^\| `(gate:[a-z:-]+)`", readme, re.M))
-        if not rows:
-            say("W", "README.md: pinned phrase vanished (gate table rows '| `gate:...` |'); restore it or update check 79")
-        else:
-            set_diff("README.md", "gate table", rows, gates, "hooks/hook-registry.json")
 
 # Skills and agents.
 skills = [p for p in glob.glob(os.path.join(root, "skills", "*", "SKILL.md")) +

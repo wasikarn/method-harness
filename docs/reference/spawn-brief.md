@@ -72,11 +72,10 @@ return `NEEDS-DECISION <question>` instead of guessing; a ruling made within you
 (no separate log — the orchestrator reads it from your return value); cite one checkable fact per
 claim — illegible evidence is unverified, not absent; before returning, stop every background
 job or wait loop you started (a finished validator once left an `until ... sleep` loop running);
-in a repo that has `scripts/merge-pr.sh` (method-harness does), merge through `scripts/merge-pr.sh <PR>`,
-not bare `gh pr merge`, and do not bump the version in the PR: the script cuts it at merge time, run
-from the PR's checkout in the background (`branching-model.md`, "Merging").
-A subagent cannot start a nested `claude` session (`-p`, a prompt, piped input, `--agent`, `--bg`, `--worktree`;
-`gate:bash:irrecoverable` denies it), so a job that needs one prepares the run (script and inputs), returns the exact
+in method-harness, merge a PR with `gh pr merge <n> --merge` after its checks (there is no merge gate),
+and bump `.claude-plugin/plugin.json`'s version in a PR that changes shipped files (`branching-model.md`, "Merging").
+A subagent cannot start a nested `claude` session (`-p`, a prompt, piped input, `--agent`, `--bg`, `--worktree`),
+so a job that needs one prepares the run (script and inputs), returns the exact
 command, and the dispatcher runs it.
 ```
 
@@ -142,7 +141,7 @@ worktree is always discarded.
    created, so the edit is parked in `refs/stash`, not in the commit the builder branches from —
    the same failure this step exists to prevent, just reached through a different command. If
    committing isn't possible for this dispatch (e.g. a
-   pre-commit gate would block a half-finished edit), the pilot doesn't apply here; use the
+   half-finished edit should not be committed), the pilot doesn't apply here; use the
    shared-tree model instead. Then `git worktree add <path> -b subagent/<slug> HEAD` — a real
    branch, not `--detach` like compliance-audit's read-only verifier pin, because this one needs
    somewhere to commit onto. `<path>` under `.claude/worktrees/` (gitignored, matches the
@@ -150,8 +149,8 @@ worktree is always discarded.
    steps 3 and 4 both use this value.
 2. **Brief**: FILES YOU OWN names paths under `<path>`, given as absolute paths (Read/Write/Edit
    have no cwd concept) or, for git, `git -C <path>` as its own command (a `cd <path> && git ...` prefix always prompts). The
-   subagent commits its own work there — `gate:bash:subagent-git-guard` only denies
-   `stash`/`reset`/`clean`, `git add`/`git commit` inside the worktree are unaffected.
+   subagent commits its own work there with `git add`/`git commit` inside the worktree (no
+   `stash`/`reset`/`clean`).
 3. **Validate**: first `git -C <path> status --porcelain` must be empty — an untracked or
    uncommitted file in the worktree is invisible to the diff below and can make `worktree remove`
    refuse later (step 4); if not empty, that's a validator-reject (step 5), not a pass. The

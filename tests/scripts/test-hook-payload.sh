@@ -89,7 +89,7 @@ OUT=$(run_script '{}')
 # (verdict_json) concurrently under the sharded gauntlet and legitimately create __pycache__/.
 _hp_pyc() { find "$LIB_DIR" -path '*/__pycache__/hook_payload*' -name '*.pyc' 2>/dev/null; }
 PYCACHE_BEFORE=$(_hp_pyc | wc -l | tr -d ' ')
-[ "$PYCACHE_BEFORE" = "0" ] || _hp_pyc | while IFS= read -r _f; do trash "$_f"; done
+[ "$PYCACHE_BEFORE" = "0" ] || _hp_pyc | while IFS= read -r _f; do rm -f -- "$_f"; done
 run_script '{"session_id":"s1"}' >/dev/null
 # Script mode never caches the script itself, so also import the module: this is the run that would
 # write hook_payload's .pyc into scripts/_lib if -B were dropped.
@@ -99,7 +99,7 @@ if [ "$PYCACHE_AFTER" = "0" ]; then
   ok "-B prevents a __pycache__/ write in scripts/_lib at hook runtime"
 else
   bad "-B did not prevent a __pycache__/ write (found $PYCACHE_AFTER)"
-  _hp_pyc | while IFS= read -r _f; do trash "$_f"; done
+  _hp_pyc | while IFS= read -r _f; do rm -f -- "$_f"; done
 fi
 
 # --- deep-audit finding, live-reproduced with a planted glob.py: every

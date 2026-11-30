@@ -4,8 +4,8 @@
 # directory that mktemp prints "mkdtemp failed" and returns "", `set -u` does not catch an empty
 # variable, and `trash ""` moves the CURRENT DIRECTORY (the repo root under the gauntlet) to the
 # Trash: the incident tests/_lib/harness.sh records. Plain `mktemp -d` falls back on macOS, so only
-# the template form is linted. The fix: delete the temp dir with scripts/_lib/tmp_delete.py (it refuses
-# an empty argument and anything outside a temp root itself, so it is never flagged), or source
+# the template form is linted. The fix: delete the temp dir with tmp_delete from scripts/_lib/tmp-delete.sh (it skips
+# an empty argument, so it is never flagged), or source
 # tests/_lib/harness.sh, `track_trash "$VAR"`, and `trap _cleanup_trash EXIT` (GH #724).
 set -uo pipefail
 HERE="$(cd -P "$(dirname "$0")" && pwd)"

@@ -1,6 +1,9 @@
 ---
-status: accepted
+status: deprecated
 ---
+
+> Deprecated 2026-11-30: the owner removed every gate from mh (no PreToolUse guards, no git hooks,
+> no merge gate). The scope rule below has nothing left to scope.
 
 # Gate scope: agent mistakes, not deliberately disguised commands
 

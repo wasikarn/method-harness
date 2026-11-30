@@ -16,17 +16,15 @@
 #             tests/mods/*.test.ts run via tests/hooks/test-cost-ledger-module.sh
 #             (`claude plugin test`). test-run-gauntlet-wiring.sh fails on a tests/<dir>
 #             no layer runs (GH #448).
-# A full, clean, passing run records a pass for its tree (scripts/_lib/gauntlet-pass.sh, GH #735).
-# Run by scripts/merge-pr.sh and scripts/sync-pr-head.sh before they push, and by git-hooks/pre-push only
-# with MH_PREPUSH_FULL=1 (a plain push runs the lint layer on the changed files). harness-audit runs in
-# pre-commit, not in a full run.
+# A plain test runner: a person or CI runs it; nothing blocks a commit, push or merge on it.
+# harness-audit is not part of a full run.
 # --level low|medium --plan <base> (GH #749) runs the level scripts/gauntlet-plan.sh <base> picks, before a
 # PR: low lints the changed files; medium adds validate, harness-audit and only the planned tests. A level
-# below the plan's is refused. Such a run never records a pass; merges still run the full gauntlet.
+# below the plan's is refused.
 # Live progress (GH #814, scripts/_lib/gauntlet-progress.sh) goes to stderr as plain lines: a step count, a
 # "[done/total pct%] PASS|FAIL <step> (time)" line as each layer or test file finishes, a heartbeat after 30 s
 # without one, and "N/N steps finished". GAUNTLET_PROGRESS=1 turns it on, 0 off; unset, it prints only when stderr
-# is a terminal. gauntlet_full (merge-pr.sh, sync-pr-head.sh) defaults it to 1. stdout and the final lines keep their form.
+# is a terminal. stdout and the final lines keep their form.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$ROOT/scripts/_lib/tmp-delete.sh"
@@ -82,21 +80,15 @@ case "$(printf '%s\n' "$plan" | sed -n 's/^level: //p'):$level" in
     exit 2 ;;
 esac
 [ "$level" = full ] || plan_tests=$(printf '%s\n' "$plan" | sed -n 's/^test: //p')
-# Tests reset their state with `trash ... || true`, so without trash a row reads the last row's
-# leftovers and can pass unchecked (cloud audit 2026-10-23, F4). Stop before any test runs.
-command -v trash >/dev/null 2>&1 || { echo "gauntlet: trash not found on PATH (macOS: brew install trash; Linux: pip install trash-cli), refusing to run tests that reset state with it" >&2; exit 2; }
 # tests/scripts/test-pipefail-grep-q-lint.sh parses every shell file with shfmt; say so up front.
 # Run with no files, the scanner checks only its shfmt (on PATH, and it finds the race in
 # `x | grep -q y`): a version check passes Ubuntu 24.04's apt 3.8.0, whose operators are numbers.
 python3 tests/_lib/pipe_into_grep_q.py || { echo "gauntlet: no usable shfmt (macOS: brew install shfmt; Linux: pip install shfmt-py, not Ubuntu's apt package), refusing to run without the pipe-into-grep-q lint" >&2; exit 2; }
 LOG="$(mktemp -d)" && [ -d "$LOG" ] || { echo "gauntlet: mktemp -d failed, refusing to run with an empty log dir" >&2; exit 1; }
-# Keep $LOG on a failing run instead of trashing it unconditionally (GH #158):
+# Keep $LOG on a failing run instead of deleting it unconditionally (GH #158):
 # the old unconditional trap deleted the only copy of a flaky failure's full
 # output before anyone could inspect it. $fail is set later in the script;
 # this trap command string is re-evaluated at EXIT time, after $fail is final.
-# -n "$LOG" is defense in depth behind the mktemp abort above: trash ""
-# resolves to the cwd and deletes it, a documented repo incident
-# (CHANGELOG.md), so a bare $LOG must never reach trash unchecked.
 trap '[ -n "$LOG" ] && [ "${fail:-0}" -eq 0 ] && tmp_delete "$LOG"' EXIT
 # GH #814: step events (S <step>, E <rc> <secs> <step>), always written, so a kept failing $LOG has per-file times.
 prog="$LOG/progress"
@@ -125,13 +117,8 @@ run_validate_all() { run_validate && bash scripts/check-observer-contract.sh "$R
 
 # shellcheck source=_lib/gauntlet-lint.sh
 . "$ROOT/scripts/_lib/gauntlet-lint.sh"
-# shellcheck source=_lib/gauntlet-pass.sh
-. "$ROOT/scripts/_lib/gauntlet-pass.sh"
 # shellcheck source=_lib/gauntlet-progress.sh
 . "$ROOT/scripts/_lib/gauntlet-progress.sh"
-# The pass cache (GH #735) keys on the tree a clean checkout starts from; read before any layer runs.
-start_tree=$(gauntlet_pass_start)
-[ "$level" = full ] || start_tree=""  # only a full run records a pass (GH #749)
 
 # The test files the layer runs, in glob order. Kept apart from run_hook_tests so
 # tests/scripts/test-run-gauntlet-wiring.sh can check the globs without running
@@ -142,8 +129,7 @@ hook_test_files() {
     [ -f "$t" ] && printf '%s\n' "$t"
   done | if [ -z "${shard:-}" ]; then cat; else
     # Shard i/N: greedy bin-packing by byte size, largest file first, each to the
-    # lightest shard (lowest index on a tie), so the largest files (the three
-    # test-gates*.sh parts and test-subagent-git-guard.sh, ~half of all test time) spread out. Byte size is
+    # lightest shard (lowest index on a tie), so the largest files spread out. Byte size is
     # a rough proxy for run time, but needs no timing table to keep current.
     # Same input gives the same split on every runner; output keeps glob order.
     # One wc for all files, not one per file; head drops its "total" line. A read loop, not
@@ -161,12 +147,10 @@ hook_test_files() {
   return 0
 }
 # Start order for the test layer, paths on stdin: the slow list first (only those asked for), then the
-# rest by size (`ls -S`, longest job first). test-gate-differential.sh is small but ~225 s, mostly
-# fixture replays and 8 s timeouts; by size it started ~2 min in and ended last (343 s gauntlet vs
-# 279 s with it first, 2026-11-07). Checked by tests/scripts/test-run-gauntlet-wiring.sh.
+# rest by size (`ls -S`, longest job first). Checked by tests/scripts/test-run-gauntlet-wiring.sh.
 # shortcut: a hand list, not timings; add a file when a GAUNTLET_PROGRESS=1 run shows it ending last.
 start_order() {
-  local slow="tests/scripts/test-gate-differential.sh"
+  local slow="tests/skills/harness-audit/test-harness-audit.sh"
   xargs ls -S | awk -v slow="$slow" '
     BEGIN { n = split(slow, s, " "); for (i = 1; i <= n; i++) want[s[i]] = i }
     $0 in want { first[want[$0]] = $0; next }
@@ -178,29 +162,14 @@ if [ "$level" = medium ]; then hook_test_files() { printf '%s\n' "$plan_tests"; 
 
 run_hook_tests() {
   local rc=0 t
-  # Redirect the gate-verdict journal for the whole hook-test layer: several
-  # suites (the test-gates*.sh files hold ~1700 allow/deny/ask rows) exercise gates
-  # whose journal() call writes to $HOME/.local/share/kbg/metrics/
-  # gate-decisions.jsonl by default. Without this, every local
-  # run-gauntlet.sh/pre-push would silently append synthetic rows to the
-  # operator's real journal, corrupting the analytics it exists to produce.
-  # MH_GATE_JOURNAL_PATH is a narrow override (hooks/gates/_journal.py),
-  # deliberately NOT a full HOME swap: an earlier version of this fix
-  # exported a throwaway HOME for the whole test layer and broke
-  # PyYAML-dependent tests (test-ste-lint.sh, harness-audit's YAML checks) --
-  # PyYAML is resolved via the real $HOME's user site-packages, so replacing
-  # HOME wholesale has far more blast radius than this one write path needs.
+  # One temp dir for the layer's per-file output.
   local JOURNAL_TMP
-  # A fixture gauntlet that a test runs must not write the operator's pass cache.
-  export GAUNTLET_PASS_CACHE=0
   JOURNAL_TMP="$(mktemp -d)"
   trap 'tmp_delete "$JOURNAL_TMP"' RETURN
-  export MH_GATE_JOURNAL_PATH="$JOURNAL_TMP/gate-decisions.jsonl"
   # Test files run in parallel (GAUNTLET_JOBS, default 4 locally, 1 when CI is
-  # set), each with its own journal file and output file, then print in glob
+  # set), each with its own output file, then print in glob
   # order so the log reads the same as a serial run. Longest jobs start first
-  # (start_order: a short slow list, then `ls -S`): test-gates*.sh and test-subagent-git-guard.sh
-  # are ~half of all test time, so they must not queue behind the cheap files.
+  # (start_order: a short slow list, then `ls -S`), so they do not queue behind the cheap files.
   # Kept at 4, not nproc: the box is shared and timing rows (GH #158) fail under
   # heavy load. CI stays serial: its runner is slower with fewer cores, and the
   # 8 s rows already have only ~1.1x margin there; 4 concurrent files timed one out.
@@ -210,7 +179,7 @@ run_hook_tests() {
     xargs -P "${GAUNTLET_JOBS:-$([ -n "${CI:-}" ] && echo 1 || echo 4)}" -I{} bash -c \
       'o="$1/${2//\//_}"; p=${3:-/dev/null}; s=$SECONDS; case "$2" in *.py) interp=python3;; *) interp=bash;; esac
        printf "S %s\n" "$2" >>"$p"
-       MH_GATE_JOURNAL_PATH="$o.jsonl" "$interp" "$2" >"$o.out" 2>&1; rc=$?; echo $rc >"$o.rc"
+       "$interp" "$2" >"$o.out" 2>&1; rc=$?; echo $rc >"$o.rc"
        printf "E %s %s %s\n" "$rc" "$((SECONDS - s))" "$2" >>"$p"' _ "$TDIR" {} "${prog:-/dev/null}"
   local failed=""
   for t in $(hook_test_files); do
@@ -281,13 +250,10 @@ report tests "$p3"
 [ "$level" != medium ] || report audit "$p4"
 if [ "$fail" -eq 0 ]; then
   echo "gauntlet: all layers passed"
-  gauntlet_pass_record "$fail" "$shard" "$start_tree"
 else
   echo "gauntlet: FAILED (full logs kept at $LOG)" >&2
   stray_procs_report  # before the lists: the last line stays the failing: list (GH #387)
   /usr/bin/grep '^failed-at:' "$LOG/tests" >&2
   /usr/bin/grep '^failing:' "$LOG/tests" >&2
-  # GH #158: the same line for gauntlet_full's timing row. No match is fine: a layer other than tests failed.
-  [ -z "${GAUNTLET_FAILING_FILE:-}" ] || /usr/bin/grep '^failing:' "$LOG/tests" >"$GAUNTLET_FAILING_FILE" || :
 fi
 exit "$fail"

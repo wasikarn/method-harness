@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # test-session-start-hook.sh — .claude/hooks/session-start.sh (PR #581) installs the gauntlet's
-# tools, trash-cli and a shfmt the pipe-into-grep-q scanner can read, and wires an unset
-# core.hooksPath to git-hooks, only in cloud sessions and never blocks one: every case exits 0 with
+# tools, trash-cli and a shfmt the pipe-into-grep-q scanner can read,
+# only in cloud sessions and never blocks one: every case exits 0 with
 # empty stdout (SessionStart stdout is injected into the model's context). PATH holds only stubs
 # (plus the real python3 the hook runs the scanner's canary with), so no real apt-get, sudo, pip or
-# shfmt ever runs; the hooksPath cases link the real git and point CLAUDE_PROJECT_DIR at a
-# throwaway repo.
+# shfmt ever runs.
 set -uo pipefail
 # A git hook exports GIT_DIR; the sandbox git init/config would then target the real repo.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR GIT_NAMESPACE
@@ -227,66 +226,6 @@ if clean_exit && [ "$log" = "PIP install -q -U shfmt-py" ] && /usr/bin/grep -q '
   && /usr/bin/grep -q 'no usable shfmt' <<<"$err"; then
   ok "remote, pip install fails: a note for pip and one for shfmt, exit 0"
 else bad "pip fails: rc=$rc out='$out' err='$err' log='$log'"; fi
-
-echo "=== session-start hook: core.hooksPath wiring ==="
-
-# mk_repo [hooks dir: yes|no] [preset core.hooksPath]: a throwaway repo; prints its path.
-mk_repo() {
-  local r
-  r=$(mktemp -d "$ROOT_DIR/r.XXXXXX") || return 1
-  git init -q "$r" || return 1
-  [ "${1:-yes}" = yes ] && mkdir "$r/git-hooks"
-  [ -n "${2:-}" ] && git -C "$r" config core.hooksPath "$2"
-  printf '%s' "$r"
-}
-hooks_path() { git -C "$1" config --local --get core.hooksPath; }
-
-r=$(mk_repo); d=$(stub_dir 0 env trash shfmt git); run "$d" true "$r"
-if clean_exit && [ "$(hooks_path "$r")" = git-hooks ] && /usr/bin/grep -q 'set core.hooksPath to git-hooks' <<<"$err"; then
-  ok "remote, core.hooksPath unset: set to the relative git-hooks, one stderr note"
-else bad "unset hooksPath: rc=$rc out='$out' err='$err' value='$(hooks_path "$r")'"; fi
-
-r=$(mk_repo); d=$(stub_dir 0 env trash shfmt git); run "$d" unset "$r"
-if clean_exit && [ -z "$err" ] && [ -z "$(hooks_path "$r")" ]; then
-  ok "CLAUDE_CODE_REMOTE unset: core.hooksPath left unset (local clones are never touched)"
-else bad "local hooksPath: rc=$rc out='$out' err='$err' value='$(hooks_path "$r")'"; fi
-
-r=$(mk_repo yes /no/such/dir); d=$(stub_dir 0 env trash shfmt git); run "$d" true "$r"
-if clean_exit && [ -z "$err" ] && [ "$(hooks_path "$r")" = /no/such/dir ]; then
-  ok "remote, core.hooksPath already set (even to a missing dir): left as is, silent"
-else bad "preset hooksPath: rc=$rc out='$out' err='$err' value='$(hooks_path "$r")'"; fi
-
-r=$(mk_repo no); d=$(stub_dir 0 env trash shfmt git); run "$d" true "$r"
-if clean_exit && [ -z "$err" ] && [ -z "$(hooks_path "$r")" ]; then
-  ok "remote, no git-hooks dir in the project: core.hooksPath left unset, silent"
-else bad "no git-hooks dir: rc=$rc out='$out' err='$err' value='$(hooks_path "$r")'"; fi
-
-# Run from inside the repo, so a fallback to $PWD or the cwd's top level would wire it.
-r=$(mk_repo); d=$(stub_dir 0 env trash shfmt git); pushd "$r" >/dev/null || exit 1; run "$d" true; popd >/dev/null || exit 1
-if clean_exit && [ -z "$err" ] && [ -z "$(hooks_path "$r")" ]; then
-  ok "remote, CLAUDE_PROJECT_DIR empty, cwd inside a repo: that repo is not touched, silent"
-else bad "no project dir: rc=$rc out='$out' err='$err' value='$(hooks_path "$r")'"; fi
-
-g="$ROOT_DIR/global.gitconfig"; printf '[core]\n\thooksPath = /shared/hooks\n' > "$g"
-r=$(mk_repo); d=$(stub_dir 0 env trash shfmt git); GIT_CONFIG_GLOBAL="$g" run "$d" true "$r"
-if clean_exit && [ "$(hooks_path "$r")" = git-hooks ]; then
-  ok "remote, core.hooksPath set only globally: the repo's own value is still wired to git-hooks"
-else bad "global hooksPath: rc=$rc out='$out' err='$err' value='$(hooks_path "$r")'"; fi
-
-r=$(mk_repo); mkdir "$r/sub"; d=$(stub_dir 0 env trash shfmt git); run "$d" true "$r/sub"
-if clean_exit && [ "$(hooks_path "$r")" = git-hooks ]; then
-  ok "remote, project dir is a subdir: git-hooks found at the work tree's top, wired"
-else bad "subdir project: rc=$rc out='$out' err='$err' value='$(hooks_path "$r")'"; fi
-
-r=$(mk_repo no); mkdir -p "$r/sub/git-hooks"; d=$(stub_dir 0 env trash shfmt git); run "$d" true "$r/sub"
-if clean_exit && [ -z "$err" ] && [ -z "$(hooks_path "$r")" ]; then
-  ok "remote, git-hooks only under the project subdir, not at the top: left unset (git would not find it)"
-else bad "subdir git-hooks: rc=$rc out='$out' err='$err' value='$(hooks_path "$r")'"; fi
-
-r=$(mk_repo); d=$(stub_dir 0 env trash shfmt git-fail); run "$d" true "$r"
-if clean_exit && /usr/bin/grep -q 'git config core.hooksPath git-hooks failed' <<<"$err" && [ -z "$(hooks_path "$r")" ]; then
-  ok "remote, the config write fails: one stderr note, exit 0"
-else bad "write fails: rc=$rc out='$out' err='$err' value='$(hooks_path "$r")'"; fi
 
 safe_tmp_delete "$ROOT_DIR"
 echo "session-start hook: $pass passed, $fail failed"

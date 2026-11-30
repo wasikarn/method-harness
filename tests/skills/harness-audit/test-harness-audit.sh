@@ -4,7 +4,7 @@
 # audit.sh's fragment integrity guard catches LOST checks, not SILENT ones. Each
 # known-bad fixture below is paired with a clean one; the matching check must
 # FIRE on bad and stay SILENT on good. Per-check fixtures cover 04, 05, 20, 22, 28, 29, 54,
-# 70, 71, 72, 73, 74 (five fixtures, two added 2026-09-21), 75, 76, 77, 78, 79, 80, 81, 82, 83; the fleet-bad / fleet-good pair covers every other check with at
+# 70, 71, 72, 73, 75, 76, 77, 78, 79, 80, 81, 82, 83; the fleet-bad / fleet-good pair covers every other check with at
 # least one defect per check (43 is driven by the env ceiling, not a planted defect).
 # check-73-bad-missing-command-field and check-73-bad-args-fingerprint-mismatch (below) are
 # deep-audit fixes, 2026-09-10: a Codex-primary fresh-context checker found the original check
@@ -201,19 +201,6 @@ expect_warn   73 check-73-bad-duplicate-id
 expect_warn   73 check-73-bad-missing-command-field
 expect_warn   73 check-73-bad-args-fingerprint-mismatch
 
-# Check 74: subagent-scoped gate agent_id presence-check invariant (harness
-# gap-audit, 2026-09-20). A truthiness regression in any of the four files
-# must fire CRIT; a missing file must also fire CRIT (can't verify the
-# invariant); all four present and correct must stay silent.
-expect_silent 74 check-74-good-all-present
-expect_crit   74 check-74-bad-truthiness-regression
-expect_crit   74 check-74-bad-missing-file
-# (2026-09-21 deep-audit) the check used to strip only # comments, so the idiom
-# inside a docstring passed, and it accepted one match for irrecoverable.py,
-# which has three _nested_spawn call sites to keep in step (the third since GH #245).
-expect_crit   74 check-74-bad-docstring-only
-expect_crit   74 check-74-bad-one-site-regressed
-
 # Check 75: manifest skill-reference drift (harness gap-audit M12, 2026-09-20).
 # "bar" is a real skill dir excluded from its fixture plugin.json's skills
 # list -- referencing it with the mh: prefix (as if shipped) must fire CRIT;
@@ -237,12 +224,10 @@ expect_crit   78 check-78-bad-under-skill-entry
 # Check 79: prose facts pinned to the tree (GH #388). Each bad fixture is the good one with one
 # defect; the regex names the fact so a WARN from a different row cannot pass the assert.
 expect_silent     79 check-79-good-facts-match
-expect_warn_match 79 check-79-bad-gate-table-missing-row 'README.md gate table lacks gate:x:b'
 expect_warn_match 79 check-79-bad-skill-count 'Skills \(2\).*tree has 1'
 expect_warn_match 79 check-79-bad-agent-count '2-agent fleet.*tree has 1'
 expect_warn_match 79 check-79-bad-phrase-vanished 'pinned phrase vanished.*Agents'
 expect_warn_match 79 check-79-bad-version-mismatch 'version 1.0.1.*1.0.0'
-expect_warn_match 79 check-79-bad-gate-count 'gate count 3.*registry has 2'
 expect_warn_match 79 check-79-bad-check-table 'check table lacks 03'
 expect_info_only  79 check-79-info-no-sources 'README.md absent, skill count pin skipped'
 

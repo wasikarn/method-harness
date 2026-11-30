@@ -1,6 +1,9 @@
 ---
-status: accepted
+status: deprecated
 ---
+
+> Deprecated 2026-11-30: `gate:tool:routine-trigger-guard` and every other mh gate were removed by
+> the owner's no-gates order, so the guard this record justifies no longer ships.
 
 # Operator-authorized Routine self-launch (narrow reversal of the no-model-self-launch invariant)
 

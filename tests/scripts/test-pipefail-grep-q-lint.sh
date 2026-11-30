@@ -271,12 +271,12 @@ for kind in old numeric nonjson; do
     || bad "probe: $kind shfmt gave rc $rc, want 2 naming shfmt >= 3.5: $out $(cat "$probe/err")"
 done
 
-# The audit's known-bad fixtures are invalid shell on purpose (_lint_pick in scripts/_lib/gauntlet-lint.sh and
-# pre-commit's staged_lint() exclude the same path).
+# The audit's known-bad fixtures are invalid shell on purpose (_lint_pick in scripts/_lib/gauntlet-lint.sh
+# excludes the same path).
 files=()
 while IFS= read -r rel; do
   [ -f "$ROOT/$rel" ] && files+=("$ROOT/$rel")
-done < <(cd "$ROOT" && git ls-files '*.sh' 'git-hooks/*' ':(exclude)tests/skills/harness-audit/known-bad')
+done < <(cd "$ROOT" && git ls-files '*.sh' ':(exclude)tests/skills/harness-audit/known-bad')
 
 out=$(python3 -I "$SCAN" "${files[@]}" 2>"$probe/err"); rc=$?
 [ "$rc" -le 2 ] || bad "the scanner crashed (rc $rc): $(cat "$probe/err")"

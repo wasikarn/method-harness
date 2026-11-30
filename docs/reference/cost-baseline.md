@@ -17,7 +17,7 @@ Tokens are `bytes / 4`, an estimate, not a tokenizer count.
 
 Not in context (0 B; 897 B of listing lines for the five together): `ste-lint` is deliberately
 unshipped (outside every `plugin.json` `skills` entry; `MANIFEST_EXPECTED_EXCLUDED` in the
-audit); `gate-report`, `model-bench`, `compliance-audit`
+audit); `skill-usage`, `model-bench`, `compliance-audit`
 and `post-mortem` carry `disable-model-invocation: true`.
 
 ## Per compaction

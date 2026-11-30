@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # audit.sh: health check for the mh plugin surfaces (agents/skills/hooks).
 # Usage: bash audit.sh [<repo-root>] [--plugin-cache <path>] [--only <id>]
-# Exit code = CRIT count (0 = clean). WARN/INFO never change the exit code.
+# Report only: exits 0 whatever it finds (owner order 2026-11-30, no gates); read the Critical count.
 set -euo pipefail
 if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then
   echo "audit.sh: needs bash >= 4 (this is bash ${BASH_VERSION}); brew install bash" >&2
@@ -354,7 +354,6 @@ if [ -n "$ONLY_ID" ]; then
   echo "Critical: $CRIT_COUNT"
   echo "Warnings: $WARN_COUNT"
   echo "Info:     $INFO_COUNT"
-  if [ "$CRIT_COUNT" -gt 0 ]; then exit "$CRIT_COUNT"; fi
   exit 0
 fi
 
@@ -388,7 +387,7 @@ _n_files=${#_checks[@]}
 _n_total=$(printf '%s\n' "$_all_ids" | grep -c .)
 _n_uniq=$(printf '%s\n' "$_all_ids" | sort -u | grep -c .)
 _uniq_ids=$(printf '%s\n' "$_all_ids" | uniq | tr '\n' ' ')
-_exp_ids="2 3 4 5 7 8 9 10 11 17 18 19 20 21 22 23 24 28 29 32 33 35 41 42 43 54 70 73 74 75 76 77 78 79 80 81 82 83 "
+_exp_ids="2 3 4 5 7 8 9 10 11 17 18 19 20 21 22 23 24 28 29 32 33 35 41 42 43 54 70 73 75 76 77 78 79 80 81 82 83 "
 [ "$_n_files" = "$_n_total" ] || err_die "audit: check-fragment header mismatch: $_n_files files sourced but $_n_total '# N.' headers (fail-closed)"
 [ "$_n_total" = "$_n_uniq" ] || err_die "audit: duplicate check-fragment number (total=$_n_total unique=$_n_uniq) (fail-closed)"
 [ "$_uniq_ids" = "$_exp_ids" ] || err_die "audit: check-fragment set [$_uniq_ids] != expected [$_exp_ids]; a fragment was lost or a gap appeared (fail-closed)"
@@ -399,9 +398,4 @@ echo "=== Summary ==="
 echo "Critical: $CRIT_COUNT"
 echo "Warnings: $WARN_COUNT"
 echo "Info:     $INFO_COUNT"
-echo ""
-echo "Exit: $CRIT_COUNT"
-if [ "$CRIT_COUNT" -gt 0 ]; then
-  exit "$CRIT_COUNT"
-fi
 exit 0

@@ -73,8 +73,7 @@ fresh_repo() {
 # sees it: `trash ""` deletes the process's current working directory,
 # confirmed live (this repo's working tree was moved to Trash mid-session
 # by exactly this bug, in a copy of this function that lacked the filter).
-# The delete is tmp_delete, one target per call, so a refused target (not
-# under a temp root) is reported on stderr without blocking the others.
+# The delete is tmp_delete (rm -rf), one target per call.
 _cleanup_trash() {
   local t targets=()
   [ -n "${_HARNESS_ROOT:-}" ] && targets+=("$_HARNESS_ROOT")

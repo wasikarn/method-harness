@@ -24,15 +24,15 @@ out=$(plan docs/reference/repo-gotchas.md docs/adr/0001-x.md CHANGELOG.md)
 if [ "$(level_of "$out")" = low ] && [ -z "$(tests_of "$out")" ]; then ok "docs only gives low with no tests"
 else bad "docs only: $out"; fi
 
-# 2. a gate change: medium, with that gate's own suite and the cross-gate suites, and no other gate's.
-out=$(plan hooks/gates/secret-scan.py)
-if [ "$(level_of "$out")" = medium ] && has_test "$out" tests/hooks/test-secret-scan.sh && has_test "$out" tests/hooks/test-gate-canary.sh \
-   && ! has_test "$out" tests/hooks/test-subagent-git-guard.sh; then
-  ok "a gate change gives medium plus that gate's tests"
-else bad "gate change: $out"; fi
-if /usr/bin/grep -qx 'reason: hooks/gates/secret-scan.\* -> medium (hooks/gates/secret-scan.py)' <<<"$out"; then
+# 2. a sensor change: medium, with that sensor's own suite and no other sensor's.
+out=$(plan hooks/sensors/bash-output-redact.py)
+if [ "$(level_of "$out")" = medium ] && has_test "$out" tests/hooks/test-bash-output-redact.sh \
+   && ! has_test "$out" tests/hooks/test-qmd-first-nudge.sh; then
+  ok "a sensor change gives medium plus that sensor's tests"
+else bad "sensor change: $out"; fi
+if /usr/bin/grep -qx 'reason: hooks/sensors/bash-output-redact.\* -> medium (hooks/sensors/bash-output-redact.py)' <<<"$out"; then
   ok "the plan names the rule that fired"
-else bad "no reason line for the gate rule: $out"; fi
+else bad "no reason line for the sensor rule: $out"; fi
 
 # 3. shared code: tests/_lib/ is sourced by many tests, so full.
 out=$(plan tests/_lib/harness.sh)
@@ -46,41 +46,26 @@ if [ "$(level_of "$out")" = full ] && /usr/bin/grep -qx 'reason: nowhere/new-thi
 else bad "unmapped: $out"; fi
 
 # 5. mixed: the highest level wins (low + medium = medium; + an unmapped path = full).
-out=$(plan docs/reference/repo-gotchas.md hooks/gates/secret-scan.py)
-if [ "$(level_of "$out")" = medium ] && has_test "$out" tests/hooks/test-secret-scan.sh; then ok "docs + a gate gives medium"
-else bad "docs + gate: $out"; fi
-out=$(plan hooks/gates/secret-scan.py nowhere/new-thing.xyz docs/x.md)
-if [ "$(level_of "$out")" = full ]; then ok "a gate + an unmapped path + docs gives full"
-else bad "gate + unmapped: $out"; fi
+out=$(plan docs/reference/repo-gotchas.md hooks/sensors/bash-output-redact.py)
+if [ "$(level_of "$out")" = medium ] && has_test "$out" tests/hooks/test-bash-output-redact.sh; then ok "docs + a sensor gives medium"
+else bad "docs + sensor: $out"; fi
+out=$(plan hooks/sensors/bash-output-redact.py nowhere/new-thing.xyz docs/x.md)
+if [ "$(level_of "$out")" = full ]; then ok "a sensor + an unmapped path + docs gives full"
+else bad "sensor + unmapped: $out"; fi
 
 # SELF: a changed test file runs itself; a deleted one is not selected.
-out=$(plan tests/scripts/test-merge-pr.sh tests/scripts/test-gone-forever.sh)
-if [ "$(tests_of "$out")" = tests/scripts/test-merge-pr.sh ]; then ok "a changed test file selects itself, a deleted one nothing"
+out=$(plan tests/scripts/test-gauntlet-levels.sh tests/scripts/test-gone-forever.sh)
+if [ "$(tests_of "$out")" = tests/scripts/test-gauntlet-levels.sh ]; then ok "a changed test file selects itself, a deleted one nothing"
 else bad "SELF: $out"; fi
 
-# Files a test reads outside its own area: the ideate-run graders, and the plan, which test-merge-pr.sh's
-# miss-log rows run.
+# Files a test reads outside its own area: the ideate-run graders, and the plan, which test-gauntlet-levels.sh runs.
 out=$(plan evals/ideate-run/graders/x.md)
 if has_test "$out" tests/skills/test-ideate-critic-default.sh; then ok "an ideate-run eval change selects test-ideate-critic-default.sh"
 else bad "ideate-run: $out"; fi
 for f in scripts/gauntlet-plan.sh scripts/gauntlet-rules.txt; do
   out=$(plan "$f")
-  if has_test "$out" tests/scripts/test-merge-pr.sh; then ok "$f selects test-merge-pr.sh"; else bad "$f: $out"; fi
+  if has_test "$out" tests/scripts/test-gauntlet-levels.sh; then ok "$f selects test-gauntlet-levels.sh"; else bad "$f: $out"; fi
 done
-
-# A gate change selects every test-gates part file holding that gate's rows: a file split into parts must not
-# drop rows from the push-time plan (GH #839 put subagent-git-guard rows in the irrecoverable file).
-gaps=""
-while IFS= read -r line; do
-  var=${line%%=*}; gate=${line#*'$ROOT/'}; gate=${gate%'"'}
-  out=$(plan "$gate")
-  for f in "$ROOT"/tests/hooks/test-gates*.sh; do
-    /usr/bin/grep -q "\$$var\b" "$f" || continue
-    has_test "$out" "tests/hooks/${f##*/}" || gaps="$gaps $gate->${f##*/}"
-  done
-done < <(/usr/bin/grep -E '^[A-Z_]+="\$ROOT/hooks/gates/[^"]+"$' "$ROOT/tests/_lib/gates-harness.sh")
-if [ -z "$gaps" ]; then ok "each gate change selects every test-gates file that tests it"
-else bad "gate change misses its test-gates file:$gaps"; fi
 
 # The <base> form diffs <base>...HEAD in a git repo, with its own rules file at the top.
 source "$ROOT/tests/_lib/harness.sh"

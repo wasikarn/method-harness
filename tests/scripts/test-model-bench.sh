@@ -323,7 +323,7 @@ if os.path.isdir(root):
     for d in os.listdir(root):
         if d.startswith('model-bench-') and d not in before:
             print(os.path.join(root, d))
-" | while IFS= read -r stray; do trash "$stray" 2>/dev/null; done
+" | while IFS= read -r stray; do rm -rf -- "$stray"; done
 
 tmp_delete "$STUB_DIR" "$CLAUDE_STUB_LOG" "$TMP_MODELS" "$TMP_MODELS.null.json"
 

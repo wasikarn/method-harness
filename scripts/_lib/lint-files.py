@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """lint-files.py [--prefix P] <file>... -- py_compile every .py and JSON-parse every .json in one
-python process (pre-commit and run-gauntlet.sh used to start python once per file). Every bad
+python process (run-gauntlet.sh used to start python once per file). Every bad
 file is reported, not just the first (`python3 -m py_compile a b` stops at the first error).
 Exit 1 if any file failed."""
 import json

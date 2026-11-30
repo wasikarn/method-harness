@@ -101,7 +101,7 @@ assert lines == [1], lines
   mkdir -p replaced
   printf 'Placeholder; will be replaced.\n' > replaced/child.md
   git add replaced/child.md && git commit -q -m "add replaced dir"
-  trash replaced
+  rm -rf -- replaced
   ln -s "$OUTSIDE-dir" replaced
   out=$(python3 "$SCRIPT" --json)
   /usr/bin/grep -q 'replaced/child.md' <<<"$out" && { echo "FAIL: ancestor-symlink escape was scanned"; exit 1; }
@@ -149,7 +149,7 @@ trap 'tmp_delete "$TMP" "$OUTSIDE" "$OUTSIDE-dir" "$TMP2"' EXIT
   # the frozen-dir exclusion just because its own tracked name doesn't start
   # with a frozen prefix (deep-audit finding: is_frozen() only checked the
   # lexical git-relative name, never the resolved target).
-  trash noaccess 2>/dev/null || true  # leftover fixture from the check above
+  rm -rf -- noaccess  # leftover fixture from the check above
   mkdir -p docs/research
   printf 'Frozen; must not scan.\n' > docs/research/real.md
   git add docs/research/real.md && git commit -q -m "add frozen research file"

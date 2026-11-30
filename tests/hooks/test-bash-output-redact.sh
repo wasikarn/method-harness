@@ -4,7 +4,7 @@
 #
 # No literal token-shaped secret string appears in this file: every test token's
 # random portion is generated at runtime, so the file never holds a
-# live-credential-shaped substring (same rule as test-secret-scan.sh). The one
+# live-credential-shaped substring (same rule as the former test-secret-scan.sh). The one
 # exception is AWS's own published placeholder example.
 set -uo pipefail
 
@@ -142,7 +142,7 @@ out="$(printf '{"tool_name":"mcp__srv__get","tool_response":"a string %s"}' "$GH
 
 # 6f. a private-key header with no key body under it is text about keys, not a key: grep or cat
 # output that only names the header line keeps everything after it (found 2026-11-12: the
-# rest of the stream was erased, 410 lines of tests/hooks/test-secret-scan.sh came back as 123)
+# rest of the stream was erased, 410 lines of a secret-scan test file came back as 123)
 hdr="a.py:1: if '-----BEGIN RSA PRIVATE KEY-----' in s:"
 out="$(payload Bash "$(printf '%s\nb.py:2: important\nc.py:3: more' "$hdr")" "" | bash "$HOOK")"; rc=$?
 { [ "$rc" -eq 0 ] && [ -z "$out" ]; } || _r=1; check "bare private-key header: output left whole" "$_r"; _r=0

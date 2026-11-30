@@ -216,8 +216,7 @@ If `MEMORY.md` exists there, write both the memory **detail file** and its index
 will catch. If it doesn't exist, skip silently — never invent a memory-store shape.
 
 **Scratchpad state:** the saved source stays in the session scratchpad, not guaranteed cleared.
-To remove it, delete it by its known absolute path (never `rm -rf`; a guarded `trash <path>` with
-a non-empty-path check, or Python `os.remove`).
+To remove it, delete it for good by its known absolute path with `rm -rf -- <path>`.
 
 ## Bundled resources
 

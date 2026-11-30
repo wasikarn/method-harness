@@ -17,7 +17,7 @@
 # (named at 13 min on the first live run); the strays this targets ran for hours. Bash 3.2.
 
 # A numeric env setting, or its default when unset or not a whole number: a typo such as "1h" must
-# not reach awk as a threshold (same rule as _gl_num in gauntlet-lock.sh).
+# not reach awk as a threshold.
 _sp_num() {
   case "${1:-}" in ''|*[!0-9]*) echo "$2" ;; *) echo "$1" ;; esac
 }

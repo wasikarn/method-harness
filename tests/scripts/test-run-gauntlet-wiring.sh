@@ -66,7 +66,7 @@ if [ -z "$order_body" ]; then
 else
   slow=$(sed -n 's/^  local slow="\(.*\)"$/\1/p' <<<"$order_body")
   read -ra slow_list <<<"$slow"
-  small=tests/scripts/test-run-gauntlet-wiring.sh big=tests/hooks/test-gates.sh
+  small=tests/scripts/test-run-gauntlet-wiring.sh big=tests/hooks/test-session-stop.sh
   got=$(cd "$ROOT" && printf '%s\n' "$small" "${slow_list[@]}" "$big" | bash -c "$order_body
     start_order")
   want=$(printf '%s\n' "${slow_list[@]}" "$big" "$small")
