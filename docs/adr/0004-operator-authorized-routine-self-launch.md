@@ -235,7 +235,7 @@ investigate-and-PR-only cloud session. Nothing else about those three decisions 
 
 **Retained, explicitly, unchanged:**
 - **Maker ≠ checker** (`docs/reference/operating-model.md` §2) — a Routine's own output is never
-  self-graded; whatever review gate a PR normally goes through (`mattpocock-skills:code-review`,
+  self-graded; whatever review gate a PR normally goes through (`matt-code-review`,
   the gauntlet/harness-audit CI checks) applies to a Routine-opened PR identically to a
   human-opened one.
 - **No model-confidence-as-trigger** — the same "two optimists agreeing" argument

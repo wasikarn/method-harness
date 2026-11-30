@@ -217,7 +217,7 @@ N/A this round — scope was exactly the single EVIDENCE-REASON gap named in iss
   matching this report's per-trial narrative exactly. `trials/` and `grading/` were never created —
   FREEZE.md's original artifact list named them aspirationally for the case where the probe passed;
   removed from the frozen list rather than left as a stale empty-dir claim.
-- `mattpocock-skills:code-review` pass (Standards vs. `scored-eval-method.md` + Spec vs. issue #46,
+- `matt-code-review` pass (Standards vs. `scored-eval-method.md` + Spec vs. issue #46,
   parallel sub-agents): found one real Standards gap (missing per-trial table, control row first)
   and one real Spec-verifiability gap (the probe-then-stop shortcut wasn't quoted verbatim from
   `FREEZE.md`, so a reader couldn't confirm it was pre-declared rather than rationalized after the

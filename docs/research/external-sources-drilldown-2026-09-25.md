@@ -69,7 +69,7 @@ Confirmed in code: all three call the same TypeSafe Jev `typesafe:typesafe-ai` a
   ban exists to prevent. Score 5.0.
 - **jev-review**: local MCP server, one tool, returns 1-10 scores + confidence with no prose
   evidence ("does not generate a prose explanation of why a score is low"). Overlaps
-  `mattpocock-skills:code-review`/`codex-review:code`/`mh:blind-spot-hunter`/`mh:deep-audit` in
+  `matt-code-review`/`codex-review:code`/`mh:blind-spot-hunter`/`mh:deep-audit` in
   name only — mh's judgment schemas require an `evidence`/`checked[]` field with `minItems: 1`.
   Score 3.8.
 

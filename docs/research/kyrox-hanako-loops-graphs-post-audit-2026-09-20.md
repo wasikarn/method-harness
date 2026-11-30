@@ -1,6 +1,6 @@
 # Kyrox / Hanako "Loops and Graphs" Thai post — source audit (2026-09-20)
 
-**Trigger:** the operator ran `/mattpocock-skills:research` on a Thai-language post presenting a
+**Trigger:** the operator ran `/research` on a Thai-language post presenting a
 7-step framework for organizing AI coding agents around four terms — Agent (does the work), Loop
 (verify-and-fix cycle with a stop condition), Harness (tools/scope/permissions), Graph (task
 dependency ordering). The post states it was "เรียบเรียงแนวทางจากโพสต์ของ Kyrox และบทความ Loops

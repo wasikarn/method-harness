@@ -12,7 +12,7 @@ effort: low
 
 Run this repo's eval suite once per subject model and diff the scores. It reuses the existing
 graders and judge panel under `evals/`; it adds only a labeled side-by-side of two
-`claude plugin eval` runs. Invoked as `/model-bench` only, because it spends judge-token cost.
+`claude plugin eval` runs. Only the operator invokes this skill (`skills/meta/model-bench/` in mh), because it spends judge-token cost.
 
 ## Run
 

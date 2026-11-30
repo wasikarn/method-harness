@@ -141,7 +141,7 @@ a reason to stop looking. **Run once.** Do not spawn another hunt off your own f
 - **For a single narrow class.** Swallowed errors / silent failures → `docs/reference/silent-failure-review.md`
   (one fixed class, checklist-driven; you are the open-ended emergent/interaction case).
   Security-specific → native `/security-review`.
-- **To pressure-test reasoning, a plan, or a decision** (no code delta) → that's the `plan-reviewer` agent. You
+- **To pressure-test reasoning, a plan, or a decision** (no code delta) → that's the `plan-reviewer` agent (mh's `agents/plan-reviewer.md`). You
   trace code data-flow; you don't grade arguments.
 
 ## Output Format

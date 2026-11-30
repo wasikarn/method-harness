@@ -14,7 +14,7 @@ A requirement, bug report, spec, or handoff is a claim to test, not a truth to o
 
 ## Rule 3: Bug fix = failing test first
 
-Reproduce with a failing test before touching the fix; the test passing is the definition of done. Diagnosis loop: `mattpocock-skills:diagnosing-bugs`; test-first build: `mattpocock-skills:tdd`. Every fix names its failure class (missing_context, bad_tool_contract, missing_guardrail, weak_verification) and the one fix that class implies.
+Reproduce with a failing test before touching the fix; the test passing is the definition of done. Diagnosis loop: `diagnosing-bugs`; test-first build: `tdd`. Every fix names its failure class (missing_context, bad_tool_contract, missing_guardrail, weak_verification) and the one fix that class implies.
 
 ## Rule 4: Context economy and delegation
 

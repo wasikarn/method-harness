@@ -160,5 +160,5 @@ to it, or a file under `docs/`, `specs/` or `.scratch/` matching the branch.
 ## Related
 
 - If the request is really about API contracts, service boundaries, data ownership, consistency,
-  caching, or reliability rather than file-level module design, route to `backend-architect`
-  instead — it owns the systems-design layer this skill's file-by-file blueprint sits above.
+  caching, or reliability rather than file-level module design, route to the `backend-architect` agent
+  (`${CLAUDE_SKILL_DIR}/../../../agents/backend-architect.md` (mh ships it as that file, not as an installed agent type: give the file to a `general-purpose` agent as its brief)) instead — it owns the systems-design layer this skill's file-by-file blueprint sits above.

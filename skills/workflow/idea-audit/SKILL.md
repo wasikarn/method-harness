@@ -107,7 +107,7 @@ before Phase 2 sees the reports.
 ## Phase 2: One adversarial attacker
 
 Dispatch one `general-purpose` agent, carrying `references/attacker-brief.md` as its full prompt —
-**not** `plan-reviewer`. It has no sandbox: capture `git status --porcelain` before and after,
+**not** the `plan-reviewer` agent (`${CLAUDE_SKILL_DIR}/../../../agents/plan-reviewer.md`). It has no sandbox: capture `git status --porcelain` before and after,
 and any diff is a violation. Validation steps: `references/claude-attacker.md`; **load it before
 dispatching.**
 

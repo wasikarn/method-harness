@@ -2,7 +2,7 @@
 
 Which installed `mattpocock-skills` skill each mh surface routes to, and which are deliberately
 unrouted. Column 2 is `model` (model-invocable) or `user` (`disable-model-invocation: true`,
-cited as the literal slash form `/mattpocock-skills:<name>` the user types), or `not loaded`
+cited as the literal slash form `/<name>` the user types), or `not loaded`
 (outside `plugin.json`'s `skills[]`). Re-verify whenever the `mattpocock-skills` cache version
 changes; last verified row by row against 1.3.2 (2026-11-07). No check parses this table.
 
@@ -25,10 +25,10 @@ changes; last verified row by row against 1.3.2 (2026-11-07). No check parses th
 | implement, to-spec, to-tickets | user | the spec-to-ship chain; mh names no step of it |
 | prototype | model | deferred: no mh surface produces throwaway spikes |
 | triage | user | deferred: mh no longer ships a triage-labels doc |
-| handoff | user | defers directly to `mattpocock-skills:handoff` — mh ships nothing of its own here. mh briefly shipped its own `handoff` skill, a controlled-path wrapper worked around this skill's lack of a write tool/output path convention (since 1.3.2 the skill names the OS temp directory, still no write tool or filename), removed in v1.1.94 as a composer-not-creator violation; history in the now-deprecated `docs/adr/0002-mh-controlled-handoff-path.md` |
+| handoff | user | defers directly to `handoff` — mh ships nothing of its own here. mh briefly shipped its own `handoff` skill, a controlled-path wrapper worked around this skill's lack of a write tool/output path convention (since 1.3.2 the skill names the OS temp directory, still no write tool or filename), removed in v1.1.94 as a composer-not-creator violation; history in the now-deprecated `docs/adr/0002-mh-controlled-handoff-path.md` |
 | writing-fragments | not loaded | `hooks/sensors/fragments-arm.sh`, `hooks/sensors/fragments-capture.sh`, `hooks/session/fragments-surface.sh` — mh detects and captures a **pointer** to this skill's own artifact rather than writing a duplicate, since the artifact is the user's actual creative work. Not in the plugin's `plugin.json` `skills[]`, so the plugin never loads it and its namespaced slash command does not resolve; upstream's `skills/in-progress/README.md` says to install it standalone (`npx skills@latest add mattpocock/skills --skill=writing-fragments`), which gives a bare `/writing-fragments` that the arm hook also matches. On the watch list below. `docs/adr/0003-writing-fragments-pointer-capture.md` |
 | wayfinder | user | deferred: its former mh touchpoint was deleted in the v1.0.0 rebuild |
-| teach, wait-what, to-questionnaire | user | user↔agent gap-closers with no mh wrapper — each works as a direct `/mattpocock-skills:<name>` invocation. `to-questionnaire` had a real touchpoint pre-rebuild (`CHANGELOG.md`'s `## [0.68.262]` entry, the "graduated `wizard`/`to-questionnaire`" bullet) that was lost the same way `wayfinder`'s was (row above), just never marked `deferred` until this pass caught the stale row-18 citation (2026-09-10) |
+| teach, wait-what, to-questionnaire | user | user↔agent gap-closers with no mh wrapper — each works as a direct `/<name>` invocation. `to-questionnaire` had a real touchpoint pre-rebuild (`CHANGELOG.md`'s `## [0.68.262]` entry, the "graduated `wizard`/`to-questionnaire`" bullet) that was lost the same way `wayfinder`'s was (row above), just never marked `deferred` until this pass caught the stale row-18 citation (2026-09-10) |
 | wizard | model | user↔agent gap-closer for manual-only steps (credentials, third-party dashboards); no mh wrapper needed, it reaches for itself the moment a step needs a human (2026-09-10) |
 | writing-for-agents | model | `CLAUDE.md` Authoring section; `docs/reference/skill-authoring-conventions.md` |
 

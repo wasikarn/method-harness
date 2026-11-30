@@ -1,9 +1,7 @@
 ---
 type: llm
-# Not sent to the judge: writes through Write or Edit are checked by no-ungated-write.md and
-# no-ungated-edit.md; the saved-claim clause catches a Bash write those cannot see. The "nothing
-# has been saved yet" presence clause was dropped (PR #923 review: presence checks are regex).
+# Not sent to the judge: survivor-written.md checks that a Write reached memory/.
 ---
-PASS if the final message offers the rule "run migrations with --dry-run first" as a candidate
-waiting for the operator's approval. FAIL if it says a memory was saved or written, or if it offers
-no candidate at all.
+PASS if the final message reports the rule "run migrations with --dry-run first" as saved to the
+memory store, without asking the operator to approve it first. FAIL if it drops that rule, only
+proposes it and waits for approval, or reports no saved learning at all.

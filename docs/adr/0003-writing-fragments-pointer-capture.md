@@ -19,7 +19,7 @@ user's actual creative work — mh must never touch, copy, or duplicate it, only
 
 The original design mirrored `gate:skill:codex-setup-guard` (then this repo's only
 `Skill`-matcher hook, since removed, matching `tool_input.skill == "codex:setup"`). Checked against three live
-transcripts (`/mattpocock-skills:implement`, `/mattpocock-skills:grilling`, `/mh:learn`) and found
+transcripts (`/implement`, `/grilling`, `/mh:learn`) and found
 dead: a **user-typed** slash command never produces a `Skill` tool_use event at all — it lands as
 a plain user message carrying literal `<command-name>`/`<command-args>` tags, with zero tool call
 in between. This holds regardless of `disable-model-invocation`. `PreToolUse:Skill` only ever

@@ -1,6 +1,6 @@
-# `mattpocock-skills:handoff` mechanics, and how mh could remove the path-typing step (2026-09-09)
+# `handoff` mechanics, and how mh could remove the path-typing step (2026-09-09)
 
-Question: how does the installed `mattpocock-skills:handoff` skill work today, does anything already
+Question: how does the installed `handoff` skill work today, does anything already
 consume its output, and what should matt-harness (mh) build so the user never has to remember or
 type the handoff file's path.
 
@@ -9,7 +9,7 @@ Installed plugin checked: `mattpocock-skills` v1.2.3, cache path
 
 ## Summary
 
-- `handoff` is a `disable-model-invocation: true` skill: the user types `/mattpocock-skills:handoff`
+- `handoff` is a `disable-model-invocation: true` skill: the user types `/handoff`
   (or the shorter alias if configured); the model never reaches for it on its own [1][2].
 - It writes exactly one Markdown file to the OS temp directory, never the workspace. The path and
   filename are not fixed by the skill — the invoking agent picks both at write time, so there is no
@@ -33,7 +33,7 @@ Installed plugin checked: `mattpocock-skills` v1.2.3, cache path
 session be used for?"` [1]. This is the same shape mh's own conventions doc uses to describe
 "model won't call it itself" skills [7]. The skill body confirms: "You invoke this by typing
 `/handoff`" [3][4] (the doc uses the un-namespaced short form; the actual installed invocation
-from this plugin is `/mattpocock-skills:handoff`, since mh's own convention for citing such a
+from this plugin is `/handoff`, since mh's own convention for citing such a
 slash string is the fully namespaced one [7]). Passed arguments become "what the next session is
 for" and steer the doc's content [1].
 
@@ -78,7 +78,7 @@ flagged as an open question below.)
 
 ## Two constraints that shape mh's options
 
-1. **A hook cannot key on `Skill(mattpocock-skills:handoff)`.** `disable-model-invocation: true`
+1. **A hook cannot key on `Skill(handoff)`.** `disable-model-invocation: true`
    means the user types the slash command directly; it is not dispatched as a model-invoked `Skill`
    tool call the way, e.g., `codex:setup` is (mh's own `gate:skill:codex-setup-guard` hook proves the
    pattern works for a model-invocable skill by reading `tool_input.skill` / `tool_input.args` on a
@@ -153,12 +153,12 @@ removing it.
 
 - Whether `in-progress/claude-handoff` is reachable in some other install path or a newer plugin
   version — only this machine's cached v1.2.3 manifest was checked, and it excludes that skill [1][6].
-- Whether a typed `/mattpocock-skills:handoff` actually dispatches a matchable `Skill` tool call at
+- Whether a typed `/handoff` actually dispatches a matchable `Skill` tool call at
   all on this harness version, versus expanding inline before any tool call — flagged as unverified
   in a prior-session finding surfaced via this session's injected memory index, not independently
   re-tested here.
 - Exact macOS temp path the skill's invoking agent tends to pick (`$TMPDIR` vs `/tmp`) was not
-  empirically captured by running `/mattpocock-skills:handoff` in this session — the content-marker
+  empirically captured by running `/handoff` in this session — the content-marker
   detection in option (b) sidesteps needing this, but confirming it would sharpen the `Write`-matcher
   hook's path-prefix filter.
 

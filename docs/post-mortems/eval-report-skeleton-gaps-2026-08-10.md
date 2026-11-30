@@ -4,7 +4,7 @@
 The EVIDENCE-REASON eval-round report (`docs/research/staff-eng-evidence-reason-eval-2026-08-10.md`)
 shipped in commit `872f78f` with two report-skeleton defects relative to this repo's own
 `scored-eval-method.md` standard. Both had already passed through two review layers
-(`mattpocock-skills:code-review` and an `advisor()` consult) undetected. A subsequent
+(`matt-code-review` and an `advisor()` consult) undetected. A subsequent
 `/kbg:compliance-audit` run, dispatching 4 fresh-context verifiers against a requirement checklist
 re-derived from the actual instrument texts, caught both gaps; fixed in commit `b6d5db9`.
 
@@ -18,7 +18,7 @@ before/after`, with no acknowledgment that a substitution had occurred.
 
 ## 3. Root Cause (Mechanism)
 Two prior review passes each checked a narrower slice of the requirement space than the full report
-skeleton. `mattpocock-skills:code-review`'s Standards sub-agent was briefed to compare the report
+skeleton. `matt-code-review`'s Standards sub-agent was briefed to compare the report
 against `scored-eval-method.md` generally, without being handed the method doc's 9 numbered rules or
 its report-skeleton checklist as an explicit line-by-line list — its actual findings (missing
 per-trial table, unquoted acceptance rule) came from a general read of the standard, not a

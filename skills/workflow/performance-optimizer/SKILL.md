@@ -111,7 +111,7 @@ LCP, FCP, TTFB).
 Stop when any of these holds: report what you found, then ask the user the open question:
 - A change **regresses another metric** while improving the target one (e.g. a memoization that grows bundle size, a cache that adds a memory leak)
 - The **same bottleneck persists after 3 optimization attempts** (likely an architectural issue, not a local fix)
-- The fix requires **architectural changes** (data-layer redesign, framework swap) — not a local optimization; hand off to the `backend-architect` agent for the redesign
+- The fix requires **architectural changes** (data-layer redesign, framework swap) — not a local optimization; hand off to the `backend-architect` agent (`${CLAUDE_SKILL_DIR}/../../../agents/backend-architect.md` (mh ships it as that file, not as an installed agent type: give the file to a `general-purpose` agent as its brief)) for the redesign
 
 ## Performance Report Format
 

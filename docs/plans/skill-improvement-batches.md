@@ -506,11 +506,11 @@ framework where "is this major even current" is itself a live question):
   doubt one of the untouched 7, the same recipe (resolve-library-id → query-docs → cross-check
   against the real pinned repo version) applies.
 
-This also closes the second `advisor()` finding: `` `mattpocock-skills:tdd` `` (the A2
+This also closes the second `advisor()` finding: `` `tdd` `` (the A2
 `production-audit` fix) is a real, resolvable skill — confirmed at
 `~/.claude/plugins/cache/mattpocock/mattpocock-skills/1.2.0/skills/engineering/tdd/SKILL.md`. The
 fleet already cites nested mattpocock skills by base name without a directory prefix
-(`mattpocock-skills:writing-great-skills` is the same shape, per root `CLAUDE.md`), so the
+(`writing-for-agents` is the same shape, per root `CLAUDE.md`), so the
 reference was never dead — no fix needed there.
 
 **Second addendum (2026-07-23) — the remaining 7 pattern skills, closing the cohort to 13/13.**

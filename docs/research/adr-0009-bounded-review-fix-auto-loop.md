@@ -24,7 +24,7 @@
 > should-continue-loop.sh`'s header comment.
 > **Correction (2026-09-28):** the "Implemented" half of this status is now stale —
 > `skills/review-pr/scripts/should-continue-loop.sh` and audit check 59 were deleted by commit
-> `b31eaa13` ("retire the review pipeline, route to mattpocock-skills:code-review"), an unrelated
+> `b31eaa13` ("retire the review pipeline, route to matt-code-review"), an unrelated
 > decision, not a reversal of this ADR. The *decision* below still stands as precedent; there is
 > currently no live auto-continue mechanism of any kind in this repo. Full trace:
 > `docs/research/autonomous-loop-doctrine-drilldown-2026-09-28.md`, Finding 3.

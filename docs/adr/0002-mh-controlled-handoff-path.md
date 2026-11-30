@@ -6,10 +6,10 @@ status: deprecated
 
 *Deprecated 2026-09-18: `mh:handoff` and its two `SessionStart` hooks were removed in v1.1.94 —
 a composer-not-creator violation given upstream's existence. mh now defers to
-`mattpocock-skills:handoff` directly and ships nothing of its own here. This ADR stays for the
+`handoff` directly and ships nothing of its own here. This ADR stays for the
 rejected-design record below.*
 
-`mattpocock-skills:handoff` compacts a session into a Markdown document, but its own
+`handoff` compacts a session into a Markdown document, but its own
 instructions name no write tool and no output path or filename — only "save to the temporary
 directory of the user's OS." The user has to find and retype that path in the next session,
 which is the exact friction this decision removes.
@@ -23,7 +23,7 @@ echoes once at write time.
 ## Rejected: detecting the upstream skill's writes
 
 The original design was a `PostToolUse` hook that would recognise a handoff file as
-`mattpocock-skills:handoff` wrote it — by content signature, temp-dir path, or both — snapshot
+`handoff` wrote it — by content signature, temp-dir path, or both — snapshot
 it, and replay it at the next `SessionStart`. Two rounds of adversarial review (Codex) refined
 that design considerably (a content snapshot instead of a pointer, per-project scoping, at-least-
 once dedup semantics, budget allocation order) before reading the upstream skill's own source

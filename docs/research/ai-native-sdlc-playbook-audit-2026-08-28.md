@@ -24,7 +24,7 @@ against the ADR history in `docs/research/`.
 | **Design** — `spec.md`, requirements+design in one session, guided by skills | `/to-spec` (same chain) | Already covered |
 | **Build** — plan mode as default start, `plan.md`, CLAUDE.md, skills as institutional knowledge, hooks as build-time guardrails, parallel sessions/subagents | Claude Code plan mode (used natively all session, e.g. the diagram-overhaul plan just shipped), `CLAUDE.md` (this repo's own, extensively iterated), `hooks/gates/*` (deny) + `hooks/advisory/*` (journal), `Agent` tool + `git worktree add -b` convention | Already covered, more formalized than the playbook's version — mh's gate/advise split (CLAUDE.md's "unifying crux") is a stricter doctrine than the playbook's plain "allow/ask/block" |
 | **Test** — feedback loop, continuous evals in CI | TDD-required-for-bugfix rule, `scripts/run-gauntlet.sh` (6 parallel layers) | Feedback loop: covered. Continuous evals-in-CI on agent-config change: **not currently present** — see Candidate 1 below |
-| **Deploy** — AI in PR review loop, `REVIEW.md` w/ severity caps, hooks as approval gates | `contexts/review.md` (near-identical shape: Critical/Important/Minor triage, file:line + fix, no hedging), `mattpocock-skills:code-review` (full pipeline), `skills/review/risk-check` (LOW/MED/HIGH scoping, advisory-only), `skills/review/address-review` (reply-to-reviewer loop), `skills/*/ship-merge` (gated merge, `disable-model-invocation`) | Already covered, and more separated: review / risk-scope / address / merge are four distinct gated skills, not one blended loop |
+| **Deploy** — AI in PR review loop, `REVIEW.md` w/ severity caps, hooks as approval gates | `contexts/review.md` (near-identical shape: Critical/Important/Minor triage, file:line + fix, no hedging), `matt-code-review` (full pipeline), `skills/review/risk-check` (LOW/MED/HIGH scoping, advisory-only), `skills/review/address-review` (reply-to-reviewer loop), `skills/*/ship-merge` (gated merge, `disable-model-invocation`) | Already covered, and more separated: review / risk-scope / address / merge are four distinct gated skills, not one blended loop |
 | **Maintain** — autonomous headless invocation on a control-band breach, confidence gates between stages, `bands.yaml` | The retired L2–L5 autonomy ladder | **Active conflict, not agreement** — see below |
 
 ## The one real conflict: Stage 6 "Maintain" is the retired ladder
@@ -87,7 +87,7 @@ that shows up three separate times below.
 ### Corroborated finding: retired hooks, never replaced (2 independent hits)
 
 The same 2026-08-24 commit (`b31eaa13`, "retire the review pipeline, route to
-mattpocock-skills:code-review") removed two different enforcement mechanisms and replaced
+matt-code-review") removed two different enforcement mechanisms and replaced
 neither:
 
 - **`gh pr merge` has no hook anymore.** `convergence-merge-gate.sh` used to intercept raw
@@ -116,8 +116,8 @@ not just two isolated facts.
 | Test-file-edit protection during a bugfix is prose-only | `docs/METHODOLOGY.md` Rule 4 has no backing hook/gate/audit-check anywhere in `hooks/` or `skills/meta/harness-audit/scripts/checks/` | Article step 4/7 (Test): "a hook that blocks edits to test files during a fix task" — self-inconsistent with mh's own maker≠checker doctrine, since this is exactly the "same role grades its own work" case that doctrine argues against |
 | Formatter/linter-after-edit and credential-in-diff hooks don't exist | No `PostToolUse` hook matches `Write\|Edit`; `credential-guard.sh` blocks *reading* known secret paths, not scanning `Write`/`Edit` content for secret-shaped strings | Article's build-guardrail play names both explicitly |
 | mh doesn't use worktree-per-session isolation, contra Round 1's framing | `CLAUDE.md`'s own "Concurrent sessions" section: "no worktree design... There's no isolation to fall back on, so discipline substitutes for it"; `irrecoverable.sh`'s gate blocks *creating new branches*, and by its own documentation doesn't even cover the native `claude --worktree` flag the article recommends | Article's parallel-sessions play assumes `claude --worktree <name>` per task |
-| `contexts/review.md` isn't a REVIEW.md match — it says so itself | `contexts/review.md:25-27`: "lighter posture for ad hoc review conversation... load `mattpocock-skills:code-review` instead of hand-replicating its pipeline" | Round 1 called this "near-identical shape" — wrong comparison target |
-| Real review pipeline can't do what the article claims | `mattpocock-skills:code-review/SKILL.md:76`: "Do not merge or rerank findings, because the two axes are deliberately separate"; no automated trigger fires any review on PR open (`.github/workflows/` has only plugin-validate) | "All PRs get an identical set of review passes, with findings ranked by severity" — mh's coverage is developer-remembered, not uniform, and one of its three review surfaces explicitly refuses cross-axis ranking |
+| `contexts/review.md` isn't a REVIEW.md match — it says so itself | `contexts/review.md:25-27`: "lighter posture for ad hoc review conversation... load `matt-code-review` instead of hand-replicating its pipeline" | Round 1 called this "near-identical shape" — wrong comparison target |
+| Real review pipeline can't do what the article claims | `matt-code-review/SKILL.md:76`: "Do not merge or rerank findings, because the two axes are deliberately separate"; no automated trigger fires any review on PR open (`.github/workflows/` has only plugin-validate) | "All PRs get an identical set of review passes, with findings ranked by severity" — mh's coverage is developer-remembered, not uniform, and one of its three review surfaces explicitly refuses cross-axis ranking |
 | `costs.jsonl` has a schema break (pre/post 2026-08-07) | `skills/meta/cost-report/SKILL.md` itself warns never to read a pre/post difference as a spending change | Breaks the article's trend-based lagging-indicator pattern for mh's own longest-running metric |
 
 ### Corrections to Round 1's specific claims
@@ -168,7 +168,7 @@ Full plan: `~/.claude/plans/proud-cooking-meteor.md` (session-local, not in this
    failed *open* across all 11 gates on any I/O error). 3 new regression tests in
    `tests/hooks/test-dispatch-pretooluse.sh`, including the fail-safe itself.
 4. **Built.** `hooks/advisory/flow-nudge.sh`'s spec-flow branch now names
-   `/mattpocock-skills:grill-with-docs` as a user-typed step; bare `grilling` (model-invocable,
+   `/grill-with-docs` as a user-typed step; bare `grilling` (model-invocable,
    correct as-is) on the line above is unchanged. The original plan would have flipped `grilling`
    to `grill-with-docs` outright — `grill-with-docs` carries `disable-model-invocation: true`,
    so that swap would have nudged the model at a call the platform hard-blocks.

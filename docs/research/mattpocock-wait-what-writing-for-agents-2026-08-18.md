@@ -2,7 +2,7 @@
 
 ## Question
 
-Why does `mattpocock-skills:wait-what` work — mechanism, not magic — and does the underlying
+Why does `wait-what` work — mechanism, not magic — and does the underlying
 principle generalize to (a) kbg-harness's own doctrine/tooling, (b) matt's broader
 skill-authoring philosophy (why his skills stay small without losing content), and (c) matt's
 approach to grouping/organizing a skill fleet.
@@ -41,7 +41,7 @@ ubiquitous language from `CONTEXT.md`.
 
 ## 2. The static-document analog: `writing-for-agents`' no-op test
 
-`mattpocock-skills:writing-for-agents` (the doc every matt skill is written against — read in full
+`writing-for-agents` (the doc every matt skill is written against — read in full
 from the local clone, `docs/productivity/writing-for-agents.md`) states the identical principle
 for compressing static documents, independently of `wait-what`:
 

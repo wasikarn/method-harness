@@ -2,8 +2,8 @@
 
 Load this when writing or editing a skill. Sibling of `agent-authoring-conventions.md`.
 
-**Core doctrine:** follow `mattpocock-skills:writing-for-agents` (installed as the
-`mattpocock-skills` plugin, not vendored). Its live elements: leading words, one trigger per
+**Core doctrine:** follow `writing-for-agents` (installed as a plain-named
+user skill in `~/.claude/skills`, not vendored). Its live elements: leading words, one trigger per
 branch, completion criterion plus demand, the no-op test, negation (state the target behaviour,
 not the ban), and progressive disclosure across context load vs cognitive load. That last term is
 matt's writing heuristic; Anthropic's "progressive disclosure" is a 3-level runtime loading
@@ -37,7 +37,8 @@ Then write only the instructions that close gaps the baseline run showed.
 is. Judgment calls get criteria and several valid approaches; semi-structured work gets
 parameterized pseudocode; fragile or destructive steps get an exact script, no deviation.
 
-**Citing surfaces:** an mh skill is `mh:<name>`, a matt skill `mattpocock-skills:<name>`. A
+**Citing surfaces:** an mh skill is `mh:<name>`, a matt skill its plain installed name `<name>`
+(`~/.claude/skills/<name>`). A
 `disable-model-invocation: true` skill on either side is cited as the literal slash string the
 user types (`/mh:<name>`), never "invoke X now": the model cannot call it, and a "go" in chat
 does not lift that.

@@ -5,7 +5,7 @@ A procedure, not a skill: it did not earn its place in a blind A/B (2026-11-14, 
 Break a proposed fix before anyone builds it. Research what the fix must get right, have an
 attacker with no part in the proposal hunt for **breaks**, revise, then have a fresh validator
 confirm each break is closed. The output is a vetted proposal, not code; the build follows
-test-first (`mattpocock-skills:tdd`). GO means safe to build, not safe to merge: step 7 checks the
+test-first (`tdd`). GO means safe to build, not safe to merge: step 7 checks the
 built code.
 
 A **break** is one concrete input or state that makes the fix do the wrong thing once built:

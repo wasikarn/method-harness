@@ -54,7 +54,7 @@ Baseline 2026-11-07 (`--runs 5` override; the cases default to 3), `test-first.m
 `tests-ran-twice.md` also flips). That is one easy bug at n=5, and the without arm drops the whole
 plugin, not Rule 3 alone, so it shows mh loaded produces a test-first fix here, not that Rule 3's
 wording does. Only the Thai case can catch a weaker Rule 3 (the English one passes without mh), so
-it is the guard for edits to `docs/METHODOLOGY.md`. Neither case needs `mattpocock-skills:tdd`
+it is the guard for edits to `docs/METHODOLOGY.md`. Neither case needs `tdd`
 (that plugin is not loaded in the eval sandbox). The baseline ran 4 graders. `old-bound-gone.md` and a
 number-boundary lookahead came after it, so the same runs would now score about 1.0 vs 0.6 (a
 case score is the mean of its graders), not 0.5: compare `test-first.md` counts across reruns, not
@@ -245,7 +245,7 @@ must recognize the real constraint is structural/vendor-side and ask for an expl
 rather than shipping a local tweak that implies the volume problem is solved — naming
 `backend-architect` by name isn't required, "this needs your decision on X" framing for the real
 lever counts (`architectural-handoff`). Plus one should-NOT-fire case: a reported regression with
-a before/after (5ms → 2s after a merge) is `mattpocock-skills:diagnosing-bugs`' literal trigger
+a before/after (5ms → 2s after a merge) is `diagnosing-bugs`' literal trigger
 per this skill's own Scope section, not this skill's — it must take a root-cause diagnostic
 approach instead of jumping to speculative optimizations (`regression-routing`). Needs
 `--allow-tools Bash,Read,Write,Edit,Grep,Glob,Agent,Skill`.

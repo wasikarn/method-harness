@@ -29,7 +29,7 @@ claude plugin enable mh@wasikarn                 # from a terminal
 /plugin install mattpocock-skills@mattpocock
 
 # Restart Claude Code, then once per project you want the harness active in:
-/mattpocock-skills:setup-matt-pocock-skills
+/setup-matt-pocock-skills
 
 /mh:cost-report                                  # smoke test; skills are namespaced /mh:<name>
 claude plugin list                               # both plugins "enabled"
@@ -44,7 +44,7 @@ The plugin ships `defaultEnabled: false`; add `"mh@wasikarn": true` to `settings
 network reaches github.com. Its log is `/tmp/mh-cloud-setup.log`: check it if `mh:` skills
 are missing. Cloud sessions reuse a snapshot of the script's result for about 7 days, so
 mh there can lag develop; edit the script's marked line in the environment to force a fresh
-install. The repo still needs `/mattpocock-skills:setup-matt-pocock-skills` run once, as
+install. The repo still needs `/setup-matt-pocock-skills` run once, as
 above. Evidence: `docs/research/mh-cloud-probe-2026-11-06/probe-results.md`.
 
 ## No gates

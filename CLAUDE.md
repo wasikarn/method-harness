@@ -22,10 +22,10 @@ native surface only when none fit, and only after a bare-only pilot shows headro
 
 ## Authoring
 
-Skills follow `mattpocock-skills:writing-for-agents`; mh's own rule adds descriptions of at most 25
+Skills follow `writing-for-agents`; mh's own rule adds descriptions of at most 25
 words, third person (`docs/reference/skill-authoring-conventions.md`, `docs/reference/agent-authoring-conventions.md`).
-Routing questions: `/mattpocock-skills:ask-matt`. Issues: GitHub Issues on `wasikarn/method-harness`
-via `gh`. Domain docs: root `GLOSSARY.md` plus `docs/adr/` (`mattpocock-skills:domain-modeling`);
+Routing questions: `/ask-matt`. Issues: GitHub Issues on `wasikarn/method-harness`
+via `gh`. Domain docs: root `GLOSSARY.md` plus `docs/adr/` (`domain-modeling`);
 mh requires upstream's optional ADR `status:` frontmatter (`proposed`/`accepted`/`deprecated`/
 `superseded by ADR-NNNN`); revisit at ~6 files in `docs/adr/` (frozen `docs/research/` ADRs excluded).
 

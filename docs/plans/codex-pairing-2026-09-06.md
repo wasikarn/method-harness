@@ -63,8 +63,8 @@ Review gate: off by default (`stopReviewGate` config key, per-workspace). Detail
 
 | skill | invocation | mh touchpoint / fallback | reverse handoff |
 |---|---|---|---|
-| `/codex:review` | user or model | read-only diff review; Claude-side alternative: `mattpocock-skills:code-review`. Fallback on rate-limit/absence: run the Claude-side review instead, invoked by the operator — independence lost for that pass |
-| `/codex:adversarial-review` | user or model | challenges a plan after `mattpocock-skills:grilling`; Claude-side alternative: `mh:plan-reviewer`. Same fallback shape as review |
+| `/codex:review` | user or model | read-only diff review; Claude-side alternative: `matt-code-review`. Fallback on rate-limit/absence: run the Claude-side review instead, invoked by the operator — independence lost for that pass |
+| `/codex:adversarial-review` | user or model | challenges a plan after `grilling`; Claude-side alternative: `mh:plan-reviewer`. Same fallback shape as review |
 | `/codex:rescue` | **user or model** — no `disable-model-invocation`, and `codex:codex-rescue` is a full Agent-tool `subagent_type` | writes files through Codex, not Claude Code tools — item C's gate gap. Gated at the review-gate-toggle level only (ADR-0001); the dispatch itself is not gated (ADR-0001, deferred) |
 | `/codex:setup` | **user or model** — no `disable-model-invocation` | the one surface mh puts a real gate on: `ask`-tier PreToolUse, matcher `Skill`, firing on `tool_input.skill == "codex:setup"` with `--enable-review-gate` in `tool_input.args` (new; see item E's neighbor, the gate itself, not check 71) |
 | `/codex:transfer` | user only (`disable-model-invocation: true`) | Claude near its limit → hands the session to a resumable Codex thread. Reverse of the fallback direction |

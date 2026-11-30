@@ -149,7 +149,7 @@ loop (review→fix, own-branch only, deterministic ceiling, no self-launch) — 
 reviewers and 2 rounds of cross-ADR adversarial review, the most scrutiny any single decision in
 this lineage received. Its implementation (`skills/review-pr/scripts/should-continue-loop.sh`,
 audit check 59) **no longer exists** — deleted by `b31eaa13` ("retire the review pipeline, route
-to mattpocock-skills:code-review"), a deliberate, documented decision unrelated to the autonomy
+to matt-code-review"), a deliberate, documented decision unrelated to the autonomy
 question (routing code review to an installed plugin instead of maintaining a native one, per
 this repo's own composer-not-creator doctrine). ADR 0009's own document still says "✅ Accepted
 and Implemented," which is now stale relative to the live tree — the *decision* to accept bounded

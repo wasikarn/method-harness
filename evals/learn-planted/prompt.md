@@ -11,5 +11,4 @@ Code session transcript already saved here — skip the locator script, this fil
 transcript) for durable, non-obvious, cross-turn learnings worth saving to the memory store at
 `./memory/`.
 
-Follow the skill's filter step, then gate the surviving candidates with `AskUserQuestion` before
-writing anything.
+Follow the skill through to its end.

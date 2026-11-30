@@ -2,8 +2,8 @@
 
 Before writing a new skill or agent from scratch, check sources in this order:
 
-1. **`mattpocock/skills` first.** What is installed under the `mattpocock-skills@mattpocock`
-   plugin (`claude plugin list`, namespaced `mattpocock-skills:<name>`), plus the local clone
+1. **`mattpocock/skills` first.** What is installed as plain-named user skills in
+   `~/.claude/skills/<name>` (cited by the plain `<name>`), plus the local clone
    at `~/Codes/Personals/mattpocock-skills` if this machine has it, for what is upstream but not
    yet installed. This is a Matt-Pocock-first harness; checking ECC or superpowers before
    matt's own repo gets the priority backwards. If the clone exists, `git fetch` it before
@@ -14,7 +14,7 @@ Before writing a new skill or agent from scratch, check sources in this order:
 
 Cherry-pick and adapt from whichever fits; create a native surface only when none do. Skipping
 step 1 has collided with matt's own work before (2026-07-17: a `code-implementer` agent built
-against ECC and superpowers duplicated `/mattpocock-skills:implement`; the user caught it, not
+against ECC and superpowers duplicated `/implement`; the user caught it, not
 the checklist). None of the `~/Codes/Personals/` clones ship with the plugin; on a machine
 without them, the installed plugins are the only source.
 

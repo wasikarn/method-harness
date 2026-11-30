@@ -1,6 +1,6 @@
 # cost-tracker.sh single-scan performance fix
 
-Date: 2026-09-22. TDD refactor loop (`mattpocock-skills:tdd`), triggered by a whole-repo
+Date: 2026-09-22. TDD refactor loop (`tdd`), triggered by a whole-repo
 Big-O sweep. Full detail lives in the commit diff and `tests/hooks/test-session-stop.sh`;
 this doc keeps the measurement trail the code comments cite.
 
