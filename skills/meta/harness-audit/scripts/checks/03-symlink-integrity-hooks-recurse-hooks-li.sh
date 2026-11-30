@@ -10,6 +10,8 @@
 # live here was dropped 2026-08-25, #112 — commands/ retired as a surface
 # type entirely, every command converted to a skill.)
 # CI-safety: same guard shape as check 02/the hooks loop above, a farm needs one symlink.
+allowlist_report agents
+_al_excused=0
 _farm=0
 for _e in "$HOME/.claude/agents"/*; do
   [ -L "$_e" ] && { _farm=1; break; }
@@ -20,6 +22,12 @@ else
 for f in "$CLAUDE_DIR/agents"/*.md; do
   [ -f "$f" ] || continue
   name=${f##*/}
+  # Not on claude-config's global-allowlist (when that file exists): deliberately not installed, not a gap.
+  if ! allowlisted agents "$f"; then
+    info "agent '$name' is not on $GLOBAL_ALLOWLIST: deliberately not installed"
+    _al_excused=$((_al_excused + 1))
+    continue
+  fi
   if [ ! -L "$HOME/.claude/agents/$name" ] && ! is_plugin_delivered agents "${name%.md}"; then
     if new_vs_base "$f"; then
       info "agent '$name' is new vs ${NEW_VS_BASE:-base}; not in the plugin cache until a bumped version is merged and installed"
@@ -29,3 +37,4 @@ for f in "$CLAUDE_DIR/agents"/*.md; do
   fi
 done
 fi
+allowlist_count agents "$_al_excused"
