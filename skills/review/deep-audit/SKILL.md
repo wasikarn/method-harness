@@ -1,6 +1,6 @@
 ---
 name: deep-audit
-description: "Deep-audit: post-implementation audit: verify every claim, score before/after, fix gaps, re-score. Use after an implementation pass. Not for plan conformance (/mh:compliance-audit) or first-pass review (/code-review)."
+description: "Deep-audit: post-implementation audit: verify every claim, score before/after, fix gaps, re-score. Use after an implementation pass. Not for plan conformance (/compliance-audit) or first-pass review (/code-review)."
 model: inherit
 effort: xhigh
 ---
@@ -196,7 +196,7 @@ step 5 re-runs it. Skip only when step 4 fixed 0 defects, or its 1 fix was fully
 else reads what it changed) — step 3's checker already covers a fully-local single fix
 point-by-point. Why the trigger is not a bare fix count: `references/rationale.md`.
 
-Dispatch `mh:blind-spot-hunter` (`Agent` tool, reuse — do not write a new agent for this) against
+Dispatch `blind-spot-hunter` (`Agent` tool, reuse — do not write a new agent for this) against
 the **combined delta**: every file step 1 put in scope, unioned with every fix commit from step
 4, framed as a system-level challenge, not a repeat of step 3. `references/whole-picture-brief.md`
 — how to frame that brief, and what to report if the dispatch fails. **Load before dispatching

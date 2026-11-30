@@ -98,6 +98,112 @@ if [ -d "$PLUGIN_CACHE/agents" ] || [ -d "$PLUGIN_CACHE/skills" ] || \
   # shellcheck disable=SC2034
   PLUGIN_ACTIVE=1
 fi
+# claude-config's global-allowlist names the skills and agents dotfiles/install.sh links into ~/.claude one by one:
+# "<layer> <repo> <path in that repo>" per line, layer skills|agents, repo claude-config|method-harness, "#" a comment.
+# Found as the installer finds claude-config: $CLAUDE_CONFIG_SRC, else the checkout beside this repo.
+# - No file: nothing changes (every unlinked skill or agent is a finding, as before).
+# - A file that is not a regular readable file: CRIT in checks 02 and 03, and nothing is excused.
+# - A line the installer refuses (CRLF, unknown layer or repo, wrong field count, an absolute or ./.. path, a path with
+#   no SKILL.md or agent .md in its repo, a name listed twice): CRIT in that layer's check, and nothing in that layer is
+#   excused (the installer then links nothing in it either). The rules are install.sh's install_claude_allowlisted.
+# - Otherwise an mh skill or agent the file does not list is deliberately not installed (INFO, not CRIT), matched by
+#   its exact resolved path; a listed one must still be linked or plugin-delivered. An empty file excuses everything,
+#   so checks 02/03 always print the count of excused names.
+GLOBAL_ALLOWLIST="${CLAUDE_CONFIG_SRC:-$(dirname "$(cd -P "$REPO_ROOT" && pwd)")/claude-config}/global-allowlist"
+ALLOWLIST_STATE=absent   # absent | valid | invalid (the file itself cannot be read)
+ALLOWLIST_FILE_ERR=""
+ALLOWLIST_ERR_skills=()
+ALLOWLIST_ERR_agents=()
+ALLOWLIST_LISTED_skills=0
+ALLOWLIST_LISTED_agents=0
+declare -A ALLOWLISTED=()   # "<layer>:<resolved path>" for each valid method-harness line
+# _al_bad <skills|agents|both> <line number> <reason>: record a line the installer refuses.
+_al_bad() {
+  local m="global-allowlist:$2: $3"
+  case "$1" in skills|both) ALLOWLIST_ERR_skills+=("$m") ;; esac
+  case "$1" in agents|both) ALLOWLIST_ERR_agents+=("$m") ;; esac
+}
+if [ -e "$GLOBAL_ALLOWLIST" ] || [ -L "$GLOBAL_ALLOWLIST" ]; then
+  ALLOWLIST_STATE=invalid
+  if [ ! -f "$GLOBAL_ALLOWLIST" ]; then
+    ALLOWLIST_FILE_ERR="not a regular file"
+  elif ! _al_text=$(cat -- "$GLOBAL_ALLOWLIST" 2>&1); then
+    ALLOWLIST_FILE_ERR="unreadable (${_al_text//$'\n'/ })"
+  else
+    ALLOWLIST_STATE=valid
+    declare -A _al_names=()
+    _al_n=0
+    while IFS= read -r _al_line || [ -n "$_al_line" ]; do
+      _al_n=$((_al_n + 1))
+      case "$_al_line" in *$'\r'*) _al_bad both "$_al_n" "has a carriage return (a CRLF line end)"; continue ;; esac
+      _al_line="${_al_line%%#*}"
+      _al_layer="" _al_repo="" _al_path="" _al_extra=""
+      read -r _al_layer _al_repo _al_path _al_extra <<< "$_al_line"
+      [ -n "$_al_layer" ] || continue
+      case "$_al_layer" in skills|agents) ;; *) _al_bad both "$_al_n" "unknown layer '$_al_layer'"; continue ;; esac
+      if [ -z "$_al_path" ] || [ -n "$_al_extra" ]; then _al_bad "$_al_layer" "$_al_n" "want '<layer> <repo> <path>', got '$_al_line'"; continue; fi
+      case "$_al_repo" in
+        claude-config) _al_root=$(dirname "$GLOBAL_ALLOWLIST") ;;
+        method-harness) _al_root="$CLAUDE_DIR" ;;
+        *) _al_bad "$_al_layer" "$_al_n" "unknown repo '$_al_repo'"; continue ;;
+      esac
+      case "/$_al_path/" in //*|*/../*|*/./*) _al_bad "$_al_layer" "$_al_n" "path '$_al_path' must be relative, with no . or .. part"; continue ;; esac
+      _al_src="$_al_root/${_al_path%/}"
+      _al_name=${_al_src##*/}
+      if [ "$_al_layer" = skills ]; then
+        [ -f "$_al_src/SKILL.md" ] || { _al_bad skills "$_al_n" "no $_al_repo skill at '$_al_path' ($_al_src/SKILL.md is missing)"; continue; }
+        _al_key=$(cd -P "$_al_src" && pwd)
+      else
+        case "$_al_name" in *.md) ;; *) _al_bad agents "$_al_n" "an agent path must name a .md file, got '$_al_path'"; continue ;; esac
+        [ -f "$_al_src" ] || { _al_bad agents "$_al_n" "no $_al_repo agent at '$_al_path' ($_al_src is missing)"; continue; }
+        _al_key="$(cd -P "$(dirname "$_al_src")" && pwd)/$_al_name"
+      fi
+      if [ -n "${_al_names["$_al_layer:$_al_name"]:-}" ]; then _al_bad "$_al_layer" "$_al_n" "'$_al_name' is listed twice"; continue; fi
+      _al_names["$_al_layer:$_al_name"]=1
+      if [ "$_al_repo" = method-harness ]; then
+        ALLOWLISTED["$_al_layer:$_al_key"]=1
+        if [ "$_al_layer" = skills ]; then ALLOWLIST_LISTED_skills=$((ALLOWLIST_LISTED_skills + 1)); else ALLOWLIST_LISTED_agents=$((ALLOWLIST_LISTED_agents + 1)); fi
+      fi
+    done <<< "$_al_text"
+    unset _al_names
+  fi
+fi
+unset _al_text _al_n _al_line _al_layer _al_repo _al_path _al_extra _al_root _al_src _al_name _al_key
+# allowlist_excusing <layer>: 0 when the allowlist can excuse an unlisted name in LAYER (a readable file, no refused
+# line in that layer). 1 when there is no file, the file cannot be read, or the layer has a refused line.
+allowlist_excusing() {
+  [ "$ALLOWLIST_STATE" = valid ] || return 1
+  if [ "$1" = skills ]; then [ "${#ALLOWLIST_ERR_skills[@]}" -eq 0 ]; else [ "${#ALLOWLIST_ERR_agents[@]}" -eq 0 ]; fi
+}
+# allowlisted <layer> <path of the skill folder or agent file in the audited tree>: 0 when the item must be checked as
+# before (listed by its exact resolved path, or the allowlist cannot excuse anything), 1 when it is deliberately not
+# installed.
+allowlisted() {
+  allowlist_excusing "$1" || return 0
+  local p
+  if [ "$1" = skills ]; then p=$(cd -P "$2" && pwd); else p="$(cd -P "$(dirname "$2")" && pwd)/${2##*/}"; fi
+  [ -n "${ALLOWLISTED["$1:$p"]:-}" ]
+}
+# allowlist_report <layer>: in checks 02/03, a CRIT for an allowlist that cannot be read or a line the installer refuses.
+allowlist_report() {
+  local m
+  case "$ALLOWLIST_STATE" in
+    absent) return 0 ;;
+    invalid) crit "global-allowlist $GLOBAL_ALLOWLIST is $ALLOWLIST_FILE_ERR: no $1 is excused (unlinked ones are findings)"; return 0 ;;
+  esac
+  if [ "$1" = skills ]; then
+    for m in "${ALLOWLIST_ERR_skills[@]}"; do crit "$m (install.sh refuses the skills layer; no skill is excused)"; done
+  else
+    for m in "${ALLOWLIST_ERR_agents[@]}"; do crit "$m (install.sh refuses the agents layer; no agent is excused)"; done
+  fi
+}
+# allowlist_count <layer> <excused count>: the INFO line that makes a wiped or shrunk allowlist visible.
+allowlist_count() {
+  allowlist_excusing "$1" || return 0
+  local listed=$ALLOWLIST_LISTED_skills
+  [ "$1" = skills ] || listed=$ALLOWLIST_LISTED_agents
+  info "global-allowlist: $2 method-harness $1 excused as deliberately not installed ($GLOBAL_ALLOWLIST lists $listed)"
+}
 # is_plugin_delivered <kind> <name>: 0 if the component exists in the plugin cache.
 is_plugin_delivered() {
   local kind="$1"

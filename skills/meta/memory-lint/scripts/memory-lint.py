@@ -65,9 +65,10 @@ import tempfile
 # subprocess: this is already an in-process Python consumer) rather than a
 # package import, since this file's own install location (repo checkout vs.
 # plugin cache) shouldn't need a sys.path convention that doesn't otherwise
-# exist in this repo.
+# exist in this repo. realpath, not abspath: normpath folds ".." lexically, so through a symlinked skill folder
+# (~/.claude/skills/memory-lint -> this tree) abspath would climb the link's parents instead of this repo's.
 _lib_path = os.path.normpath(os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..",
+    os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "..",
     "scripts", "_lib", "memory-dir.py",
 ))
 _spec = importlib.util.spec_from_file_location("_memory_dir_resolver", _lib_path)

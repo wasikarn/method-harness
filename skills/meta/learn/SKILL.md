@@ -81,12 +81,12 @@ like something native auto-memory should have caught.
      above", since recall can surface one line without its neighbours.
    (Adapted from claude-mem's observer prompt, `plugin/modes/code.json`.)
 
-6. **Lint.** Run `mh:memory-lint`.
+6. **Lint.** Run `memory-lint`.
 
 ## When NOT to use
 
 - One known fact to record: write the memory file directly.
-- Cleaning or trimming memory: `mh:memory-lint` (`--auto-archive`).
+- Cleaning or trimming memory: `memory-lint` (`--auto-archive`).
 - Unprompted, mid-task: this is an operator-initiated end-of-work reflection.
 
 ## Done when

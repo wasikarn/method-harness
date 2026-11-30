@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # merge-pr.sh <PR> — bring a develop PR up to date, cut its version, push it, and merge it (GH #450).
 # PRs do not touch the version. When the PR branch is behind origin/develop the script merges develop
-# into it, writes develop's version + 1 into both manifests in the same commit, runs the full gauntlet on
+# into it, writes develop's version + 1 into plugin.json in the same commit, runs the full gauntlet on
 # that exact tree under the gauntlet lock, then pushes (#445 + #446 were green alone and red together).
 # Since GH #735 a push runs only a fast lint, so this run is the full gauntlet's gate on develop; a pass
 # cached for the same tree (scripts/_lib/gauntlet-pass.sh) skips it, GAUNTLET_PASS_CACHE=0 forces it. Until 2026-10-25 each PR bumped its own version, and every peer merge re-conflicted every
@@ -219,9 +219,10 @@ resolve_manifest_conflicts() {
 }
 
 # sync_and_bump: merge origin/develop into the checkout when it is behind, then write develop's
-# version + 1 into both manifests unless they already agree on a higher one, and commit what changed.
+# version + 1 into plugin.json unless it already holds a higher one, and commit what changed. plugin.json
+# is mh's only version: marketplace.json has had no mh entry since PR #1065, so it is never written here.
 sync_and_bump() {
-  local dev_ver cur_ver mkt_ver new="" merging=0 rc=0
+  local dev_ver cur_ver new="" merging=0 rc=0
   git merge-base --is-ancestor "$dev" HEAD || rc=$?
   if [ "$rc" -eq 1 ]; then
     merging=1
@@ -233,25 +234,23 @@ sync_and_bump() {
   dev_ver=$(manifest_version "$dev" "$PLUGIN")
   is_xyz "$dev_ver" || die "origin/develop's version '$dev_ver' is not X.Y.Z; cannot cut the next one."
   cur_ver=$(first_version <"$PLUGIN")
-  mkt_ver=$(first_version <"$MARKET")
-  if [ "$cur_ver" != "$mkt_ver" ] || ! is_xyz "$cur_ver" || ! version_lt "$dev_ver" "$cur_ver"; then
+  if ! is_xyz "$cur_ver" || ! version_lt "$dev_ver" "$cur_ver"; then
     new=$(awk -F. '{ print $1 "." $2 "." $3 + 1 }' <<<"$dev_ver")
     bump_open=1
     set_version "$PLUGIN" "$new"
-    set_version "$MARKET" "$new"
-    git add -- "$PLUGIN" "$MARKET"
+    git add -- "$PLUGIN"
   fi
   if [ "$merging" -eq 1 ]; then
     git commit -q -m "Merge origin/develop into $branch${new:+; bump mh to $new}" || die "git commit of the sync failed (see above)."
   elif [ -n "$new" ]; then
-    git commit -q -m "chore: bump mh to $new" -- "$PLUGIN" "$MARKET" || die "git commit of the version bump failed (see above)."
+    git commit -q -m "chore: bump mh to $new" -- "$PLUGIN" || die "git commit of the version bump failed (see above)."
   fi
   merge_open=0
   bump_open=0
 }
 
-# The last word on the version, run on the head about to be pushed and again before the merge: both
-# manifests agree on a plain X.Y.Z above origin/develop's. An identical bump rebases away with no
+# The last word on the version, run on the head about to be pushed and again before the merge: plugin.json
+# holds a plain X.Y.Z above origin/develop's (marketplace.json carries no mh version since PR #1065). An identical bump rebases away with no
 # conflict, so two PRs once cut one number (#492/#493, #496/#497); sync_and_bump should make every
 # refusal here unreachable.
 resync_hint() {
@@ -262,24 +261,19 @@ resync_hint() {
   fi
 }
 check_version() {
-  local head_ver mkt_ver dev_ver v
+  local head_ver dev_ver v
   head_ver=$(manifest_version "$head" "$PLUGIN")
-  mkt_ver=$(manifest_version "$head" "$MARKET")
   dev_ver=$(manifest_version "$dev" "$PLUGIN")
-  if [ -z "$head_ver" ] || [ -z "$mkt_ver" ] || [ -z "$dev_ver" ]; then
+  if [ -z "$head_ver" ] || [ -z "$dev_ver" ]; then
     echo "merge-pr: could not read the manifest version of the PR head or origin/develop." >&2
     exit 1
   fi
-  for v in "$head_ver" "$mkt_ver" "$dev_ver"; do
+  for v in "$head_ver" "$dev_ver"; do
     if ! is_xyz "$v"; then
       echo "merge-pr: manifest version '$v' is not X.Y.Z; cannot order it against origin/develop." >&2
       exit 1
     fi
   done
-  if [ "$head_ver" != "$mkt_ver" ]; then
-    echo "merge-pr: PR $pr head has plugin.json $head_ver but marketplace.json $mkt_ver; the two manifests must agree; $(resync_hint)." >&2
-    exit 1
-  fi
   if ! version_lt "$dev_ver" "$head_ver"; then
     echo "merge-pr: PR $pr head ships version $head_ver, not above origin/develop's $dev_ver; $(resync_hint)." >&2
     exit 1

@@ -407,6 +407,132 @@ _t=$(f1_git -C "$F1_BROKEN" rev-parse origin/develop:skills); mv "$F1_BROKEN/.gi
 HOME="$EMPTY_HOME" run_check 02 "$F1_BROKEN" --plugin-cache "$DECOY"
 if [ "$CRIT_FOUND" -ge 1 ]; then ok "check-02 git error on the base tree fails closed (CRIT)"
 else bad "check-02 git error on the base tree read as absent (crit=$CRIT_FOUND)"; fi
+# claude-config global-allowlist (skills plan v3): the installer links listed skills and agents one by one. A listed one
+# must be linked (CRIT otherwise); one the file does not list is deliberately not installed (INFO); no file, no change.
+# The file is found as the installer finds it: $CLAUDE_CONFIG_SRC, else claude-config beside the audited repo.
+AL="$CODEX_TMP/allow"; mkdir -p "$AL/claude-config" "$AL/home/.claude/skills" "$AL/home/.claude/agents"
+cp -R "$GOOD" "$AL/method-harness"; cp -R "$AL/method-harness/skills/meta/skill-ok" "$AL/method-harness/skills/meta/skill-two"
+sed 's/^name: skill-ok$/name: skill-two/' "$GOOD/skills/meta/skill-ok/SKILL.md" > "$AL/method-harness/skills/meta/skill-two/SKILL.md"
+ln -s "$AL/method-harness/skills/meta/skill-ok" "$AL/home/.claude/skills/skill-ok"
+ln -s "$AL/method-harness/agents/builder-ok.md" "$AL/home/.claude/agents/builder-ok.md"
+mkdir -p "$AL/claude-config/skills/meta/skill-two"; echo s > "$AL/claude-config/skills/meta/skill-two/SKILL.md"
+al_list() { printf '%s\n' "# fixture allowlist" "$@" > "$AL/claude-config/global-allowlist"; }
+al_run() { CLAUDE_CONFIG_SRC="${AL_SRC:-}" HOME="$AL/home" run_check "$1" "$AL/method-harness" --plugin-cache "$DECOY"; }
+unset CLAUDE_CONFIG_SRC
+al_list 'skills method-harness skills/meta/skill-ok' 'agents method-harness agents/builder-ok.md' 'skills claude-config skills/meta/skill-two'
+al_run 02
+if [ "$CRIT_FOUND" -eq 0 ] && /usr/bin/grep -E '^ *INFO ' <<<"$OUT" | /usr/bin/grep "skill 'skill-two' is not on .*global-allowlist" >/dev/null; then ok "check-02 listed+linked passes, unlisted skill is INFO (deliberately not installed)"
+else bad "check-02 allowlist pass case (crit=$CRIT_FOUND info=$INFO_FOUND)"; fi
+al_run 03
+if [ "$CRIT_FOUND" -eq 0 ] && /usr/bin/grep -E '^ *INFO ' <<<"$OUT" | /usr/bin/grep "agent 'reviewer-ok.md' is not on" >/dev/null; then ok "check-03 listed+linked passes, unlisted agent is INFO"
+else bad "check-03 allowlist pass case (crit=$CRIT_FOUND info=$INFO_FOUND)"; fi
+al_list 'skills method-harness skills/meta/skill-ok' 'skills method-harness skills/meta/skill-two/' 'agents method-harness agents/builder-ok.md' 'agents method-harness agents/reviewer-ok.md'
+al_run 02
+if [ "$CRIT_FOUND" -eq 1 ] && /usr/bin/grep -q "CRIT .*skill 'skill-two' not loadable" <<<"$OUT"; then ok "check-02 a listed skill that is not linked stays CRIT"
+else bad "check-02 listed-but-unlinked skill did not fire exactly 1 CRIT (crit=$CRIT_FOUND)"; fi
+al_run 03
+if [ "$CRIT_FOUND" -eq 1 ] && /usr/bin/grep -q "CRIT .*agent 'reviewer-ok.md' not loadable" <<<"$OUT"; then ok "check-03 a listed agent that is not linked stays CRIT"
+else bad "check-03 listed-but-unlinked agent did not fire exactly 1 CRIT (crit=$CRIT_FOUND)"; fi
+mkdir -p "$AL/elsewhere"; mv "$AL/claude-config/global-allowlist" "$AL/elsewhere/global-allowlist"
+al_run 02
+if [ "$CRIT_FOUND" -eq 1 ] && /usr/bin/grep -q "skill 'skill-two' not loadable" <<<"$OUT"; then ok "check-02 with no allowlist file behaves as before (unlinked skill CRIT)"
+else bad "check-02 no-allowlist case changed behaviour (crit=$CRIT_FOUND)"; fi
+printf '%s\n' 'skills method-harness skills/meta/skill-ok' > "$AL/elsewhere/global-allowlist"
+AL_SRC="$AL/elsewhere" al_run 02
+if [ "$CRIT_FOUND" -eq 0 ] && /usr/bin/grep -q "skill 'skill-two' is not on $AL/elsewhere/global-allowlist" <<<"$OUT"; then ok "check-02 reads the allowlist from \$CLAUDE_CONFIG_SRC first"
+else bad "check-02 ignored \$CLAUDE_CONFIG_SRC (crit=$CRIT_FOUND)"; fi
+# Fail closed (review round 2): a file that cannot be read, or a line install.sh refuses, excuses nothing and is a CRIT
+# of its own; whitespace is parsed as the installer parses it; an empty file excuses everything but says how many; a
+# listed skill is matched by its exact resolved path.
+al_has() { /usr/bin/grep -E "$1" <<<"$OUT" >/dev/null; }
+mkdir -p "$AL/raw"
+al_raw() { printf "$@" > "$AL/raw/global-allowlist"; }
+al_rawrun() { AL_SRC="$AL/raw" al_run "$1"; }
+al_list 'skills method-harness skills/meta/skill-ok' 'agents method-harness agents/builder-ok.md'
+al_run 02
+if [ "$CRIT_FOUND" -eq 0 ] && al_has "INFO .*global-allowlist: 1 method-harness skills excused as deliberately not installed \(.* lists 1\)"; then ok "check-02 prints the count of excused skills"
+else bad "check-02 no excused-count INFO (crit=$CRIT_FOUND)"; fi
+al_run 03
+if [ "$CRIT_FOUND" -eq 0 ] && al_has "INFO .*global-allowlist: 1 method-harness agents excused"; then ok "check-03 prints the count of excused agents"
+else bad "check-03 no excused-count INFO (crit=$CRIT_FOUND)"; fi
+chmod 000 "$AL/claude-config/global-allowlist"
+al_run 02
+if [ "$CRIT_FOUND" -eq 2 ] && al_has "CRIT .*global-allowlist .* is unreadable" && al_has "CRIT .*skill 'skill-two' not loadable"; then ok "check-02 an unreadable allowlist is a CRIT and excuses nothing"
+else bad "check-02 unreadable allowlist (crit=$CRIT_FOUND)"; fi
+al_run 03
+if [ "$CRIT_FOUND" -eq 2 ] && al_has "CRIT .*is unreadable" && al_has "CRIT .*agent 'reviewer-ok.md' not loadable"; then ok "check-03 an unreadable allowlist is a CRIT and excuses nothing"
+else bad "check-03 unreadable allowlist (crit=$CRIT_FOUND)"; fi
+chmod 644 "$AL/claude-config/global-allowlist"
+mkdir -p "$AL/dirsrc/global-allowlist"
+AL_SRC="$AL/dirsrc" al_run 02
+if [ "$CRIT_FOUND" -eq 2 ] && al_has "CRIT .*is not a regular file"; then ok "check-02 an allowlist path that is a folder is a CRIT and excuses nothing"
+else bad "check-02 folder allowlist (crit=$CRIT_FOUND)"; fi
+al_raw 'skills method-harness skills/meta/skill-ok\r\nagents method-harness agents/builder-ok.md\r\n'
+al_rawrun 02
+if [ "$CRIT_FOUND" -eq 3 ] && al_has "CRIT .*global-allowlist:1: has a carriage return" && al_has "CRIT .*skill 'skill-two' not loadable"; then ok "check-02 CRLF lines are refused (CRIT each) and excuse nothing"
+else bad "check-02 CRLF allowlist (crit=$CRIT_FOUND)"; fi
+al_rawrun 03
+if [ "$CRIT_FOUND" -eq 3 ] && al_has "CRIT .*global-allowlist:2: has a carriage return" && al_has "CRIT .*agent 'reviewer-ok.md' not loadable"; then ok "check-03 CRLF lines are refused (CRIT each) and excuse nothing"
+else bad "check-03 CRLF allowlist (crit=$CRIT_FOUND)"; fi
+al_raw '  skills\tmethod-harness\tskills/meta/skill-ok   \n\tagents method-harness  agents/builder-ok.md\t# note\n   \n'
+al_rawrun 02
+if [ "$CRIT_FOUND" -eq 0 ] && al_has "INFO .*skill 'skill-two' is not on" && al_has "lists 1\)"; then ok "check-02 tabs, extra spaces and trailing whitespace parse as the installer parses them"
+else bad "check-02 whitespace allowlist (crit=$CRIT_FOUND)"; fi
+al_rawrun 03
+if [ "$CRIT_FOUND" -eq 0 ] && al_has "INFO .*agent 'reviewer-ok.md' is not on"; then ok "check-03 tabs and trailing whitespace parse as the installer parses them"
+else bad "check-03 whitespace allowlist (crit=$CRIT_FOUND)"; fi
+# One refused line per row: <check> <allowlist line> <expected message>. Each is a CRIT, and the unlinked item it would
+# otherwise excuse (skill-two / reviewer-ok.md) is a CRIT too.
+while IFS='|' read -r _c _line _msg; do
+  al_list "$_line" 'skills method-harness skills/meta/skill-ok' 'agents method-harness agents/builder-ok.md'
+  al_run "$_c"
+  _unl="skill 'skill-two'"; [ "$_c" = 03 ] && _unl="agent 'reviewer-ok.md'"
+  if [ "$CRIT_FOUND" -ge 2 ] && al_has "CRIT .*global-allowlist:2: $_msg" && al_has "CRIT .*$_unl not loadable"; then ok "check-$_c refuses '$_line' and excuses nothing"
+  else bad "check-$_c '$_line' (crit=$CRIT_FOUND; want 'global-allowlist:2: $_msg' and $_unl CRIT)"; fi
+done <<'ROWS'
+02|skills method-harness skills/meta/skill-okXX|no method-harness skill at 'skills/meta/skill-okXX'
+02|skills method-harness|want '<layer> <repo> <path>'
+02|skills method-harness skills/meta/skill-ok extra|want '<layer> <repo> <path>'
+02|skills dotfiles skills/meta/skill-ok|unknown repo 'dotfiles'
+02|tools method-harness skills/meta/skill-ok|unknown layer 'tools'
+03|tools method-harness agents/builder-ok.md|unknown layer 'tools'
+02|skills method-harness /skills/meta/skill-ok|path .* must be relative
+02|skills method-harness skills/meta/../meta/skill-ok|path .* must be relative
+02|skills method-harness ./skills/meta/skill-ok|path .* must be relative
+02|skills claude-config skills/meta/skill-ok|no claude-config skill at
+03|agents method-harness agents/builder-ok|an agent path must name a .md file
+03|agents method-harness agents/nobody.md|no method-harness agent at
+ROWS
+al_list 'skills method-harness skills/meta/skill-ok' 'skills claude-config skills/meta/skill-two' 'skills method-harness skills/meta/skill-two'
+al_run 02
+if [ "$CRIT_FOUND" -ge 2 ] && al_has "CRIT .*global-allowlist:4: 'skill-two' is listed twice"; then ok "check-02 a name listed twice across repos is refused"
+else bad "check-02 duplicate across repos (crit=$CRIT_FOUND)"; fi
+al_raw ''
+al_rawrun 02
+_n=$(/usr/bin/grep -c "is not on $AL/raw/global-allowlist: deliberately not installed" <<<"$OUT")
+if [ "$CRIT_FOUND" -eq 0 ] && [ "$_n" -ge 2 ] && al_has "INFO .*global-allowlist: $_n method-harness skills excused as deliberately not installed \(.* lists 0\)"; then ok "check-02 an empty allowlist excuses every skill and says how many ($_n)"
+else bad "check-02 empty allowlist (crit=$CRIT_FOUND, excused lines $_n)"; fi
+al_rawrun 03
+if [ "$CRIT_FOUND" -eq 0 ] && al_has "INFO .*global-allowlist: [1-9][0-9]* method-harness agents excused .* lists 0\)"; then ok "check-03 an empty allowlist says how many agents it excuses"
+else bad "check-03 empty allowlist (crit=$CRIT_FOUND)"; fi
+# Exact resolved path: a second skill folder with the same last part (skills/review/skill-ok) is not the listed one.
+cp -R "$AL/method-harness/skills/meta/skill-ok" "$AL/method-harness/skills/review-copy-skill-ok"
+mkdir -p "$AL/method-harness/skills/review"; mv "$AL/method-harness/skills/review-copy-skill-ok" "$AL/method-harness/skills/review/skill-ok"
+al_list 'skills method-harness skills/meta/skill-ok' 'skills method-harness skills/meta/skill-two'
+ln -s "$AL/method-harness/skills/meta/skill-two" "$AL/home/.claude/skills/skill-two"
+al_run 02
+if [ "$CRIT_FOUND" -eq 0 ] && [ "$(/usr/bin/grep -c "skill 'skill-ok' is not on" <<<"$OUT")" -eq 1 ] && al_has "global-allowlist: 1 method-harness skills excused"; then ok "check-02 matches a listed skill by its exact path, not its last part (the other skill-ok folder is excused)"
+else bad "check-02 exact-path match (crit=$CRIT_FOUND)"; fi
+mkdir -p "$CODEX_TMP/attic"; mv "$AL/home/.claude/skills/skill-two" "$AL/method-harness/skills/review" "$CODEX_TMP/attic/"
+# No blanket downgrade: with an allowlist present (listing nothing), every non-installation check that fires CRIT on
+# fleet-bad still fires CRIT. Only checks 02/03 read the allowlist.
+mkdir -p "$AL/empty"; printf '# lists nothing\n' > "$AL/empty/global-allowlist"
+for id in 07 08 09 11 17 18 19 23 32 33; do
+  CLAUDE_CONFIG_SRC="$AL/empty" expect_crit "$id" fleet-bad --plugin-cache "$CACHE"
+done
+_al_reads=$(/usr/bin/grep -l 'allowlisted ' "$HERE/../../../skills/meta/harness-audit/scripts/checks/"*.sh | sed 's#.*/##' | tr '\n' ' ')
+if [ "$_al_reads" = "02-symlink-integrity-skills.sh 03-symlink-integrity-hooks-recurse-hooks-li.sh " ]; then ok "only checks 02 and 03 consult the allowlist"
+else bad "checks consulting the allowlist: '$_al_reads' (want only 02 and 03)"; fi
 F1_NOREF="$CODEX_TMP/f1-noref"; mk_f1_repo "$F1_NOREF" 0 0
 HOME="$EMPTY_HOME" run_check 02 "$F1_NOREF" --plugin-cache "$DECOY"
 if [ "$CRIT_FOUND" -ge 1 ]; then ok "check-02 no base ref fails closed (CRIT)"

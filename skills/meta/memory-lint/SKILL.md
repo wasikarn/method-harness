@@ -1,6 +1,6 @@
 ---
 name: memory-lint
-description: "Lints the auto-memory store: dangling [[links]], orphans, index drift; --auto-archive trims. Use after editing memories or near the cap. Not for semantic or harness review."
+description: "Lints the Claude Code auto-memory store (~/.claude/projects/<project>/memory): dangling [[links]], orphans, index drift; --auto-archive trims. Use after editing memories or near the cap. Not for an Orca bot's MEMORY.md, semantic or harness review."
 model: inherit
 effort: medium
 ---

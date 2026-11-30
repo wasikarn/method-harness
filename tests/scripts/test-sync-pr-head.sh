@@ -56,10 +56,15 @@ echo "head=$(git rev-parse HEAD) dirty=$(git status --porcelain | tr "\n" " ")or
 gauntlets() { if [ -f "$STUB_DIR/gauntlet.n" ]; then cat "$STUB_DIR/gauntlet.n"; else echo 0; fi; }
 
 # manifests <dir> <version>: write both manifests the way the real ones are laid out (the version is
-# not the only key, and marketplace.json nests it in the plugin entry).
+# not the only key, and marketplace.json nests it in the plugin entry). With NOMH set, marketplace.json
+# is the repo's real one since PR #1065: no mh entry and no version, only another plugin's entry.
 manifests() {
   mkdir -p "$1/.claude-plugin"
   printf '{\n  "name": "mh",\n  "version": "%s",\n  "description": "d"\n}\n' "$2" >"$1/.claude-plugin/plugin.json"
+  if [ -n "${NOMH:-}" ]; then
+    printf '{\n  "name": "m",\n  "plugins": [\n    {\n      "name": "jira-acli",\n      "source": "."\n    }\n  ]\n}\n' >"$1/.claude-plugin/marketplace.json"
+    return
+  fi
   printf '{\n  "name": "m",\n  "plugins": [\n    {\n      "name": "mh",\n      "version": "%s",\n      "source": "."\n    }\n  ]\n}\n' "$2" >"$1/.claude-plugin/marketplace.json"
 }
 commit() { git -C "$1" ls-files -z -mo --exclude-standard | git -C "$1" add --pathspec-from-file=- --pathspec-file-nul && git -C "$1" commit -q -m "$2"; }
@@ -143,17 +148,18 @@ if git -C "$L" merge-base --is-ancestor origin/develop "$new" && git -C "$L" mer
   ok "behind: the new head contains origin/develop and the old head"
 else bad "behind: ancestry wrong for $new"; fi
 pj=$(git -C "$L" show "$new:.claude-plugin/plugin.json"); mj=$(git -C "$L" show "$new:.claude-plugin/marketplace.json")
-if [ "$(ver <(printf '%s\n' "$pj"))" = 1.0.7 ] && [ "$(ver <(printf '%s\n' "$mj"))" = 1.0.7 ]; then
-  ok "behind: both manifests at develop's 1.0.6 + 1"
+# plugin.json is mh's only version since PR #1065: an mh version left in marketplace.json stays develop's.
+if [ "$(ver <(printf '%s\n' "$pj"))" = 1.0.7 ] && [ "$(ver <(printf '%s\n' "$mj"))" = 1.0.6 ]; then
+  ok "behind: plugin.json at develop's 1.0.6 + 1, marketplace.json not written"
 else bad "behind: versions plugin=$(ver <(printf '%s\n' "$pj")) marketplace=$(ver <(printf '%s\n' "$mj"))"; fi
 if /usr/bin/grep -q '"source": "."' <<<"$mj" && /usr/bin/grep -q '"description": "d"' <<<"$pj" \
-  && [ "$(git -C "$L" diff origin/develop "$new" -- .claude-plugin | /usr/bin/grep -c '^[-+] ')" -eq 4 ]; then
-  ok "behind: only the two version lines differ from develop's manifests"
+  && [ "$(git -C "$L" diff origin/develop "$new" -- .claude-plugin | /usr/bin/grep -c '^[-+] ')" -eq 2 ]; then
+  ok "behind: only plugin.json's version line differs from develop's manifests"
 else bad "behind: manifests rewritten beyond the version: $(git -C "$L" diff origin/develop "$new" -- .claude-plugin)"; fi
 a=$(added "$new")
 if [ "$(printf '%s\n' "$a" | /usr/bin/grep -c .)" -eq 1 ] \
-  && [ "$(git -C "$L" diff-tree --no-commit-id --name-only -r "$a" | sort | tr '\n' ' ')" = ".claude-plugin/marketplace.json .claude-plugin/plugin.json " ]; then
-  ok "behind: one non-merge commit added, touching only the manifests (keeps a review verdict)"
+  && [ "$(git -C "$L" diff-tree --no-commit-id --name-only -r "$a" | sort | tr '\n' ' ')" = ".claude-plugin/plugin.json " ]; then
+  ok "behind: one non-merge commit added, touching only plugin.json (keeps a review verdict)"
 else bad "behind: added commits: $a"; fi
 if worktrees_clean && [ "$(git -C "$L" status --porcelain | wc -l)" -eq 0 ]; then ok "behind: no worktree left, caller's tree untouched"; else bad "behind: worktrees: $(git -C "$L" worktree list)"; fi
 
@@ -164,8 +170,8 @@ setup bump:1.0.6 1.0.8 d-develop
 if git -C "$L" merge-tree --write-tree origin/develop "$HEAD_SHA" >/dev/null 2>&1; then bad "case 2 setup does not conflict"; fi
 run_sync feat/x "$HEAD_SHA"
 if [ "$rc" -eq 0 ] && [ "$(remote_head)" = "$out" ] && [ "$(git -C "$L" show "$out:.claude-plugin/plugin.json" | ver /dev/stdin)" = 1.0.9 ] \
-  && [ "$(git -C "$L" show "$out:.claude-plugin/marketplace.json" | ver /dev/stdin)" = 1.0.9 ]; then
-  ok "manifest-only conflict: resolved and bumped to 1.0.9"
+  && [ "$(git -C "$L" show "$out:.claude-plugin/marketplace.json" | ver /dev/stdin)" = 1.0.8 ]; then
+  ok "manifest-only conflict: resolved and bumped to 1.0.9 (marketplace.json keeps develop's side)"
 else bad "manifest conflict: rc=$rc out='$out' err=$err"; fi
 if [ "$rc" -eq 0 ] && /usr/bin/grep -q '"description": "d-develop"' <<<"$(git -C "$L" show "$out:.claude-plugin/plugin.json")"; then
   ok "manifest-only conflict: develop's own edit next to the version survives (develop's side was taken)"
@@ -193,8 +199,8 @@ else bad "version-line edit conflict: rc=$rc out='$out' remote=$(remote_head) er
 # 3. a deliberate bump above develop's (a minor release) is kept, not replaced by develop + 1.
 setup bump:1.1.0; run_sync feat/x "$HEAD_SHA"
 if [ "$rc" -eq 0 ] && [ "$(git -C "$L" show "$out:.claude-plugin/plugin.json" | ver /dev/stdin)" = 1.1.0 ] \
-  && [ "$(git -C "$L" show "$out:.claude-plugin/marketplace.json" | ver /dev/stdin)" = 1.1.0 ]; then
-  ok "a head version above develop's is kept (1.1.0)"
+  && [ "$(git -C "$L" show "$out:.claude-plugin/marketplace.json" | ver /dev/stdin)" = 1.0.6 ]; then
+  ok "a head version above develop's is kept (1.1.0; marketplace.json keeps develop's side, not written)"
 else bad "kept bump: rc=$rc out='$out' err=$err"; fi
 
 # 4. a conflict outside the manifests: refuse, name the file, push nothing, leave nothing behind.
@@ -342,17 +348,17 @@ if [ "$rc" -eq 0 ] && [ "$(git -C "$L" rev-parse "$out^")" = "$HEAD_SHA" ] && [ 
   ok "up to date, same version: a single 'chore: bump mh to 1.0.7' commit on the head"
 else bad "bump only: rc=$rc out='$out' err=$err"; fi
 
-# 7b. contains develop, plugin.json bumped but marketplace.json not: the early return must not take it;
-# a bump commit brings marketplace.json to plugin.json's 1.0.7.
+# 7b. contains develop, plugin.json bumped but marketplace.json not: plugin.json alone carries mh's
+# version since PR #1065, so the head is already synced; marketplace.json is neither read nor written.
 setup none
 w=$(mktemp -d "$ROOT_DIR/w.XXXXXX"); git clone -q -b develop "$O" "$w/c"; git -C "$w/c" checkout -q -b feat/x
 sed 's/"version": "1.0.6"/"version": "1.0.7"/' "$w/c/.claude-plugin/plugin.json" >"$w/c/p.tmp" && mv "$w/c/p.tmp" "$w/c/.claude-plugin/plugin.json"
 commit "$w/c" "half bump"; git -C "$w/c" push -q -f origin feat/x
 git -C "$L" fetch -q origin; HEAD_SHA=$(git -C "$L" rev-parse origin/feat/x)
 run_sync feat/x "$HEAD_SHA"
-if [ "$rc" -eq 0 ] && [ "$out" != "$HEAD_SHA" ] && [ "$(git -C "$L" show "$out:.claude-plugin/marketplace.json" | ver /dev/stdin)" = 1.0.7 ] \
+if [ "$rc" -eq 0 ] && [ "$out" = "$HEAD_SHA" ] && [ "$(git -C "$L" show "$out:.claude-plugin/marketplace.json" | ver /dev/stdin)" = 1.0.6 ] \
   && [ "$(git -C "$L" show "$out:.claude-plugin/plugin.json" | ver /dev/stdin)" = 1.0.7 ]; then
-  ok "manifests disagree on an up-to-date head: bumped so both say 1.0.7"
+  ok "manifests disagree on an up-to-date head: synced on plugin.json's 1.0.7, nothing pushed"
 else bad "half bump: rc=$rc out='$out' err=$err"; fi
 
 # 8. someone pushed to the branch after the head was read: the push is not a fast-forward, refuse.
@@ -396,6 +402,44 @@ if [ "$rc" -eq 0 ] && [ "$(wc -l <"$STUB_DIR/time.jsonl" | tr -d ' ')" = 1 ] \
   && [ "$trow" = "[\"sync-pr-head\",false,0,null,null,null,null,\"$(git -C "$L" rev-parse "$out^{tree}")\"]" ]; then
   ok "a sync run writes one timing row with null merge fields; bad merge values become null"
 else bad "sync timing row: rc=$rc row=$trow"; fi
+
+# 10. PR #1065: marketplace.json has no mh entry (the repo's real state). The sync reads and bumps
+#     plugin.json alone and never adds a version or an mh entry to marketplace.json.
+export NOMH=1
+mkt_clean() {  # <label> <sha>: marketplace.json at <sha> is develop's, with no mh entry and no version
+  if [ "$(git -C "$L" show "$2:.claude-plugin/marketplace.json")" = "$(git -C "$L" show origin/develop:.claude-plugin/marketplace.json)" ] &&
+    ! /usr/bin/grep -q '"version"\|"mh"' <<<"$(git -C "$L" show "$2:.claude-plugin/marketplace.json")"; then ok "$1: marketplace.json untouched, no mh entry"
+  else bad "$1 marketplace.json: $(git -C "$L" show "$2:.claude-plugin/marketplace.json" 2>&1)"; fi
+}
+setup none; run_sync feat/x "$HEAD_SHA"
+if [ "$rc" -eq 0 ] && [ "$(remote_head)" = "$out" ] && [ "$(git -C "$L" show "$out:.claude-plugin/plugin.json" | ver /dev/stdin)" = 1.0.7 ] \
+  && [ "$(git -C "$L" diff-tree --no-commit-id --name-only -r "$(added "$out")")" = .claude-plugin/plugin.json ]; then
+  ok "no mh entry, behind: plugin.json bumped to 1.0.7 in a plugin.json-only commit, pushed"
+else bad "no mh entry, behind: rc=$rc out='$out' err=$err"; fi
+mkt_clean "no mh entry, behind" "$out"
+setup bump:1.1.0; run_sync feat/x "$HEAD_SHA"
+if [ "$rc" -eq 0 ] && [ "$(git -C "$L" show "$out:.claude-plugin/plugin.json" | ver /dev/stdin)" = 1.1.0 ]; then
+  ok "no mh entry: a head version above develop's is kept (1.1.0)"
+else bad "no mh entry, kept bump: rc=$rc out='$out' err=$err"; fi
+mkt_clean "no mh entry, kept bump" "$out"
+setup bump:1.0.6 1.0.8 d-develop
+if git -C "$L" merge-tree --write-tree origin/develop "$HEAD_SHA" >/dev/null 2>&1; then bad "case 10 conflict setup does not conflict"; fi
+run_sync feat/x "$HEAD_SHA"
+if [ "$rc" -eq 0 ] && [ "$(git -C "$L" show "$out:.claude-plugin/plugin.json" | ver /dev/stdin)" = 1.0.9 ] \
+  && /usr/bin/grep -q '"description": "d-develop"' <<<"$(git -C "$L" show "$out:.claude-plugin/plugin.json")"; then
+  ok "no mh entry: plugin.json's version-only conflict resolved and bumped to 1.0.9"
+else bad "no mh entry, conflict: rc=$rc out='$out' err=$err"; fi
+mkt_clean "no mh entry, version-only conflict" "$out"
+setup none
+w=$(mktemp -d "$ROOT_DIR/w.XXXXXX"); git clone -q -b develop "$O" "$w/c"; git -C "$w/c" checkout -q -b feat/x
+sed 's/"version": "1.0.6"/"version": "1.0.7"/' "$w/c/.claude-plugin/plugin.json" >"$w/c/p.tmp" && mv "$w/c/p.tmp" "$w/c/.claude-plugin/plugin.json"
+commit "$w/c" "bump"; git -C "$w/c" push -q --force origin feat/x
+git -C "$L" fetch -q origin; HEAD_SHA=$(git -C "$L" rev-parse origin/feat/x)
+run_sync feat/x "$HEAD_SHA"
+if [ "$rc" -eq 0 ] && [ "$out" = "$HEAD_SHA" ] && [ "$(remote_head)" = "$HEAD_SHA" ]; then
+  ok "no mh entry: an up-to-date head above develop is already synced, nothing pushed"
+else bad "no mh entry, synced: rc=$rc out='$out' err=$err"; fi
+unset NOMH
 
 # 9. usage: both arguments are required.
 out=$(bash "$SCRIPT" feat/x 2>&1); rc=$?

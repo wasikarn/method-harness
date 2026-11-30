@@ -12,12 +12,12 @@ Evaluate an external source — article, repo, competing tool, engineering pract
 into this repo. Two isolated analysts read it in parallel; one adversarial attacker with no part in
 the analysis independently re-checks their claims against primary evidence; the host
 reconciles and ships a scored adopt/defer/reject decision. Converges on an already-formed external
-idea, the reverse of `mh:ideate` (which diverges new ideas from an open problem). Why each rule
+idea, the reverse of `ideate` (which diverges new ideas from an open problem). Why each rule
 exists: `references/rationale.md` (not needed to run).
 
 ## Pre-flight gate
 
-Explicit invocation (`mh:idea-audit <source>`, "audit this for adoption") skips checks 1-2 below;
+Explicit invocation (`idea-audit <source>`, "audit this for adoption") skips checks 1-2 below;
 it never skips check 3, a hard precondition. Otherwise ask and abort on any NO:
 
 1. **An actual external source, and a live decision on the table?** "What do you think of X" with
@@ -36,7 +36,7 @@ run. On a hit, name the earlier audit in the report and say what changed since, 
 re-deriving its verdict as if it were new.
 
 On abort, answer directly; optionally note: *"For a scored adoption audit with an independent
-adversarial check, run `mh:idea-audit <source>`."*
+adversarial check, run `idea-audit <source>`."*
 
 **Not this skill's job:**
 - **A research file already in the repo** (e.g. `docs/research/*.md`, or wherever
@@ -45,7 +45,7 @@ adversarial check, run `mh:idea-audit <source>`."*
   the primary source: Agent A and the attacker chase its citations back to primary evidence, and
   anything not independently traced is `Author-asserted`, never `Yes — observed directly` on the
   research doc alone.
-- **`mh:ideate` output** has no external primary source to verify. Don't run Phase 0 to find
+- **`ideate` output** has no external primary source to verify. Don't run Phase 0 to find
   "evidence" for one; redirect to `agents/ideate-critic.md`.
 
 ## Phase 0: Locate source (only when check 3 has nothing to point at)
@@ -105,7 +105,7 @@ before Phase 2 sees the reports.
 ## Phase 2: One adversarial attacker
 
 Dispatch one `general-purpose` agent, carrying `references/attacker-brief.md` as its full prompt —
-**not** `mh:plan-reviewer`. It has no sandbox: capture `git status --porcelain` before and after,
+**not** `plan-reviewer`. It has no sandbox: capture `git status --porcelain` before and after,
 and any diff is a violation. Validation steps: `references/claude-attacker.md`; **load it before
 dispatching.**
 
@@ -212,7 +212,7 @@ python3 "${CLAUDE_SKILL_DIR}/../../../scripts/_lib/memory-dir.py"
 ```
 
 If `MEMORY.md` exists there, write both the memory **detail file** and its index line under
-"Article / idea audits" — an index line with no target file is a dangling link `mh:memory-lint`
+"Article / idea audits" — an index line with no target file is a dangling link `memory-lint`
 will catch. If it doesn't exist, skip silently — never invent a memory-store shape.
 
 **Scratchpad state:** the saved source stays in the session scratchpad, not guaranteed cleared.

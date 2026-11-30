@@ -1,6 +1,6 @@
 # Post-Mortem Template
 
-The 11-section template for `mh:post-mortem` step 3. Fill every section; an empty one reads
+The 11-section template for `post-mortem` step 3. Fill every section; an empty one reads
 "None.", one under investigation reads "Unknown — tracked in <follow-up issue>". Records under
 `docs/post-mortems/` with nine or ten sections are not retrofitted.
 

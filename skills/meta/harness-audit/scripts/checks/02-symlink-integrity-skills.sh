@@ -16,6 +16,8 @@
 # enough: a cloud session ships ~/.claude/skills holding its own plain dirs
 # (session-start-hook, synced), which read as a farm with every link missing,
 # 12 CRIT (cloud audit 2026-10-23, F6).
+allowlist_report skills
+_al_excused=0
 _farm=0
 for _e in "$HOME/.claude/skills"/*; do
   [ -L "$_e" ] && { _farm=1; break; }
@@ -42,6 +44,12 @@ for d in "$CLAUDE_DIR/skills"/*/ "$CLAUDE_DIR/skills"/*/*/; do
   for locked in "${LOCKED_SKILLS[@]:-}"; do
     [ "$name" = "$locked" ] && continue 2
   done
+  # Not on claude-config's global-allowlist (when that file exists): deliberately not installed, not a gap.
+  if ! allowlisted skills "$_t"; then
+    info "skill '$name' is not on $GLOBAL_ALLOWLIST: deliberately not installed"
+    _al_excused=$((_al_excused + 1))
+    continue
+  fi
   if [ ! -L "$HOME/.claude/skills/$name" ] && ! is_plugin_delivered skills "$name"; then
     if new_vs_base "${d%/}/SKILL.md"; then
       info "skill '$name' is new vs ${NEW_VS_BASE:-base}; not in the plugin cache until a bumped version is merged and installed"
@@ -51,4 +59,4 @@ for d in "$CLAUDE_DIR/skills"/*/ "$CLAUDE_DIR/skills"/*/*/; do
   fi
 done
 fi
-
+allowlist_count skills "$_al_excused"
