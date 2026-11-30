@@ -3,20 +3,19 @@
 A Claude Code plugin (`mh@wasikarn`) that composes `mattpocock-skills` instead of duplicating
 it — checked first, before any native surface gets built. Beyond that, it adds only what native
 Claude Code and the plugins it sits next to (`ponytail`, `diagram-design`, `qmd`) can't already
-do: deny/ask gates on PreToolUse plus a verdict-check gate on SubagentStop/SubagentHandback, a 4 KB methodology injected at session start, and a small set of skills and
+do: a 4 KB methodology injected at session start, and a small set of skills and
 agents that earned their place.
 
 ## How it works
 
-Three ideas hold it up; everything else is a consequence. (1) **Deny the irrecoverable set
-computationally, advise on the rest**: a short PreToolUse deny list is the only place a rule is
-a guarantee; every other rule is honest about being advice. (2) **The maker never grades its
-own work**: a builder that touched more than one file gets a fresh-context validator, reviewer
+Three ideas hold it up; everything else is a consequence. (1) **Advice, not gates**: every
+rule is honest about being advice; nothing blocks a tool call, a commit, a push or a merge.
+(2) **The maker never grades its own work**: a builder that touched more than one file gets a fresh-context validator, reviewer
 agents are read-only and return findings, not a verdict by fiat, and the audit checks and review
 agents are themselves proven against planted-defect fixtures. (3) **Score, not feel**: a
 decision the triad flags carries criteria, weights, a number, and a confidence; insufficient
 data blocks on the operator instead of a guessed score. The model never starts work on its
-own. Detail and the full deny table: `docs/reference/operating-model.md`.
+own. Detail: `docs/reference/operating-model.md`.
 
 ## Install
 
@@ -48,37 +47,23 @@ mh there can lag develop; edit the script's marked line in the environment to fo
 install. The repo still needs `/mattpocock-skills:setup-matt-pocock-skills` run once, as
 above. Evidence: `docs/research/mh-cloud-probe-2026-11-06/probe-results.md`.
 
-## The gates (`hooks/hooks.json`)
+## No gates
 
-One clause per gate; full scope and exceptions: `docs/reference/operating-model.md` §1.
-
-| gate | effect |
-|---|---|
-| `gate:bash:irrecoverable` | denies irrecoverable commands (`rm -rf`, `push --force` except one plain `git push <remote> <src:dst>` to a branch other than main, master, develop, production, staging or `release/*`, `reset --hard`, `--no-verify`, and more) |
-| `gate:bash:subagent-git-guard` | denies `git stash`/`reset`/`clean` from a dispatched subagent |
-| `gate:agent:subagent-spawn-guard` | denies a subagent spawning its own reviewer/validator |
-| `gate:task:complete-separation` | denies a subagent marking its own task complete |
-| `gate:write:test-integrity` | asks before a write that weakens a test |
-| `gate:write:config-guard` | asks before a write to Claude Code settings `hooks`/`enabledPlugins` |
-| `gate:write:secret-scan` | asks when a Write/Edit adds a live-credential-shaped token |
-| `gate:tool:routine-trigger-guard` | asks before `RemoteTrigger` creates, modifies, or fires a Routine (ADR 0004) |
-| `gate:agent:subagent-verdict-check` | `SubagentStop` (plus a `SubagentHandback` twin): re-prompts once on a vacuous or self-contradictory Rule 4 verdict |
-
-Each PreToolUse gate is its own entry with an 8 s timeout (the SubagentStop entry has the same
-timeout). Claude Code runs matching hooks in parallel and merges deny > ask > allow (verified
-empirically 2026-09-05); a timed-out gate does not block.
+mh ships no deny or ask gates (owner order, 2026-11-30): no PreToolUse guards, no SubagentStop
+verdict check, no git hooks and no merge gate. `hooks/hooks.json` holds only hooks that add
+context, log, redact or nudge.
 
 ## What it injects
 
 `docs/METHODOLOGY.md` (under 4 KB) at SessionStart: the decision-sizing triad, interrogate the
 claim, bug fix = failing test first, context economy and delegation (10 agents per wave, a fresh
 validator for a dispatched builder's multi-file work, `NEEDS-DECISION` instead of guessing),
-score not feel. `git-hooks/pre-commit` refuses a `docs/METHODOLOGY.md` over 4096 bytes.
+score not feel. Keep `docs/METHODOLOGY.md` at or under 4096 bytes.
 
 ## What it ships
 
 - **Skills (13):** `mh:harness-audit` (structural checks), `mh:memory-lint`, `mh:cost-report`,
-  `mh:gate-report`, `mh:learn`, `mh:model-bench`, `mh:compliance-audit`, `mh:deep-audit`,
+  `mh:skill-usage`, `mh:learn`, `mh:model-bench`, `mh:compliance-audit`, `mh:deep-audit`,
   `mh:idea-audit`, `mh:ideate`, `mh:post-mortem`, `mh:code-architect`, `mh:performance-optimizer`. `ste-lint` exists in the repo
   and is tested, but `.claude-plugin/plugin.json`'s skills list deliberately excludes it.
 - **Agents (5):** backend-architect, blind-spot-hunter, ideate-critic,
@@ -115,10 +100,10 @@ score not feel. `git-hooks/pre-commit` refuses a `docs/METHODOLOGY.md` over 4096
 | layer | where it lives in mh |
 |---|---|
 | 1 Task contract | `docs/reference/spawn-brief.md` + the `NEEDS-DECISION` sentinel |
-| 2 Context compiler | `docs/METHODOLOGY.md` (4 KB map, size gated in pre-commit) + `CLAUDE.md` |
-| 3 Tool gateway | `hooks/hooks.json` PreToolUse entries, one per gate script in `hooks/gates/` (native deny > ask > allow; a gate timeout = allow) |
+| 2 Context compiler | `docs/METHODOLOGY.md` (4 KB map) + `CLAUDE.md` |
+| 3 Tool gateway | none: mh ships no PreToolUse gates (removed 2026-11-30) |
 | 4 Durable state | native auto-memory owns it; mh adds `skills/meta/memory-lint` + `costs.jsonl` |
-| 5 Evidence gate | `scripts/run-gauntlet.sh` + `skills/meta/harness-audit` + gates `test-integrity` and `task-complete-separation` (maker never grades its own work) |
+| 5 Evidence | `scripts/run-gauntlet.sh` + `skills/meta/harness-audit` (report only), run by hand; maker never grades its own work |
 | 6 Trace + recovery | Claude Code's own transcript is the run trace (tool calls, context loaded, changes made) — mh doesn't duplicate it. `hooks/stop/cost-tracker.sh` adds cost/token accounting on top; `skills/workflow/post-mortem` is the recovery loop, classifying each fix into the article's own four failure classes |
 
 Source: "Harness Engineering: Build a Reliable AI Agent in 6 Layers" (2026-08-30).
@@ -126,10 +111,9 @@ Source: "Harness Engineering: Build a Reliable AI Agent in 6 Layers" (2026-08-30
 ## Development
 
 ```bash
-bash skills/meta/harness-audit/scripts/audit.sh   # the real structural gate
+bash skills/meta/harness-audit/scripts/audit.sh   # structural report, always exits 0
 bash scripts/run-gauntlet.sh                       # validate + lint + every test under tests/
 claude plugin validate . --strict                  # manifest shape only
-git config core.hooksPath git-hooks   # relative path; pre-commit = fast gate, pre-push = lint of pushed files (merge-pr.sh runs the gauntlet)
 ```
 
 Repo map and gotchas: `CLAUDE.md`. Design: `docs/reference/operating-model.md`. Frozen history:

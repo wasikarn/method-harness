@@ -2,7 +2,7 @@
 
 `docs/METHODOLOGY.md` Rule 5, `agents/plan-reviewer.md`, and `skills/workflow/idea-audit/SKILL.md`
 each require one worked example per rubric level, without a citation — `METHODOLOGY.md` has a
-4096-byte pre-commit cap, so the doctrine line stays a short, uncited sentence and this file carries
+4096-byte cap, so the doctrine line stays a short, uncited sentence and this file carries
 the evidence the three call-sites point to.
 
 ## What the repo used to claim, and why it was wrong

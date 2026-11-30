@@ -64,7 +64,7 @@ except its Failure modes section, which `SKILL.md` loads before reporting.
 - The attacker gets the source's absolute path because its `Read` is unaffected by cwd.
 - Citations use the relative filename because the absolute path embeds the operator's home
   directory, and `docs/research/` is the one directory the repo's home-path scans
-  (`git-hooks/pre-commit`, `scripts/run-gauntlet.sh`) skip.
+  (`scripts/run-gauntlet.sh`) skips.
 - `check-verdict.py` mirrors `deep-audit`'s copy, adapted to the 4-key contract: no
   `scope_ok`/`unexpected_files`, since this attacker never touches the repo.
 - `additionalProperties: false` stops a stray field, not a hand-wavy `evidence` string, hence the
@@ -99,8 +99,8 @@ except its Failure modes section, which `SKILL.md` loads before reporting.
 
 ## Phase 4: artifact
 
-- `docs/research/` is public and still under path hygiene, but the repo's pre-commit and gauntlet
-  home-path scans skip it, so this skill is the only backstop for its own scratchpad-path citations.
+- `docs/research/` is public and still under path hygiene, but the gauntlet's
+  home-path scan skips it, so this skill is the only backstop for its own scratchpad-path citations.
 - Memory dir comes from `scripts/_lib/memory-dir.py`, never from the live cwd: a linked worktree's
   cwd names a store that does not exist.
 - No `docs/reference/mattpocock-integration-map.md` row: that table tracks 1:1 routing to a named

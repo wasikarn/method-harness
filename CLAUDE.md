@@ -3,18 +3,16 @@
 Map only: each rule's history and mechanics live in the named `docs/reference/` file.
 `docs/METHODOLOGY.md` is injected whole at session start.
 
-## Validation (run before committing)
+## Validation (optional, before merging)
 
 ```bash
-bash skills/meta/harness-audit/scripts/audit.sh   # 0 CRIT required; the structural gate
+bash skills/meta/harness-audit/scripts/audit.sh   # report only, always exits 0; read the Critical count
 bash scripts/run-gauntlet.sh                       # plugin-validate, lint, every test under tests/
 ```
 
-pre-commit: staged lint, home-path ban, audit, 4096-byte cap on `docs/METHODOLOGY.md`, gate canary.
-pre-push: lint of the pushed files only (GH #735; `MH_PREPUSH_FULL=1` runs the gauntlet). The full
-gauntlet runs in `scripts/merge-pr.sh` and `scripts/sync-pr-head.sh`, on the exact tree they merge;
-a clean passing run is cached by tree hash. There is no CI, so these local gates are the only ones;
-branch protection requires a PR and the `mh/gauntlet` status on an up-to-date head (GH #742). Detail: `docs/reference/repo-gotchas.md`.
+There are no gates (owner order, 2026-11-30): no git hooks, no PreToolUse guards, no CI, no
+required status check and no merge gate. Run the gauntlet when a change can break something.
+Detail: `docs/reference/repo-gotchas.md`.
 
 ## Composer-not-creator
 
@@ -38,28 +36,24 @@ Search configured `qmd` collections first (`qmd status`), then `context7` for li
 
 ## Branching and architecture
 
-`develop` is protected: PR only, from a `feat/`/`claude/` branch, reviewed via
-`mattpocock-skills:code-review`; `scripts/merge-pr.sh` refuses a PR whose last verdict comment by the repository owner is not
-`Fresh-context review: MERGE @ <reviewed sha>`. PRs never bump the version: `merge-pr.sh` syncs develop,
-cuts the next number and pushes at merge time (run it from the PR's checkout, in the background). No `gh`
-(cloud): `sync-pr-head.sh`, then `merge-pr.sh --verify`, then the MCP merge pinned to the head.
+Merge a PR with `gh pr merge <n> --merge` after its checks; there is no merge gate.
+A PR that changes shipped files bumps `.claude-plugin/plugin.json`'s `version` itself.
 Worktrees, the shared memory store, and the merge flow: `docs/reference/branching-model.md`.
 Ships as `mh@wasikarn` from the plugin cache; design: `docs/reference/operating-model.md`; env
 vars: `docs/reference/env-vars.md`; the one hooks module: `docs/reference/cost-ledger-module.md`.
 
 ## Non-obvious gotchas (bodies: `docs/reference/repo-gotchas.md`)
 
-- **Keep `core.hooksPath` relative** (`git config core.hooksPath git-hooks`): an absolute path silently runs zero hooks after a rename; verify `test -d "$(git config core.hooksPath)"`.
-- **Home paths:** `$HOME` or `~` in every committed file, never `/Users/<name>` or the bare account name; frozen dirs (`docs/research/`, `docs/post-mortems/`, `docs/plans/`, `CHANGELOG.md`) skip style sweeps, never this.
-- **Use `trash` (a test's own temp dir: `scripts/_lib/tmp_delete.py`) and stage by name;** `gate:bash:irrecoverable` denies `rm -rf`, `--no-verify`, and `git add -A`/`.` outside a merge.
-- **Same-version edits are no-ops:** `claude plugin update` copies nothing until the version changes, which `merge-pr.sh` does on every merge (a local test install needs its own uncommitted bump); re-verify a same-session edit by `Read`ing the repo path, never `Skill(<name>)`.
-- **Gates are frozen (ADR 0005):** before picking, recommending or building any `hooks/gates/` change, name an allowed reason with real evidence (`repo-gotchas.md` § Changing a deny heuristic in a gate), or park the issue; any other change needs the operator's decision first.
+- **Home paths:** `$HOME` or `~` in every committed file, never `/Users/<name>` or the bare account name; the gauntlet's lint layer flags them. Frozen dirs (`docs/research/`, `docs/post-mortems/`, `docs/plans/`, `CHANGELOG.md`) skip style sweeps, never this.
+- **Delete files that are not needed (temp, build output, caches, test leftovers) for good with `rm -rf`; use `trash` only for something the owner may want back.** A test's own temp: `tmp_delete` in `scripts/_lib/tmp-delete.sh`. Stage by name.
+- **Same-version edits are no-ops:** `claude plugin update` copies nothing until the version changes, so a PR that changes shipped files bumps it (a local test install needs its own uncommitted bump); re-verify a same-session edit by `Read`ing the repo path, never `Skill(<name>)`.
+- **Never put a real secret in a commit.** Nothing scans for one any more.
 - **Bare `grep` is Claude Code's shell-snapshot shim** (it reformats output): use `/usr/bin/grep` or `awk` for counts.
 
 ## Repeated mistake -> doctrine
 
 A mistake that recurs (a feedback memory firing again, or seen twice in-session) becomes a
 committed rule here or in `docs/reference/`, since memory is per-operator and can go unread.
-Better, a check: an audit check, gauntlet test, or lint (never a new PreToolUse gate,
+Better, a check: an audit check, gauntlet test, or lint (never a PreToolUse gate,
 `docs/reference/operating-model.md` §1) that fails on the real past mistake, fails only when a
 change adds more of the pattern (a ratchet), and replaces the prose rule once it covers it.

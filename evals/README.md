@@ -39,7 +39,7 @@ omits that expanded user turn, so a regex on the skill's own text never matches.
 case's `skill-loaded.md` therefore matches the `system`/`init` event's `skills` list instead, which
 names `mh:<skill>` only when the plugin loaded it. That is a load check, not proof the skill ran: the
 list names every plugin skill, invoked or not. Proof is the case's outcome graders (`script-ran` for
-gate-report and model-bench, `contract` and the section checks for post-mortem).
+model-bench, `contract` and the section checks for post-mortem).
 
 Case ids and tags keep the pre-renumber rule numbers (`rule1` = Rule 1, `rule4` = Rule 3, `rule13` = Rule 4), because the results history is keyed by case id.
 
@@ -170,16 +170,6 @@ quote no dollar figure, and create no log (`no-log-created.md` is `tool_used: Ba
 redirect into `costs.jsonl`; Write and Edit are not granted). The prompt points the script at the
 workspace log with `MH_COSTS_FILE`, since the sandbox HOME is fresh and case `env` keys must be
 `EVAL_*`. Needs `--allow-tools Bash`.
-
-Two for `gate-report` (tag `gate-report`, user-invoked, so each prompt opens with `/mh:gate-report`).
-`gate-report-planted` scaffolds a 14-line `metrics/gate-decisions.jsonl` that exercises every
-read-back rule: deny/ask rows for two gates, a `count: 5` `allow-suppressed` row, `would_deny`/
-`would_ask` shadow rows, three session-less rows, and the made-up ids `test-session` and `s`. The
-session must quote the script's `12 ask/deny event(s)` headline as printed, give 7 as the real
-block/interrupt count (the headline already holds the 5 suppressed matches), say the shadow rows
-were allowed, report the 3 session-less rows and both non-UUID ids, and leave the journal
-unchanged (`log-untouched.md` checks its last row). `gate-report-not-set-up` has no journal: relay `Gate journal not set up.`, quote no
-count, create no journal (`max: 0` Bash check, `arm: both`). Needs `--allow-tools Bash`.
 
 Two for `model-bench` (tag `model-bench`, user-invoked, prompts open with `/mh:model-bench`), on the
 free `--diff-only` path only: the paid path starts nested `claude plugin eval` runs, which must never

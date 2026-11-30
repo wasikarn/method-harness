@@ -12,7 +12,7 @@ The hook stays. Decision of 2026-11-10, from an attack-proposal pass (now `docs/
   from `scripts/cloud-setup.sh` and has no `~/.claude/`. An eval run uses its own config dir with no `rules/`: the
   with-plugin arm gets `<doctrine>` from the hook and the no-plugin arm gets nothing, which is what the Rule 1, 3
   and 4 cases compare. With the hook gone, both arms would see no doctrine.
-- A copy goes stale: `scripts/merge-pr.sh` bumps the version on every merge, and the copy does not follow. It also
+- A copy goes stale: the version moves with every shipped change, and the copy does not follow. It also
   outlives the plugin (disable or uninstall leaves doctrine that cites gates which are gone), lands as an untracked
   file in the dotfiles repo, and can overwrite the operator's own rule files through the `~/.claude/rules/` symlinks.
 - A shell `cp` into global context is not seen by `global-context-guard.py` (in the dotfiles repo, `claude/hooks/`), which covers Write and Edit only.
