@@ -54,18 +54,17 @@ if [ "$(level_of "$out")" = full ]; then ok "a gate + an unmapped path + docs gi
 else bad "gate + unmapped: $out"; fi
 
 # SELF: a changed test file runs itself; a deleted one is not selected.
-out=$(plan tests/scripts/test-merge-pr.sh tests/scripts/test-gone-forever.sh)
-if [ "$(tests_of "$out")" = tests/scripts/test-merge-pr.sh ]; then ok "a changed test file selects itself, a deleted one nothing"
+out=$(plan tests/scripts/test-gauntlet-levels.sh tests/scripts/test-gone-forever.sh)
+if [ "$(tests_of "$out")" = tests/scripts/test-gauntlet-levels.sh ]; then ok "a changed test file selects itself, a deleted one nothing"
 else bad "SELF: $out"; fi
 
-# Files a test reads outside its own area: the ideate-run graders, and the plan, which test-merge-pr.sh's
-# miss-log rows run.
+# Files a test reads outside its own area: the ideate-run graders, and the plan, which test-gauntlet-levels.sh runs.
 out=$(plan evals/ideate-run/graders/x.md)
 if has_test "$out" tests/skills/test-ideate-critic-default.sh; then ok "an ideate-run eval change selects test-ideate-critic-default.sh"
 else bad "ideate-run: $out"; fi
 for f in scripts/gauntlet-plan.sh scripts/gauntlet-rules.txt; do
   out=$(plan "$f")
-  if has_test "$out" tests/scripts/test-merge-pr.sh; then ok "$f selects test-merge-pr.sh"; else bad "$f: $out"; fi
+  if has_test "$out" tests/scripts/test-gauntlet-levels.sh; then ok "$f selects test-gauntlet-levels.sh"; else bad "$f: $out"; fi
 done
 
 # A gate change selects every test-gates part file holding that gate's rows: a file split into parts must not

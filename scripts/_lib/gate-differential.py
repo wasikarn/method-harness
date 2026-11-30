@@ -711,7 +711,7 @@ def save_fast_store(gate, heavy_new, diff_new):
 
 
 def replay_record(a, pool, replay, corpus, diffs, slower, cached):
-    # GH #891: scripts/merge-pr.sh merges a gate change only with this record for the gate's closure. Only a
+    # GH #891: the record shows a whole-pool replay ran for the gate's closure (nothing refuses a merge on it). Only a
     # whole-pool run counts: every command of every transcript dir of this project, so no --slug. A cached
     # run (GH #893, operator rule 2026-11-04) never writes one: the cache dir is writable locally, so only a
     # run that executed the old side proves the replay. Counts only, no command text.
@@ -734,7 +734,7 @@ def replay_record(a, pool, replay, corpus, diffs, slower, cached):
             json.dump(rec, f)
         os.replace(tmp, path)
     except OSError as e:
-        return "NOT written (%s); merge-pr.sh will refuse this gate change" % e
+        return "NOT written (%s)" % e
     return "written %s" % path
 
 

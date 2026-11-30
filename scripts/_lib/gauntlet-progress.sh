@@ -10,7 +10,7 @@
 prog_beat=30  # seconds without a progress line before a heartbeat names what is still running; tests set it lower
 
 # progress_on: whether progress prints. prog_mode holds GAUNTLET_PROGRESS as run-gauntlet.sh read it: 1 is on, 0 is
-# off, anything else (unset) is on only when stderr is a terminal. gauntlet_full defaults it to 1 for its callers.
+# off, anything else (unset) is on only when stderr is a terminal.
 progress_on() {
   case "${prog_mode:-auto}" in
     1) return 0 ;;
@@ -50,7 +50,7 @@ _progress_dur() {
 # quiet seconds, until no pid is alive or every step has finished; then the "finished" line. Run it in a foreground
 # ( subshell ), forked while the layers still run: bash drops a finished job's saved status when a later fork of the
 # same shell reuses its pid, so the watcher's forks in the main shell could hand report()'s `wait` a wrong code
-# (review). The foreground keeps it from outliving the script (a background child would hold merge-pr's
+# (review). The foreground keeps it from outliving the script (a background child would hold a caller's
 # $(... | tee) open), and every line it prints comes before report()'s, so the last line is still the failing: list
 # (GH #387). Empty pids are skipped.
 progress_watch() {

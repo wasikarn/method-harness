@@ -3,7 +3,7 @@
 
 Usage: gate_closure.py [--files] (--dir GATES_DIR | --rev REV) GATE
   --dir  read hooks/gates files from a folder (gate-differential.py's NEW snapshot)
-  --rev  read hooks/gates/ at a git rev, in the cwd's repo, from its top (merge-pr.sh's merge tree)
+  --rev  read hooks/gates/ at a git rev, in the cwd's repo, from its top
   --files  print the member file names, one per line, instead of the hash
 GATE: irrecoverable | subagent-git-guard | secret-scan. Exit 2 on a usage error, 1 when git fails.
 

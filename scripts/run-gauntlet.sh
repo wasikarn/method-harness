@@ -16,17 +16,15 @@
 #             tests/mods/*.test.ts run via tests/hooks/test-cost-ledger-module.sh
 #             (`claude plugin test`). test-run-gauntlet-wiring.sh fails on a tests/<dir>
 #             no layer runs (GH #448).
-# A full, clean, passing run records a pass for its tree (scripts/_lib/gauntlet-pass.sh, GH #735).
-# Run by scripts/merge-pr.sh and scripts/sync-pr-head.sh before they push, and by git-hooks/pre-push only
-# with MH_PREPUSH_FULL=1 (a plain push runs the lint layer on the changed files). harness-audit runs in
-# pre-commit, not in a full run.
+# A plain test runner: a person or CI runs it; nothing blocks a commit, push or merge on it.
+# harness-audit is not part of a full run.
 # --level low|medium --plan <base> (GH #749) runs the level scripts/gauntlet-plan.sh <base> picks, before a
 # PR: low lints the changed files; medium adds validate, harness-audit and only the planned tests. A level
-# below the plan's is refused. Such a run never records a pass; merges still run the full gauntlet.
+# below the plan's is refused.
 # Live progress (GH #814, scripts/_lib/gauntlet-progress.sh) goes to stderr as plain lines: a step count, a
 # "[done/total pct%] PASS|FAIL <step> (time)" line as each layer or test file finishes, a heartbeat after 30 s
 # without one, and "N/N steps finished". GAUNTLET_PROGRESS=1 turns it on, 0 off; unset, it prints only when stderr
-# is a terminal. gauntlet_full (merge-pr.sh, sync-pr-head.sh) defaults it to 1. stdout and the final lines keep their form.
+# is a terminal. stdout and the final lines keep their form.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$ROOT/scripts/_lib/tmp-delete.sh"
@@ -125,13 +123,8 @@ run_validate_all() { run_validate && bash scripts/check-observer-contract.sh "$R
 
 # shellcheck source=_lib/gauntlet-lint.sh
 . "$ROOT/scripts/_lib/gauntlet-lint.sh"
-# shellcheck source=_lib/gauntlet-pass.sh
-. "$ROOT/scripts/_lib/gauntlet-pass.sh"
 # shellcheck source=_lib/gauntlet-progress.sh
 . "$ROOT/scripts/_lib/gauntlet-progress.sh"
-# The pass cache (GH #735) keys on the tree a clean checkout starts from; read before any layer runs.
-start_tree=$(gauntlet_pass_start)
-[ "$level" = full ] || start_tree=""  # only a full run records a pass (GH #749)
 
 # The test files the layer runs, in glob order. Kept apart from run_hook_tests so
 # tests/scripts/test-run-gauntlet-wiring.sh can check the globs without running
@@ -191,8 +184,6 @@ run_hook_tests() {
   # PyYAML is resolved via the real $HOME's user site-packages, so replacing
   # HOME wholesale has far more blast radius than this one write path needs.
   local JOURNAL_TMP
-  # A fixture gauntlet that a test runs must not write the operator's pass cache.
-  export GAUNTLET_PASS_CACHE=0
   JOURNAL_TMP="$(mktemp -d)"
   trap 'tmp_delete "$JOURNAL_TMP"' RETURN
   export MH_GATE_JOURNAL_PATH="$JOURNAL_TMP/gate-decisions.jsonl"
@@ -281,13 +272,10 @@ report tests "$p3"
 [ "$level" != medium ] || report audit "$p4"
 if [ "$fail" -eq 0 ]; then
   echo "gauntlet: all layers passed"
-  gauntlet_pass_record "$fail" "$shard" "$start_tree"
 else
   echo "gauntlet: FAILED (full logs kept at $LOG)" >&2
   stray_procs_report  # before the lists: the last line stays the failing: list (GH #387)
   /usr/bin/grep '^failed-at:' "$LOG/tests" >&2
   /usr/bin/grep '^failing:' "$LOG/tests" >&2
-  # GH #158: the same line for gauntlet_full's timing row. No match is fine: a layer other than tests failed.
-  [ -z "${GAUNTLET_FAILING_FILE:-}" ] || /usr/bin/grep '^failing:' "$LOG/tests" >"$GAUNTLET_FAILING_FILE" || :
 fi
 exit "$fail"

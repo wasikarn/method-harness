@@ -7,8 +7,8 @@
 #   test: <file>              each test file the rules select (none at full: full runs every test)
 #   changed: <path>           each changed path (the lint input)
 #   reason: ...               one line per rule that fired, and one per unmapped path
-# run-gauntlet.sh --level <level> --plan <base> runs the plan; merge-pr.sh logs it beside the full
-# run's result. Exit 2 on a bad argument, a missing rules file or a failed git diff. Bash 3.2.
+# run-gauntlet.sh --level <level> --plan <base> runs the plan.
+# Exit 2 on a bad argument, a missing rules file or a failed git diff. Bash 3.2.
 set -uo pipefail
 [ $# -eq 1 ] && [ -n "$1" ] || { echo "usage: gauntlet-plan.sh <base> | <base>..<head> | -" >&2; exit 2; }
 top=$(git rev-parse --show-toplevel) || exit 2

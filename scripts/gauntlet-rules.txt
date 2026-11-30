@@ -11,14 +11,13 @@
 tests/_lib/*                      full
 scripts/_lib/*                    full
 scripts/run-gauntlet.sh           full
-git-hooks/*                       full
 hooks/*.json                      full
 hooks/gates/_*                    full
 .claude/*                         full
 
 # The planner itself.
-scripts/gauntlet-plan.sh          medium tests/scripts/test-gauntlet-plan.sh tests/scripts/test-gauntlet-levels.sh tests/scripts/test-merge-pr.sh
-scripts/gauntlet-rules.txt        medium tests/scripts/test-gauntlet-plan.sh tests/scripts/test-gauntlet-levels.sh tests/scripts/test-merge-pr.sh
+scripts/gauntlet-plan.sh          medium tests/scripts/test-gauntlet-plan.sh tests/scripts/test-gauntlet-levels.sh
+scripts/gauntlet-rules.txt        medium tests/scripts/test-gauntlet-plan.sh tests/scripts/test-gauntlet-levels.sh
 
 # Gates: the gate's own suite plus the cross-gate suites that drive it.
 hooks/gates/brace-route.awk                 medium tests/hooks/test-gates-other.sh tests/hooks/test-precommit-canary-narrow.sh
@@ -47,8 +46,6 @@ hooks/stop/memory-audit-commit.sh           medium tests/hooks/test-memory-audit
 hooks/mod/*                                 medium tests/hooks/test-cost-ledger-module.sh tests/scripts/test-observer-contract.sh tests/skills/test-cost-report.sh
 
 # Top-level scripts.
-scripts/merge-pr.sh               medium tests/scripts/test-merge-pr.sh tests/scripts/test-sync-pr-head.sh tests/scripts/test-gauntlet-pass-cache.sh
-scripts/sync-pr-head.sh           medium tests/scripts/test-sync-pr-head.sh tests/scripts/test-merge-pr.sh tests/scripts/test-gauntlet-pass-cache.sh tests/scripts/test-pre-push-develop-overlap.sh
 scripts/check-observer-contract.sh medium tests/scripts/test-observer-contract.sh
 scripts/eval-fold.sh              medium tests/scripts/test-eval-fold.sh
 scripts/gate-canary.sh            medium tests/hooks/test-gate-canary.sh tests/hooks/test-secret-scan.sh
@@ -88,7 +85,7 @@ tests/scripts/fixtures/observer-contract/*  medium tests/scripts/test-observer-c
 tests/scripts/fixtures/citation-exists/*     medium tests/scripts/test-citation-exists.sh
 tests/mods/*                      medium tests/hooks/test-cost-ledger-module.sh
 
-# The manifests: every merge bumps them, so they stay below full; validate and the audit check them.
+# The manifests: a PR that changes shipped files bumps the version, so they stay below full; validate and the audit check them.
 .claude-plugin/*                  medium
 
 # Docs and prose. A few docs are read by a test; the rest lint only.

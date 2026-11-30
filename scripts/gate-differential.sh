@@ -13,7 +13,7 @@
 #   --replay N      add N commands sampled from THIS project's transcripts (what is read is listed below;
 #                   for secret-scan, Write/Edit text) under ${CLAUDE_CONFIG_DIR:-~/.claude}/projects;
 #                   `--replay all` takes the whole pool. A whole-pool run with no --slug writes a
-#                   replay record (GH #891) that scripts/merge-pr.sh and sync-pr-head.sh need for a gate change.
+#                   replay record (GH #891): evidence that the whole pool was replayed.
 #                   Read: Bash, Monitor (with a command) and ctx_execute, ctx_execute_file, ctx_batch_execute and
 #                   ctx_batch tool_use blocks, each replayed with its own tool_name and tool_input (GH #958).
 #   --slug S        read only that transcript dir; refused unless it is this project's slug

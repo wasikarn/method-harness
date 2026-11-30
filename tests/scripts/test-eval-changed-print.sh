@@ -31,7 +31,7 @@ export EC_ARGS="$TMP/args" EC_N="$TMP/n"
 mkdir -p "$TMP/stubbin" && cp "$TMP/claude" "$TMP/stubbin/"
 
 # paste <shell> <line>: run <line> as a user pasting it into <shell> would. The interactive shells
-# run in a new session (no controlling terminal): from a terminal's background job (merge-pr.sh &)
+# run in a new session (no controlling terminal): from a terminal's background job (script.sh &)
 # they would try to take the terminal and be stopped, hanging the gauntlet. python3, as macOS
 # has no setsid(1). It forks first: setsid() fails (EPERM) in a process-group leader.
 NO_TTY='
