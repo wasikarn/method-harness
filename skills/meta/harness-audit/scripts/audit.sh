@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # audit.sh: health check for the mh plugin surfaces (agents/skills/hooks).
 # Usage: bash audit.sh [<repo-root>] [--plugin-cache <path>] [--only <id>]
-# Exit code = CRIT count (0 = clean). WARN/INFO never change the exit code.
+# Report only: exits 0 whatever it finds (owner order 2026-11-30, no gates); read the Critical count.
 set -euo pipefail
 if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then
   echo "audit.sh: needs bash >= 4 (this is bash ${BASH_VERSION}); brew install bash" >&2
@@ -354,7 +354,6 @@ if [ -n "$ONLY_ID" ]; then
   echo "Critical: $CRIT_COUNT"
   echo "Warnings: $WARN_COUNT"
   echo "Info:     $INFO_COUNT"
-  if [ "$CRIT_COUNT" -gt 0 ]; then exit "$CRIT_COUNT"; fi
   exit 0
 fi
 
@@ -399,9 +398,4 @@ echo "=== Summary ==="
 echo "Critical: $CRIT_COUNT"
 echo "Warnings: $WARN_COUNT"
 echo "Info:     $INFO_COUNT"
-echo ""
-echo "Exit: $CRIT_COUNT"
-if [ "$CRIT_COUNT" -gt 0 ]; then
-  exit "$CRIT_COUNT"
-fi
 exit 0

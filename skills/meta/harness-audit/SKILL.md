@@ -8,7 +8,7 @@ effort: medium
 # Harness Audit
 
 Runs every check under `scripts/checks/` over `agents/`, `skills/`, and `hooks/` and reports CRIT / WARN / INFO.
-Exit code = CRIT count; WARN and INFO never change it.
+Report only: it always exits 0 (no gates since 2026-11-30); read the Critical count in the summary.
 
 ```bash
 bash "${CLAUDE_SKILL_DIR}/scripts/audit.sh"            # full run
@@ -26,9 +26,9 @@ bash "${CLAUDE_SKILL_DIR}/scripts/audit.sh" --only 22  # one check by number
 | Hooks | 11 no orphaned hook files, 22 hooks.json event / type / matcher validity, 33 `${CLAUDE_PLUGIN_ROOT}` not `CLAUDE_PLUGIN_DIR`, 73 hooks.json / hook-registry.json id-registry drift |
 | Bundled files | 17 python compiles, 18 shell parses, 19 JSON parses |
 | Descriptions | 20 <= 1536 chars each, 29 no imperative injection words, 43 cumulative listing budget, 77 <= 25 words + third-person voice |
-| Doc rot | 35 script pointers in prose resolve, 42 reference files carry no leaking frontmatter, 79 pinned prose facts (gate/skill/agent counts, README gate table, this check table, manifest versions) match the tree, 80 `mh:`/`mattpocock-skills:`/`codex:` skill references in prose resolve, 81 reference files over 100 lines carry a Contents heading, 83 `SKILL.md` is at most 16,000 bytes, headroom below the ~5,000 tokens re-attached after compaction |
+| Doc rot | 35 script pointers in prose resolve, 42 reference files carry no leaking frontmatter, 79 pinned prose facts (skill/agent counts, this check table, manifest versions) match the tree, 80 `mh:`/`mattpocock-skills:`/`codex:` skill references in prose resolve, 81 reference files over 100 lines carry a Contents heading, 83 `SKILL.md` is at most 16,000 bytes, headroom below the ~5,000 tokens re-attached after compaction |
 | Working tree | 70 stray top-level entries (gitignored clutter) |
-| Gates and manifests | 74 subagent-scoped gates keep their `agent_id` presence check, 75 `mh:<skill>` references match `plugin.json`'s shipped skills, 76 measurement-coverage status freshness, 78 every nested skill is covered by a `plugin.json` skills entry and no `marketplace.json` entry declares `skills` |
+| Manifests | 75 `mh:<skill>` references match `plugin.json`'s shipped skills, 76 measurement-coverage status freshness, 78 every nested skill is covered by a `plugin.json` skills entry and no `marketplace.json` entry declares `skills` |
 
 Vendor-validated limits (1536-char descriptions, hook event set, model aliases, name format) are
 WARN, not CRIT: vendor docs lag features, so an unrecognized value is flagged for a human.

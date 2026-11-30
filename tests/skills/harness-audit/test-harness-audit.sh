@@ -224,12 +224,10 @@ expect_crit   78 check-78-bad-under-skill-entry
 # Check 79: prose facts pinned to the tree (GH #388). Each bad fixture is the good one with one
 # defect; the regex names the fact so a WARN from a different row cannot pass the assert.
 expect_silent     79 check-79-good-facts-match
-expect_warn_match 79 check-79-bad-gate-table-missing-row 'README.md gate table lacks gate:x:b'
 expect_warn_match 79 check-79-bad-skill-count 'Skills \(2\).*tree has 1'
 expect_warn_match 79 check-79-bad-agent-count '2-agent fleet.*tree has 1'
 expect_warn_match 79 check-79-bad-phrase-vanished 'pinned phrase vanished.*Agents'
 expect_warn_match 79 check-79-bad-version-mismatch 'version 1.0.1.*1.0.0'
-expect_warn_match 79 check-79-bad-gate-count 'gate count 3.*registry has 2'
 expect_warn_match 79 check-79-bad-check-table 'check table lacks 03'
 expect_info_only  79 check-79-info-no-sources 'README.md absent, skill count pin skipped'
 

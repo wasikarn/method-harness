@@ -46,7 +46,7 @@
     "PostToolUse": [
       {
         "id": "sensor:bash:output-redact",
-        "description": "After a Bash or MCP tool call, replace vendor-specific credential-shaped tokens (secret_patterns.py's PATTERNS) in Bash stdout/stderr (updatedToolOutput) or MCP text blocks (updatedMCPToolOutput) with a [REDACTED:kind] marker. Read output is not rewritable (probed 2026-10-22, GH #534); best-effort; fails open, never denies.",
+        "description": "After a Bash or MCP tool call, replace vendor-specific credential-shaped tokens (_secret_patterns.py's PATTERNS) in Bash stdout/stderr (updatedToolOutput) or MCP text blocks (updatedMCPToolOutput) with a [REDACTED:kind] marker. Read output is not rewritable (probed 2026-10-22, GH #534); best-effort; fails open, never denies.",
         "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/sensors/bash-output-redact.sh\""
       },
       {

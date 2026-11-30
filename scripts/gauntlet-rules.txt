@@ -20,7 +20,7 @@ scripts/gauntlet-rules.txt        medium tests/scripts/test-gauntlet-plan.sh tes
 
 # Sensors, session and stop hooks, the mod.
 hooks/sensors/bash-output-redact.*          medium tests/hooks/test-bash-output-redact.sh
-hooks/sensors/secret_patterns.py            medium tests/hooks/test-bash-output-redact.sh
+hooks/sensors/_secret_patterns.py            medium tests/hooks/test-bash-output-redact.sh
 hooks/sensors/failure-diagnose-nudge.*      medium tests/hooks/test-failure-diagnose-nudge.sh
 hooks/sensors/qmd-first-nudge.*             medium tests/hooks/test-qmd-first-nudge.sh
 hooks/sensors/fragments-*                   medium tests/hooks/test-fragments-*.sh tests/scripts/test-hook-common.sh tests/scripts/test-hook-payload.sh tests/scripts/test-pipefail-grep-q-lint.sh

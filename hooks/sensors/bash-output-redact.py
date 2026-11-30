@@ -6,8 +6,8 @@ if hasattr(sys, "set_int_max_str_digits"):
 
 
 def load_secret_scan():
-    # PATTERNS and is_placeholder from secret_patterns.py beside this file, read as globals.
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "secret_patterns.py")
+    # PATTERNS and is_placeholder from _secret_patterns.py beside this file, read as globals.
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_secret_patterns.py")
     ns = {"__name__": "secret_scan_patterns", "__file__": path}
     saved = sys.stdin
     sys.stdin = io.StringIO("{}")
@@ -31,7 +31,7 @@ def load_secret_scan():
     return patterns, ns["is_placeholder"]
 
 
-# The Private key pattern in secret_patterns.py only has to detect a key, so it stops at the first
+# The Private key pattern in _secret_patterns.py only has to detect a key, so it stops at the first
 # body line. Redaction has to take the whole block: every body line and the END line, or,
 # when the output was cut off, every body line there is. It needs a body line under the
 # header (16+ base64 characters; the pattern asks for 40): a header alone is text about keys, and
