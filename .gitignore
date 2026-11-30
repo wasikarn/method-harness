@@ -44,3 +44,6 @@ evals/results/
 # Claude Code worktree-per-session support (2026-09-28): confirmed live via
 # EnterWorktree/ExitWorktree that CC creates linked worktrees under this path.
 .claude/worktrees/
+
+# Codex skill policy files dotfiles install.sh (codex_skill_policies) generates from claude-config skillOverrides
+skills/*/*/agents/openai.yaml
