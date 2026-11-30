@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic ranker for mh:ideate Phase 2.
+"""Deterministic ranker for the ideate skill's Phase 2.
 
 stdin:  {"scores": {"<ideaId>": {"novelty": 0-10, "viability": 0-10, "fit": 0-10,
                                   "trap": null | "<reason>"}, ...}, "topK": 3}

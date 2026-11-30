@@ -75,11 +75,11 @@ guards against: `references/provenance.md`.
 
 **Who scores.** Every run hands Phase 2 to the `ideate-critic` agent, explicit or auto-fired:
 one sequential Agent call (`subagent_type: ideate-critic`) with the envelope in
-`agents/ideate-critic.md`, its `rankPy` set to `${CLAUDE_SKILL_DIR}/scripts/rank.py` (the critic runs rank.py from
-that path, so it works with no plugin root set); its JSON reply carries every field the output shape renders,
+`${CLAUDE_SKILL_DIR}/../../../agents/ideate-critic.md` (the skill dir is a symlink: open it as `realpath` of that path first), its `rankPy` set to `${CLAUDE_SKILL_DIR}/scripts/rank.py` (the critic runs rank.py from
+that path); its JSON reply carries every field the output shape renders,
 including the three deepened branches, so Phase 3 is skipped. Score on the host and run Phase 3
 instead only when the user asks for host scoring ("host scoring", "no critic"). The critic is
-pinned to Opus (`agents/ideate-critic.md`): fresh context cuts anchoring, and under the default
+pinned to Opus (`${CLAUDE_SKILL_DIR}/../../../agents/ideate-critic.md`): fresh context cuts anchoring, and under the default
 Sonnet main session it also scores on a different model than the one that generated the ideas. Its
 output is advisory evidence, not ground truth. Done when: every idea has three scores, a cluster, and a trap or none.
 

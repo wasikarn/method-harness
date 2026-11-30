@@ -46,7 +46,7 @@ adversarial check, run `idea-audit <source>`."*
   anything not independently traced is `Author-asserted`, never `Yes — observed directly` on the
   research doc alone.
 - **`ideate` output** has no external primary source to verify. Don't run Phase 0 to find
-  "evidence" for one; redirect to `agents/ideate-critic.md`.
+  "evidence" for one; redirect to `${CLAUDE_SKILL_DIR}/../../../agents/ideate-critic.md` (open via `realpath`).
 
 ## Phase 0: Locate source (only when check 3 has nothing to point at)
 
@@ -147,7 +147,7 @@ assertion, never presence alone.
 
 ## Phase 3: Reconcile + score
 
-Copy `docs/research/plan-mode-nudge-audit-2026-08-05.md`'s table shape: named criteria, weights,
+Copy the table shape of `realpath "${CLAUDE_SKILL_DIR}/../../../docs/research/plan-mode-nudge-audit-2026-08-05.md"`: named criteria, weights,
 per-criterion score + reason, weighted sum, a **stated** pass threshold and fatal-weakness floor,
 confidence with its basis. Mark any criterion with insufficient data `insufficient evidence`
 (English — the skill-authoring carve-out for Rule 5's Thai marker inside `skills/**`).

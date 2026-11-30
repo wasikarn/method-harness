@@ -51,8 +51,8 @@ orphans or notices index drift. Semantic review of memory content is out of scop
 - One fact per file with `name:` and `description:` frontmatter, body with `**Why:**` and
   `**How to apply:**`; dedupe before writing; archive under `_archive/`, never delete.
 
-`hooks/session/memory-health-nudge.sh` runs the detector at session start unless the store is
-unchanged since the last clean run; it is silent when clean.
+No hook runs the detector at session start: `hooks/session/memory-health-nudge.sh` is wired only through the plugin's
+`hooks/hooks.json`, and method-harness is not installed as a plugin. Run this skill by hand after editing memories.
 
 ## Failure modes
 

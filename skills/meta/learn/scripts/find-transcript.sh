@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # find-transcript.sh — print the path and byte size of THIS session's own
-# Claude Code transcript (.jsonl), for mh:learn to mine.
+# Claude Code transcript (.jsonl), for the learn skill to mine.
 #
 # CC stores transcripts at ~/.claude/projects/<cwd-with-/-as->/<session-id>.jsonl
 # (project path with every "/" replaced by "-", NOT lowercased). The session

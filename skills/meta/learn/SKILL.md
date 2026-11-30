@@ -77,7 +77,8 @@ like something native auto-memory should have caught.
      above", since recall can surface one line without its neighbours.
    (Adapted from claude-mem's observer prompt, `plugin/modes/code.json`.)
 
-6. **Lint.** Run `memory-lint`.
+6. **Lint.** Run `memory-lint`, except in an Orca bot home (a `bot.json` beside the cwd): memory-lint is not for a
+   bot's MEMORY.md, so skip this step there.
 
 ## When NOT to use
 

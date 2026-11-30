@@ -1,6 +1,6 @@
 ---
 name: deep-audit
-description: "Deep-audit: post-implementation audit: verify every claim, score before/after, fix gaps, re-score. Use after an implementation pass. Not for plan conformance (/compliance-audit) or first-pass review (/code-review)."
+description: "Deep-audit: post-implementation audit: verify every claim, score before/after, fix gaps, re-score. Use after an implementation pass. Not for first-pass review (/code-review)."
 model: inherit
 effort: xhigh
 ---
@@ -44,7 +44,7 @@ trajectory, then rollback history, then model confidence last. A dimension with 
 marked **insufficient evidence** and passed through as such; a guessed score is worse than none
 (Rule 5).
 
-The model scores each dimension and writes reasons; the plugin's `scripts/_lib/weighted-score.py`
+The model scores each dimension and writes reasons; method-harness's `scripts/_lib/weighted-score.py`
 does the arithmetic — the weighted total, the pass/fail call, and the "insufficient evidence"
 renormalization — so a wrong hand sum can never reach a Final Verdict:
 ```
@@ -108,7 +108,7 @@ printf '%s\n' <scope paths> | python3 "${CLAUDE_SKILL_DIR}/scripts/scope-fingerp
 ```
 `$MANIFEST` is a file outside the repo (a fresh `mktemp`), so it never lands in scope itself.
 
-**Dispatch** a Claude `Explore`/review agent with the brief; contract and validation:
+**Dispatch** a Claude `general-purpose` agent with the brief (not `Explore`, which reads excerpts and does not audit); contract and validation:
 `references/claude-checker.md`, **loaded first**. The brief's no-mutation line is not an
 unqualified "read-only, guaranteed".
 
@@ -180,8 +180,8 @@ quality rationale; a change that only moves the score is left out.
   hides that. Close a self-inflicted regression in the same pass when it is cheap.
 - When any fix touched 2+ files or a test, re-run step 3's checker once over the union of all
   fixes (Rule 4), not one dispatch per fix.
-- A fix in a hook, gate, or plugin file is correct in the repo before it protects a session: the
-  running copy (plugin cache version, restarted session) is a separate claim; say which one the
+- A fix in a hook or an installed skill file is correct in the repo before it protects a session: the
+  running copy (the installed link or copy, a restarted session) is a separate claim; say which one the
   evidence covers.
 
 ## 6. Whole-picture adversarial challenge (when step 4's fixes can interact)

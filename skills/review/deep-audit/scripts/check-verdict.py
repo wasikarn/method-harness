@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate a dispatched validator/checker's verdict.
 
-mh:deep-audit's step 3 dispatches a Claude Explore/review agent. Nothing
+deep-audit's step 3 dispatches a Claude general-purpose agent. Nothing
 enforces a schema on that agent, so this script is the only shape check its
 return value gets.
 
@@ -43,10 +43,10 @@ Behavior:
     evidence} (both strings) -- required even on a clean pass with an empty
     `findings[]`, closing the vacuous-accept case where `pass: true,
     findings: []` is schema-valid but shows no verification work happened
-    (found by mh:deep-audit 2026-09-19: a checker primed with 3 known-suspect
-    items addressed 0 of them; mirrors mh:idea-audit's identical `checked[]`
+    (found by deep-audit 2026-09-19: a checker primed with 3 known-suspect
+    items addressed 0 of them; mirrors idea-audit's identical `checked[]`
     guard). Every `evidence` must carry a citation shape (CITATION_RE: a
-    backticked command, or path:line), the same one mh:idea-audit's
+    backticked command, or path:line), the same one idea-audit's
     check-citations.py enforces (#392). `unexpected_files[]` must be a list
     of strings.
 
