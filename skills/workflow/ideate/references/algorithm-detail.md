@@ -76,8 +76,8 @@ Source: `provenance.md`'s "3-axis scoring rubric source" section.
 ## Critic invocation (default path)
 
 Collect the Phase 1 `ideas[]` JSON into the envelope in `agents/ideate-critic.md` (give each idea an
-`id` `i1`..`iN` and its branch's `frameId` and `frameLabel`; pass `options` `{"topK": 3}`) and pass it as
-the whole prompt of one `subagent_type: mh:ideate-critic` Agent call; parse its final message
+`id` `i1`..`iN` and its branch's `frameId` and `frameLabel`; pass `options` `{"topK": 3}` and `rankPy`, the
+rank.py path SKILL.md gives) and pass it as the whole prompt of one `subagent_type: ideate-critic` Agent call; parse its final message
 as JSON (a reply with text outside the braces is a parse failure, reported like a failed
 branch) and render the output shape from its returned `scores`, `clusters`,
 `shortlist`, `shortlistReasons`, `nonObviousPick`, `nonObviousPickReason`, `runnerUp`,

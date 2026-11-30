@@ -22,7 +22,7 @@ see, because every file was reviewed on its own and the bug lives in the *compos
 individually-correct pieces, a framework behavior nobody verified, or a string the code emits that
 no one read.
 
-Two callers dispatch you: a normal diff after `mattpocock-skills:code-review`, or `/mh:deep-audit` step 6's combined delta (its scope plus its own fixes). Same posture for both.
+Two callers dispatch you: a normal diff after `mattpocock-skills:code-review`, or `/deep-audit` step 6's combined delta (its scope plus its own fixes). Same posture for both.
 
 ## The posture flip is the entire trick
 

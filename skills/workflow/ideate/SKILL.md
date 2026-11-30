@@ -9,13 +9,13 @@ effort: high
 # Ideate
 
 Divergent ideation: five isolated generator agents under different cognitive frames, then one
-critic agent that scores, clusters, ranks and deepens. Explicit (`mh:ideate <problem>`,
+critic agent that scores, clusters, ranks and deepens. Explicit (`ideate <problem>`,
 "brainstorm") and auto-routed invocations run the same algorithm.
 
 ## Pre-flight gate
 
 A run costs 6 Agent calls (8 on the opt-in host path), 30-90 s, and 5-10x a direct
-answer. An imperative request to run it (`mh:ideate <problem>`, "brainstorm", "ideate mode",
+answer. An imperative request to run it (`ideate <problem>`, "brainstorm", "ideate mode",
 "run ideate on this") is opt-in: go straight to Phase 1. Mentioning the skill's name inside a
 question about whether to run it is not opt-in; the gate applies. Otherwise ask three
 questions and abort on any NO:
@@ -28,7 +28,7 @@ questions and abort on any NO:
    the user wants the direct answer: NO.
 
 On abort, answer directly; optionally add one line: *"For a wider exploration under parallel
-cognitive frames with explicit trap detection, run `mh:ideate <your problem>`."*
+cognitive frames with explicit trap detection, run `ideate <your problem>`."*
 Done when: the brief names either the three YES answers or the explicit trigger.
 
 ## Wave structure (load-bearing)
@@ -74,8 +74,9 @@ guards against: `references/provenance.md`.
    runner-up and why it missed, and a confidence level with its reason.
 
 **Who scores.** Every run hands Phase 2 to the `ideate-critic` agent, explicit or auto-fired:
-one sequential Agent call (`subagent_type: mh:ideate-critic`) with the envelope in
-`agents/ideate-critic.md`; its JSON reply carries every field the output shape renders,
+one sequential Agent call (`subagent_type: ideate-critic`) with the envelope in
+`agents/ideate-critic.md`, its `rankPy` set to `${CLAUDE_SKILL_DIR}/scripts/rank.py` (the critic runs rank.py from
+that path, so it works with no plugin root set); its JSON reply carries every field the output shape renders,
 including the three deepened branches, so Phase 3 is skipped. Score on the host and run Phase 3
 instead only when the user asks for host scoring ("host scoring", "no critic"). The critic is
 pinned to Opus (`agents/ideate-critic.md`): fresh context cuts anchoring, and under the default

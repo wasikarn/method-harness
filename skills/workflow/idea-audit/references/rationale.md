@@ -23,7 +23,7 @@ except its Failure modes section, which `SKILL.md` loads before reporting.
   question.
 - The explicit pick exists because a wrong-source audit burns the whole Phase 1-3 pipeline (up to
   3 agents) on the wrong artifact; one confirmation question is far cheaper.
-- `mh:ideate` output is out of scope: a freshly brainstormed idea has no external primary source,
+- `ideate` output is out of scope: a freshly brainstormed idea has no external primary source,
   so every Phase 1/2 check would degrade to `Not independently checkable`.
   `agents/ideate-critic.md` scores ideate's own ideas instead.
 
@@ -65,14 +65,14 @@ except its Failure modes section, which `SKILL.md` loads before reporting.
 - Citations use the relative filename because the absolute path embeds the operator's home
   directory, and `docs/research/` is the one directory the repo's home-path scans
   (`git-hooks/pre-commit`, `scripts/run-gauntlet.sh`) skip.
-- `check-verdict.py` mirrors `mh:deep-audit`'s copy, adapted to the 4-key contract: no
+- `check-verdict.py` mirrors `deep-audit`'s copy, adapted to the 4-key contract: no
   `scope_ok`/`unexpected_files`, since this attacker never touches the repo.
 - `additionalProperties: false` stops a stray field, not a hand-wavy `evidence` string, hence the
   separate `check-citations.py` pass.
 - `checked[]` closes the vacuous-pass gap: `{"pass": true, "findings": []}` is schema-valid and
   indistinguishable from an attacker told (by injected source content or otherwise) to skip
   verification.
-- The attacker is `general-purpose`, not `mh:plan-reviewer`, which hard-stops when handed a summary
+- The attacker is `general-purpose`, not `plan-reviewer`, which hard-stops when handed a summary
   rather than a plan artifact (`agents/plan-reviewer.md`).
 - The Agent tool has no per-invocation `disallowedTools` (that field exists only in agent
   frontmatter), so the attacker keeps `Bash` and has no sandbox; the `git status --porcelain`
@@ -90,7 +90,7 @@ except its Failure modes section, which `SKILL.md` loads before reporting.
   40% is this skill's own number because its axes and scale differ; state it in the artifact.
 - Anchoring each score band raises judge consistency, not established correctness
   (`docs/reference/rubric-anchoring-evidence.md`).
-- `weighted-score.py` is the same script `mh:deep-audit` uses, so "no hand sum reaches the output"
+- `weighted-score.py` is the same script `deep-audit` uses, so "no hand sum reaches the output"
   is one mechanism.
 - The MATCH/PARTIAL/GAP/N-A vocabulary is picked for consistency going forward, not asserted as an
   existing convention.
