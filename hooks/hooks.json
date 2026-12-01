@@ -76,16 +76,6 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Bash|mcp__.*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/sensors/bash-output-redact.sh\"",
-            "timeout": 8
-          }
-        ]
-      },
-      {
         "matcher": "WebSearch|mcp__claude_ai_Firecrawl__firecrawl_search|mcp__plugin_qmd_qmd__.*",
         "hooks": [
           {

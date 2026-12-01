@@ -9,20 +9,6 @@ mh ships no deny or ask gates (owner order, 2026-11-30): no `PreToolUse` guards,
 METHODOLOGY.md text, skill prose, agent guardrails. Advice is honest about being advice; no doc
 claims a check enforces a rule.
 
-`sensor:bash:output-redact` rewrites output and blocks nothing: a `PostToolUse` hook that replaces
-vendor-shaped credential tokens (`hooks/sensors/_secret_patterns.py`, with the word boundary dropped
-at both ends, and whole PEM blocks: a header with a key body under it, through the END line
-or the last body line) in Bash stdout/stderr (`updatedToolOutput`) and in the
-text blocks of an MCP tool's result, including an embedded resource's text
-(`updatedMCPToolOutput`, matcher `mcp__.*`), with `[REDACTED:<kind>]`. It is best-effort: a
-token outside those shapes, one split across stdout and stderr, Read output, a
-`run_in_background` run's output file (read back through Read), and an MCP result that is
-not a list of content blocks (a dict with `structuredContent`) or a non-text block pass
-through unredacted. On an error or a timeout the original output stays visible (fail-open;
-exit 1, invalid JSON, exit 2 and a timeout probed for Bash on CC 2.1.307, GH #534; MCP
-shares the code path and is not separately probed). A foreground Bash output over 30 KB is
-saved to its file already redacted; that was not probed for MCP.
-
 ## 2. The maker never grades its own work
 
 An LLM cannot reliably judge output it produced in the same context — self-preference bias is

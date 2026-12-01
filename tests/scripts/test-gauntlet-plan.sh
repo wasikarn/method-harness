@@ -25,12 +25,12 @@ if [ "$(level_of "$out")" = low ] && [ -z "$(tests_of "$out")" ]; then ok "docs 
 else bad "docs only: $out"; fi
 
 # 2. a sensor change: medium, with that sensor's own suite and no other sensor's.
-out=$(plan hooks/sensors/bash-output-redact.py)
-if [ "$(level_of "$out")" = medium ] && has_test "$out" tests/hooks/test-bash-output-redact.sh \
-   && ! has_test "$out" tests/hooks/test-qmd-first-nudge.sh; then
+out=$(plan hooks/sensors/qmd-first-nudge.py)
+if [ "$(level_of "$out")" = medium ] && has_test "$out" tests/hooks/test-qmd-first-nudge.sh \
+   && ! has_test "$out" tests/hooks/test-failure-diagnose-nudge.sh; then
   ok "a sensor change gives medium plus that sensor's tests"
 else bad "sensor change: $out"; fi
-if /usr/bin/grep -qx 'reason: hooks/sensors/bash-output-redact.\* -> medium (hooks/sensors/bash-output-redact.py)' <<<"$out"; then
+if /usr/bin/grep -qx 'reason: hooks/sensors/qmd-first-nudge.\* -> medium (hooks/sensors/qmd-first-nudge.py)' <<<"$out"; then
   ok "the plan names the rule that fired"
 else bad "no reason line for the sensor rule: $out"; fi
 
@@ -46,10 +46,10 @@ if [ "$(level_of "$out")" = full ] && /usr/bin/grep -qx 'reason: nowhere/new-thi
 else bad "unmapped: $out"; fi
 
 # 5. mixed: the highest level wins (low + medium = medium; + an unmapped path = full).
-out=$(plan docs/reference/repo-gotchas.md hooks/sensors/bash-output-redact.py)
-if [ "$(level_of "$out")" = medium ] && has_test "$out" tests/hooks/test-bash-output-redact.sh; then ok "docs + a sensor gives medium"
+out=$(plan docs/reference/repo-gotchas.md hooks/sensors/qmd-first-nudge.py)
+if [ "$(level_of "$out")" = medium ] && has_test "$out" tests/hooks/test-qmd-first-nudge.sh; then ok "docs + a sensor gives medium"
 else bad "docs + sensor: $out"; fi
-out=$(plan hooks/sensors/bash-output-redact.py nowhere/new-thing.xyz docs/x.md)
+out=$(plan hooks/sensors/qmd-first-nudge.py nowhere/new-thing.xyz docs/x.md)
 if [ "$(level_of "$out")" = full ]; then ok "a sensor + an unmapped path + docs gives full"
 else bad "sensor + unmapped: $out"; fi
 
