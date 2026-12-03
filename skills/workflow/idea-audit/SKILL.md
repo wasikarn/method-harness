@@ -37,14 +37,15 @@ it never skips check 3, a hard precondition. Otherwise ask and abort on any NO:
 3. **Is the source actually available to read** — pasted text (a chat thread, notes, a
    transcript, code), a local file or document, or a URL? A bare name/title with nothing
    attached routes to **Phase 0**, which resolves it to a real source or aborts.
-   - **Nothing given:** use content already in this conversation that fits (the last message,
+   - **Nothing given** (the request came with no text, file or URL;
+     when it came with one, skip this paragraph and add no line about what you used): use content
+     already in this conversation that fits (the last message,
      a pasted thread, a file or URL named earlier) and say in one line what you used. Else, when
      a page open in Orca's browser in the current workspace fits, read it through the `orca-cli`
      skill (`orca tab list` without `--worktree all`) and say in one line which page you used;
      when there is no Orca, no open page there, or the page does not fit, skip this step without
      mentioning Orca, the browser or the skipped steps. Else the whole reply is one line that asks
      for a link, a file or the text, and nothing else.
-     When the person gave the input with the request, skip this paragraph: no line about what you used.
 
 Not a check, so never an abort: before Phase 1, grep `docs/research/` and the memory index
 for the source's URL or title. Then run one `qmd search "<url or title>"` with no `-c` filter: an
