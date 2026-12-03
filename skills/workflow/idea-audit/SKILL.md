@@ -38,10 +38,10 @@ it never skips check 3, a hard precondition. Otherwise ask and abort on any NO:
    transcript, code), a local file or document, or a URL? A bare name/title with nothing
    attached routes to **Phase 0**, which resolves it to a real source or aborts.
    - **Nothing given:** use content already in this conversation that fits (the last message,
-     a pasted thread, a file or URL named earlier) and say in one line what you used. Else read
-     the page open in Orca's browser through the orca-cli skill; skip this silently when there
-     is no Orca or no open page. Else ask for a link, a file or the text in one line, and stop
-     there.
+     a pasted thread, a file or URL named earlier) and say in one line what you used. Else, when
+     the page open in Orca's browser fits, read it through the orca-cli skill and say in one line
+     which page you used; skip this silently when there is no Orca, no open page, or the page
+     does not fit. Else ask for a link, a file or the text in one line, and stop there.
 
 Not a check, so never an abort: before Phase 1, grep `docs/research/` and the memory index
 for the source's URL or title. Then run one `qmd search "<url or title>"` with no `-c` filter: an
