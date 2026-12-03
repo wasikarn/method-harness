@@ -41,8 +41,9 @@ it never skips check 3, a hard precondition. Otherwise ask and abort on any NO:
      a pasted thread, a file or URL named earlier) and say in one line what you used. Else, when
      a page open in Orca's browser in the current workspace fits, read it through the `orca-cli`
      skill (`orca tab list` without `--worktree all`) and say in one line which page you used;
-     skip this silently when there is no Orca, no open page there, or the page does not fit.
-     Else ask for a link, a file or the text in one line, and stop there.
+     when there is no Orca, no open page there, or the page does not fit, skip this step without
+     mentioning Orca, the browser or the skipped steps. Else the whole reply is one line that asks
+     for a link, a file or the text, and nothing else.
 
 Not a check, so never an abort: before Phase 1, grep `docs/research/` and the memory index
 for the source's URL or title. Then run one `qmd search "<url or title>"` with no `-c` filter: an
