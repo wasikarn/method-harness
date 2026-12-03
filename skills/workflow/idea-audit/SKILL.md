@@ -86,7 +86,8 @@ only the source and its own frame, never the other's output.
   scratchpad directory from the environment, never a repo-relative path. `<slug>` is a short
   per-run topic slug.
 - **Local file:** copy verbatim to the same scratchpad path; a document (pdf, docx, pptx, xlsx)
-  goes through `markitdown <file>` first.
+  goes through `markitdown <file>` first; in a converted spreadsheet `NaN` marks an empty cell:
+  read it as blank, not as a value.
 - **URL:** fetch raw bytes with `curl -fsSL --max-time 30 <url> -o <path>`, never `WebFetch`.
   Then apply the **2 KiB (2048 bytes) size floor**: `stat -f%z <path> 2>/dev/null || stat -c%s <path>`
   under 2048 routes to the banner path. **Curl failing outright, or the file falling under the

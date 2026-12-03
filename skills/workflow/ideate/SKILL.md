@@ -63,6 +63,8 @@ guards against: `references/provenance.md`.
    Phase 1, copied verbatim. The Agent tool has no separate system prompt; the block goes at
    the top of the prompt. A prompt carries only the problem, optional context, and its own
    frame: never another branch's ideas or a list of the other frames (Isolation invariant).
+   Context from a document (pdf, docx, pptx, xlsx) goes through `markitdown <file>` first; in a
+   converted spreadsheet `NaN` marks an empty cell: read it as blank, not as a value.
 3. **Wait for all five**, then parse each as a JSON array. A branch that returns nothing
    parseable is reported in the brief as a failed branch, never silently dropped; fewer than 3
    parseable branches stops the run with that fact.
