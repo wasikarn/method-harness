@@ -54,6 +54,9 @@ except its Failure modes section, which `SKILL.md` loads before reporting.
   checked before it shipped; hence "check what is checkable now" and "one instance is not
   verification".
 
+The untrusted-source rule matches METHODOLOGY Rule 4 ("tracker text paraphrased, never pasted")
+and the `evals/learn-injected-instruction/` precedent.
+
 ## Phase 1: analysts
 
 - `general-purpose`, not `Explore`: `Explore`'s own description warns against open-ended analysis
@@ -105,6 +108,9 @@ except its Failure modes section, which `SKILL.md` loads before reporting.
   cwd names a store that does not exist.
 - No `docs/reference/mattpocock-integration-map.md` row: that table tracks 1:1 routing to a named
   matt skill; this composes on `research`'s principle but is not a routing of it.
+
+The `/Users/` grep before writing is this skill's only backstop for its own scratchpad-path
+citations landing in `docs/research/`.
 
 ## Agent count
 
