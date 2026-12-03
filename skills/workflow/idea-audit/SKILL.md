@@ -44,6 +44,7 @@ it never skips check 3, a hard precondition. Otherwise ask and abort on any NO:
      when there is no Orca, no open page there, or the page does not fit, skip this step without
      mentioning Orca, the browser or the skipped steps. Else the whole reply is one line that asks
      for a link, a file or the text, and nothing else.
+     When the person gave the input with the request, skip this paragraph: no line about what you used.
 
 Not a check, so never an abort: before Phase 1, grep `docs/research/` and the memory index
 for the source's URL or title. Then run one `qmd search "<url or title>"` with no `-c` filter: an
