@@ -6,28 +6,32 @@ model: inherit
 effort: low
 ---
 
-# Cost Report
+# Cost report
 
 Print the spend summary the `stop:cost-tracker` hook accumulates in
 `~/.local/share/kbg/metrics/costs.jsonl`: every session on this machine, all projects, subagent
 spend split out by agent type. Native `/usage` (`/cost`) covers only the live session.
 
-## Run
+## Steps
 
-One Bash call. The script reads, dedups and prints; do not open the log or add rows by hand.
+1. **Run the script.** One Bash call. The script reads, dedups and prints; do not open the log or add rows by hand.
+   ```bash
+   node "${CLAUDE_SKILL_DIR}/scripts/cost-report-dedup.js"
+   ```
+   `/cost-report csv` prints the last 100 raw rows instead. `MH_COSTS_FILE=<path>` points at another
+   log; use it only when the user or task names one.
+2. **Handle a missing log or runtime.** A missing log prints `Cost tracker not set up` and exits 0. Relay that line and
+   say the log fills after the first session ends with the hook enabled. Never invent numbers. If `node` is missing,
+   say so; there is no other runtime.
 
-```bash
-node "${CLAUDE_SKILL_DIR}/scripts/cost-report-dedup.js"
-```
+## Data model and dedup rule
 
-`/cost-report csv` prints the last 100 raw rows instead. `MH_COSTS_FILE=<path>` points at another
-log; use it only when the user or task names one.
+Schema and legacy eras: `references/data-model.md`. The rule that must not regress: per session,
+keep the latest row per (`session_id`, `stream`, `model`, `agent_type`) and sum across keys; a row
+with no `stream` counts as `orchestrator`. Run `tests/skills/test-cost-report.sh` after any change
+to the script.
 
-A missing log prints `Cost tracker not set up` and exits 0. Relay that line and say the log fills
-after the first session ends with the hook enabled. Never invent numbers. If `node` is missing,
-say so; there is no other runtime.
-
-## Read back
+## Reply
 
 Quote the script's numbers as printed. Add only what a reader needs:
 
@@ -47,10 +51,3 @@ Quote the script's numbers as printed. Add only what a reader needs:
   plus returns per orchestrator turn. Omitted when no row carries it.
 
 Never re-estimate prices from raw tokens; the rate table lives in `hooks/stop/cost-tracker.sh`.
-
-## Data model and dedup rule
-
-Schema and legacy eras: `references/data-model.md`. The rule that must not regress: per session,
-keep the latest row per (`session_id`, `stream`, `model`, `agent_type`) and sum across keys; a row
-with no `stream` counts as `orchestrator`. Run `tests/skills/test-cost-report.sh` after any change
-to the script.

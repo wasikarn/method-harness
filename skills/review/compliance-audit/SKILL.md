@@ -8,7 +8,7 @@ model: inherit
 effort: xhigh
 ---
 
-# Implementation Compliance Audit
+# Implementation compliance audit
 
 Prove a finished implementation matches the plan that was approved for it — every planned
 requirement landed, no unexplained deviation, no regression. This is a conformance check against
@@ -19,7 +19,7 @@ exists; this audits the diff after.
 **When to use / not:** use after a plan-driven change. Don't use for an unplanned diff
 (`matt-code-review` or `/code-review`).
 
-## Core Principles
+## Core principles
 
 - **Maker ≠ checker.** The agent that implemented the plan cannot be the sole grader of its own
   work — `docs/reference/operating-model.md`'s "The maker never grades its own work". Phase 2 dispatches a fresh-context
@@ -41,14 +41,22 @@ exists; this audits the diff after.
 - **No remediation in this version.** A real gap gets reported, not silently auto-fixed — see
   Phase 3.
 
----
+## Anti-patterns
 
-## Phase 1: Locate the Plan + Scope the Audit
+- Auditing from memory of "what I think I did" instead of the actual diff.
+- Letting the implementing session's own verifier grade its own work — no fresh context, no audit.
+- Treating a pre-declared deviation as accepted just because it was listed first.
+- Reporting compliance as one blended percentage instead of a per-requirement verdict.
+- Trusting "gauntlet was green during implementation" without re-running it fresh.
+- Declaring done with an open MISSING or unaccepted DEVIATED still on the table.
+- Entering plan mode to gate audit scope — risks overwriting the plan being audited, and its read-only mode blocks the worktree pin and gauntlet run (Phase 1).
+- Running the verifier against the session's own live worktree instead of a pinned detached one.
 
-**Goal**: identify what was actually approved, and pin the exact revision before spending any
+## Phase 1: Locate the plan and scope the audit
+
+Identify what was actually approved, and pin the exact revision before spending any
 verifier budget.
 
-**Actions**:
 1. Check whether the user supplied a plan path, PR number, or commit range. If not, prefer the
    plan already in this conversation's context — it survives even if the file on disk changes
    later. **Don't trust the plan file on disk as a fallback**: a later plan-mode entry in the
@@ -66,7 +74,7 @@ verifier budget.
    verdict. Create an isolated, non-moving checkout: `git worktree add --detach <path> <head-sha>`
    (cleaned up after Phase 2). If the pinned SHA can't be cleanly checked out, the verdict is
    "cannot verify" (`scope_ok: false`), never a silent pass/fail against the wrong tree. Keep
-   this head SHA: the verdict covers only it, and Phase 3's ship step re-checks it with
+   this head SHA: the verdict covers only it, and the ship step in Report re-checks it with
    `scripts/check-head.sh`.
 5. Present the requirement checklist in prose, plus any deviation you're already aware of. Gate
    with `AskUserQuestion` **only when the plan source is genuinely ambiguous** (multi-repo, no
@@ -74,14 +82,11 @@ verifier budget.
    is a cheap re-run. **Never enter plan mode for this**: it can overwrite the plan file being
    audited (step 1), and its read-only mode blocks step 4's worktree pin and the Phase 2 gauntlet.
 
----
+## Phase 2: Pre-declare, then one fresh verifier
 
-## Phase 2: Pre-Declare, Then One Fresh Verifier
-
-**Goal**: separate "I already know this differs from the plan, here's why" from what the audit
+Separate "I already know this differs from the plan, here's why" from what the audit
 must discover independently, then get an answer from a verifier that did not do the work.
 
-**Actions**:
 1. If you already know of deviations, list each with its reason — this is a lightweight
    paragraph, not a gate of its own. Carry it forward unopened; step 3 is where it gets checked,
    not asserted. Starts empty if you have no first-hand deviation knowledge — step 3 still
@@ -136,21 +141,13 @@ must discover independently, then get an answer from a verifier that did not do 
      cap, one verifier per natural boundary. Not the default — the common case (single-repo,
      single-phase) stays at exactly one verifier.
 
----
+## Phase 3: Reconcile and report (no remediation)
 
-## Phase 3: Reconcile + Report (no remediation)
-
-**Goal**: falsify the pre-declared deviations against the independent finding, then report — not
+Falsify the pre-declared deviations against the independent finding, then report — not
 fix.
 
-**Actions**:
-1. **If more than one verifier dispatch happened for the same requirement** (a retry, or a
-   second run for any reason) **and they returned different verdicts on it** (e.g. CONFORMS vs.
-   DEVIATED on the identical pinned SHA/requirement): don't silently pick one. Read the cited
-   requirement's actual hunk in the diff yourself, record **both raw
-   verdicts** in the requirement's `note`, and default to `DEVIATED`/`accepted: false` unless
-   reading the diff yourself clearly settles which run was right — a disagreement is itself
-   evidence the requirement is closer to the line than a single clean CONFORMS would suggest.
+1. If more than one verifier dispatch returned different verdicts on the same requirement, follow
+   `references/conflicting-verdicts.md` first.
    Compare the verifier's independently-found deviations against Phase 2 step 1's pre-declared
    list. Match on both sides *and* the justification is accepted → set that requirement's
    `accepted: true` **and write the sanctioning citation into its `note`** in a citation shape
@@ -163,16 +160,19 @@ fix.
    `check-verdict.py` on the object with these `accepted` values applied** — this second run's
    `pass` is authoritative, since only it reflects Phase 3's reconciliation. Everything after this re-run (`pass`, the
    per-requirement table) comes from the script's output, not a second eyeball pass.
-2. Report, in this order:
+2. **No automated fixer, no re-verify-only-the-touched-item in this version** (it could miss a
+   regression the fix caused elsewhere). If real gaps are found, the report hands them back — fixing and re-running this skill again is a separate,
+   later invocation, not an automatic loop.
+
+## Report
+
+1. Report, in this order:
    - One-line verdict headline: N/N conform, open-item count.
    - Per-requirement table: **CONFORMS** / **DEVIATED (accepted)** / **DEVIATED (unaccepted)** /
      **MISSING** / **UNVERIFIABLE**. No blended percentage.
    - The gauntlet run's exact command, SHA, exit code, and verbatim/tail output.
    - `scope_ok` and any `unexpected_files[]` (diff touched something the plan never named).
-3. **No automated fixer, no re-verify-only-the-touched-item in this version** (it could miss a
-   regression the fix caused elsewhere). If real gaps are found, the report hands them back — fixing and re-running this skill again is a separate,
-   later invocation, not an automatic loop.
-4. **Suggested next step**, read straight from step 1's Phase-3 re-run of `check-verdict.py`'s
+2. **Suggested next step**, read straight from step 1's Phase-3 re-run of `check-verdict.py`'s
    computed `pass` — never re-derived by eye here:
    - `pass` true → done; ship/merge if not already, but only after
      `bash "${CLAUDE_SKILL_DIR}/scripts/check-head.sh" <pinned-sha> <branch>` exits 0 (fetch
@@ -187,13 +187,3 @@ fix.
 
 **Done.**
 
-## Anti-Patterns
-
-- Auditing from memory of "what I think I did" instead of the actual diff.
-- Letting the implementing session's own verifier grade its own work — no fresh context, no audit.
-- Treating a pre-declared deviation as accepted just because it was listed first.
-- Reporting compliance as one blended percentage instead of a per-requirement verdict.
-- Trusting "gauntlet was green during implementation" without re-running it fresh.
-- Declaring done with an open MISSING or unaccepted DEVIATED still on the table.
-- Entering plan mode to gate audit scope — risks overwriting the plan being audited, and its read-only mode blocks the worktree pin and gauntlet run (Phase 1).
-- Running the verifier against the session's own live worktree instead of a pinned detached one.

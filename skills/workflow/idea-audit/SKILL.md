@@ -84,23 +84,8 @@ ban reading a saved copy of the source from disk (Phase 1 below).
 Dispatch 2 parallel `general-purpose` Agent calls (not `Explore`). Isolation invariant: each sees
 only the source and its own frame, never the other's output.
 
-**The host saves the source before dispatching Phase 1** (never Agent A):
-
-- **Pasted text:** write it verbatim to `<scratchpad>/idea-audit-source-<slug>.md` — the session
-  scratchpad directory from the environment, never a repo-relative path. `<slug>` is a short
-  per-run topic slug.
-- **Local file:** copy verbatim to the same scratchpad path; a document (pdf, docx, pptx, xlsx)
-  goes through `markitdown <file>` first; in a converted spreadsheet `NaN` marks an empty cell:
-  read it as blank, not as a value.
-- **URL:** fetch raw bytes with `curl -fsSL --max-time 30 <url> -o <path>`, never `WebFetch`.
-  Then apply the **2 KiB (2048 bytes) size floor**: `stat -f%z <path> 2>/dev/null || stat -c%s <path>`
-  under 2048 routes to the banner path. **Curl failing outright, or the file falling under the
-  size floor, routes to the banner path — never silent acceptance of unvalidated content as
-  primary evidence.**
-- **Banner path** (raw fetch unavailable or failed validation): save whatever was retrieved,
-  prefixed with `<!-- WebFetch-derived, lossy extraction, not the raw source -->` on line 1. Any
-  claim resting only on a banner-marked file is graded `insufficient evidence` in Phase 2/3, never
-  `MATCH`/`GAP`.
+**The host saves the source before dispatching Phase 1** (never Agent A): load
+`references/save-source.md` and follow the branch for the source's kind.
 
 **Agent A — Claims.** Read the saved scratchpad copy, never a fresh fetch or `WebFetch` of its own.
 Extract concrete claims. Tag each `Verified?`: `Yes — observed directly` / `Author-asserted` /
@@ -171,20 +156,8 @@ per-criterion score + reason, weighted sum, a **stated** pass threshold and fata
 confidence with its basis. Mark any criterion with insufficient data `insufficient evidence`
 (English — the skill-authoring carve-out for Rule 5's Thai marker inside `skills/**`).
 
-**Weighting rule:** one axis is always **primary-source fidelity** (how well the claims
-corroborate against real evidence, per Phase 1/2) and it carries the single largest weight, never
-tied for first. Every other axis's weight needs one clause of justification in its own table row;
-weights sum to 100.
-
-**Default axis set, adapt don't invent:** `primary-source-fidelity`, `fit` (does the adopting repo
-actually have the need), and `blast-radius/reversibility` (cost if adopted and wrong). Drop or add
-an axis only with the justification clause above. Anchor every axis's score band with one worked
-example per level (what a 3 looks like vs an 8 for *this* source), not a bare number.
-
-**Fatal-weakness floor — two triggers:** (1) **the source side is entirely `insufficient
-evidence`** (the banner path fired, or the attacker never reached the source) trips the floor
-regardless of the weighted sum. (2) **any single criterion scoring below 40% of its own max**
-trips the floor. State the 40% threshold in the artifact.
+Weights, axes, the fatal-weakness floor's two triggers, the per-claim verdict vocabulary and
+the "not adopting" labels: **load `references/scoring.md` before scoring.**
 
 The model scores each axis and writes reasons; `scripts/_lib/weighted-score.py` does the
 arithmetic and both floor checks:
@@ -202,18 +175,6 @@ Pass this phase's threshold as `passThreshold`: the script's `pass` is the artif
 and a tripped floor forces FAIL. **The script fails closed:** malformed input or an entirely
 insufficient source exits non-zero with a reason on stderr — treat it as the floor tripping
 (trigger 1), never as license to compute the total by hand.
-
-Per-claim verdict vocabulary: `MATCH / PARTIAL / GAP / N-A`, with a legend line above the table.
-**MATCH:** both the claim's core assertion and its specific details (a number, a scope, a timing)
-corroborate. **PARTIAL:** the core assertion corroborates but a specific detail doesn't (or vice
-versa) — a named detail mismatch, not "somewhat confident". **GAP:** the core assertion is
-contradicted or has no supporting evidence at all. **N-A:** the claim isn't relevant to the
-adoption decision. Match claims against saved source text on distinctive substrings or
-entity-normalized text, never a single failed exact-string match alone.
-
-Every "not adopting" item gets a citation (file:line, ADR, or commit) **and** a named doctrine
-anchor (a METHODOLOGY rule, YAGNI, maker≠checker, an ADR), labeled explicitly **deferred**,
-**declined on evidence**, or **premise dead** — never blurred into one bucket.
 
 ## Phase 4: Durable artifact
 
@@ -246,7 +207,16 @@ To remove it, delete it for good by its known absolute path with `rm -rf -- <pat
   at all three object levels; `checked[]` required and non-empty.
 - `scripts/check-verdict.py` — validates the attacker's output before `check-citations.py`.
 - `references/phase-0-locate-source.md` — Phase 0 search order. **Load before Phase 0.**
+- `references/save-source.md` — Phase 1 source-saving branches. **Load before dispatching Phase 1.**
+- `references/scoring.md` — Phase 3 weights, axes, floor triggers, verdict vocabulary. **Load before scoring.**
 - `references/claude-attacker.md` — Phase 2 validation and no-sandbox guard. **Load before
   dispatching the attacker.**
 - `references/rationale.md` — why each rule exists, plus the agent count and failure modes.
-  **Load its Failure modes section before reporting**; the rest is background.
+  Background, except its Failure modes section (see Reply).
+
+## Reply
+
+**Load the Failure modes section of `references/rationale.md` before reporting.** Then report:
+
+- **Earlier audit:** when the pre-flight grep or `qmd search` hit, the earlier audit and what
+  changed since.

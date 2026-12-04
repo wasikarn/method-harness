@@ -72,20 +72,6 @@ guards against: `references/provenance.md`.
 
 ## Phase 2: Focus
 
-1. **Score** every idea on three axes, 0-10, before ranking any (anchoring guard):
-   novelty (distance from the obvious default), viability (could it ship), fit (addresses the
-   stated problem). Then pipe the scores into `scripts/rank.py` (stdin JSON, see the file
-   docstring) for `total`, the shortlist, runner-up and non-obvious pick; viability weighs
-   heaviest because unshippable-but-brilliant is the dominant failure mode. Attach a one-line
-   `trap` reason to any attractive idea with a hidden cost, false economy, scale ceiling, or
-   premature abstraction (confirmation guard: look for why an attractive idea is wrong). `trap`
-   is a reason field, never a score threshold.
-2. **Cluster** into 3-6 groups by underlying angle, labelled by the angle ("remove-the-server
-   plays"), never by surface keyword. A cluster drawn from 3 or more distinct frames is
-   independent convergence: say so beside the label.
-3. **Shortlist** rank.py's top 3 (traps excluded) with a one-line reason each, the
-   runner-up and why it missed, and a confidence level with its reason.
-
 **Who scores.** Every run hands Phase 2 to the `ideate-critic` agent, explicit or auto-fired:
 one sequential Agent call (`subagent_type: ideate-critic`) with the envelope in
 `${CLAUDE_SKILL_DIR}/../../../agents/ideate-critic.md` (the skill dir is a symlink: open it as `realpath` of that path first), its `rankPy` set to `${CLAUDE_SKILL_DIR}/scripts/rank.py` (the critic runs rank.py from
@@ -96,13 +82,11 @@ pinned to Opus (`${CLAUDE_SKILL_DIR}/../../../agents/ideate-critic.md`): fresh c
 Sonnet main session it also scores on a different model than the one that generated the ideas. Its
 output is advisory evidence, not ground truth. Done when: every idea has three scores, a cluster, and a trap or none.
 
+On the host path, score, cluster and shortlist by the steps in `references/host-path.md`.
+
 ## Phase 3: Deepen (opt-in host path)
 
-Dispatch 3 parallel Agent calls (`subagent_type: general-purpose`), one per shortlisted idea,
-each prompt the FOCUS block from
-`references/algorithm-detail.md`, Phase 3, plus the focus idea and the Phase 1 sibling ideas as a
-read-only recombination pool. Never pass another deepen branch's output. Done when: each
-returns a sketch, a load-bearing risk, a first concrete step, and 3-5 child ideas.
+Load `references/host-path.md` and run its Phase 3 steps.
 
 ## Isolation invariant
 
@@ -110,20 +94,6 @@ Diverge branches never see each other. A branch that reads another's output anch
 the method collapses into one wider thought. Siblings are shared only at Phase 3 (or inside the critic's one context), only as a
 pool, never as the focus idea. A Diverge or Deepen branch never spawns its own Agent calls:
 the branch prompt is the whole task, and a nested wave is the 44-to-105 failure again.
-
-## Output shape
-
-Render in this order; the structure is the point, never a wall of prose. Full per-item
-contract: `references/algorithm-detail.md`, Output shape.
-
-1. **Brief**: problem in 1-2 lines, the five frames, any failed branch, the cost line
-   ("6 Agent calls", or "8" on the opt-in host path; advisory, not metered).
-2. **Wide set**: clusters with angle labels, one phrase per idea, score chips `[N7 V8 F9]`,
-   convergence notes.
-3. **Converge**: the 3 shortlisted ideas with reasons, ★ on the non-obvious-but-viable pick with its
-   reason, confidence, runner-up, traps listed separately with their reasons.
-4. **Focus**: the 3 deepened branches.
-5. **Provocation**: one wildcard, *"What if we took this seriously: <highest-novelty survivor>"*.
 
 ## Phase 4: follow-up (opt-in)
 
@@ -146,5 +116,21 @@ Never offer it unprompted.
 - `references/frames.md`: the 15 frames with tags. **Load at Phase 1 step 1.**
 - `scripts/rank.py`: the deterministic ranker both scoring paths run. `--selftest` checks it.
 - `references/phase4.md`: the three follow-up patterns. **Load only on a follow-up.**
+- `references/host-path.md`: the opt-in host path's Phase 2 scoring steps and Phase 3 Deepen.
+  **Load only on the host path.**
 - `references/provenance.md`: upstream citations, cap history, eval rigor limitation. Not
   needed to run.
+
+## Output
+
+Render in this order; the structure is the point, never a wall of prose. Full per-item
+contract: `references/algorithm-detail.md`, Output shape.
+
+1. **Brief**: problem in 1-2 lines, the five frames, any failed branch, the cost line
+   ("6 Agent calls", or "8" on the opt-in host path; advisory, not metered).
+2. **Wide set**: clusters with angle labels, one phrase per idea, score chips `[N7 V8 F9]`,
+   convergence notes.
+3. **Converge**: the 3 shortlisted ideas with reasons, ★ on the non-obvious-but-viable pick with its
+   reason, confidence, runner-up, traps listed separately with their reasons.
+4. **Focus**: the 3 deepened branches.
+5. **Provocation**: one wildcard, *"What if we took this seriously: <highest-novelty survivor>"*.

@@ -15,7 +15,7 @@ orphans or notices index drift. Semantic review of memory content is out of scop
 holds this SKILL.md in its place (its location in the skills list, without `/SKILL.md`). The
 store is still Claude Code's (`~/.claude/projects/<project>/memory`).
 
-## The loop
+## Steps
 
 1. **Run the detector.** Exit code equals the finding count, so `0` proves a clean store.
    ```bash
@@ -64,3 +64,8 @@ No hook runs the detector at session start: `hooks/session/memory-health-nudge.s
 - **Silencing instead of fixing.** Deleting a dangling link or stubbing a stale pointer clears the
   finding and loses the fact.
 - **Trusting the hint.** A wrong `did you mean` accept links two unrelated memories.
+
+## Reply
+
+Report the last run's summary line (`memories: … | findings: N`) and exit code, the edit made for each finding, and
+each remaining finding with its written reason.

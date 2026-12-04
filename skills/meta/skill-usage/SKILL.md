@@ -6,24 +6,22 @@ model: inherit
 effort: low
 ---
 
-# Skill Usage
+# Skill usage
 
 mh skills with no recorded use in the last N sessions (default 100). Read-only and machine-local
 (`~/.local/share/kbg/metrics/skill-usage.jsonl`).
 
-## Run
+## Steps
 
-One Bash call; do not open the log or count rows by hand.
+1. **Run the script.** One Bash call; do not open the log or count rows by hand.
+   ```bash
+   python3 "${CLAUDE_SKILL_DIR}/scripts/skill-usage.py" [--sessions N]
+   ```
+   It lists model-invocable skills, then manual-only ones (`disable-model-invocation: true`, used
+   only when typed), each with its last-use date.
+2. **Relay a missing log.** A missing log prints `Skill usage log not set up.`; relay that line. Never invent numbers.
 
-```bash
-python3 "${CLAUDE_SKILL_DIR}/scripts/skill-usage.py" [--sessions N]
-```
-
-It lists model-invocable skills, then manual-only ones (`disable-model-invocation: true`, used
-only when typed), each with its last-use date. A missing log prints `Skill usage log not set up.`;
-relay that line. Never invent numbers.
-
-## Read back
+## Reply
 
 Quote the script's counts as printed.
 

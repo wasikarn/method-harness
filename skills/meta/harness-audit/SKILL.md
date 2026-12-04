@@ -5,15 +5,21 @@ model: inherit
 effort: medium
 ---
 
-# Harness Audit
+# Harness audit
 
 Runs every check under `scripts/checks/` over `agents/`, `skills/`, and `hooks/` and reports CRIT / WARN / INFO.
 Report only: it always exits 0 (no gates since 2026-11-30); read the Critical count in the summary.
 
-```bash
-bash "${CLAUDE_SKILL_DIR}/scripts/audit.sh"            # full run
-bash "${CLAUDE_SKILL_DIR}/scripts/audit.sh" --only 22  # one check by number
-```
+## Steps
+
+1. **Run the audit.**
+   ```bash
+   bash "${CLAUDE_SKILL_DIR}/scripts/audit.sh"            # full run
+   bash "${CLAUDE_SKILL_DIR}/scripts/audit.sh" --only 22  # one check by number
+   ```
+   Done when: the audit ran to completion (a `=== Summary` block, not a crash).
+2. **Fix or accept each CRIT.** Every CRIT is either fixed and confirmed by a clean re-run, or accepted with a written reason.
+3. **Re-run after any edit.** Editing a file without re-running is not done.
 
 ## What it checks
 
@@ -53,15 +59,14 @@ use parameter expansion or one batched call.
 bash tests/skills/harness-audit/test-harness-audit.sh   # self-test, every check fires and stays silent
 ```
 
-## Completion criterion
-
-The audit ran to completion (a `=== Summary` block, not a crash) and every CRIT was either fixed
-and confirmed by a clean re-run, or accepted with a written reason. Editing a file without
-re-running is not done.
-
 ## Failure modes
 
 - **Fixing without re-running.** A typo in the fix only shows up on the re-run.
 - **Stale `--plugin-cache`.** A hand-passed old version brings back loadability CRITs.
 - **Green because empty.** A check over a missing directory passes vacuously; a full run WARNs
   when `agents/`, `skills/` or `hooks/` is missing.
+
+## Reply
+
+Report the Critical count from the `=== Summary` block and, for each CRIT, whether it was fixed and confirmed by a clean
+re-run or accepted with its written reason.

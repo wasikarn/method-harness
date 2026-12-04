@@ -5,19 +5,13 @@ model: inherit
 effort: xhigh
 ---
 
+# Deep audit
+
 Audit everything implemented or changed in this session as if someone else built it. The
 session output is a set of claims; each one is true only once evidence outside the model's own
 memory says so.
 
-**In Codex.** Codex leaves the `CLAUDE_SKILL_DIR` placeholder in the commands below as text: put
-the folder that holds this SKILL.md in its place (its location in the skills list, without
-`/SKILL.md`), and open `../../../` paths with the shell (`cat`, `ls`), which follows the
-symlink. Dispatch steps 3 and 6 with `spawn_agent` (`fork_turns: "none"`, so the checker never
-sees your claims; the brief goes in `message`), then `wait_agent`. Step 6's brief starts with
-the text of `../../../agents/blind-spot-hunter.md`, read from this folder. Codex cannot apply
-that file's model pin or tool list, so the checkers are read-only by request, not by
-enforcement. Without `spawn_agent`, run each checker pass yourself after the main pass, working
-from the brief alone, and list "checker not independent" under Remaining risks.
+**In Codex.** Read `references/codex.md` first.
 
 ## 1. Reconstruct scope from the tree, not from memory
 
@@ -66,12 +60,8 @@ python3 "${CLAUDE_SKILL_DIR}/../../../scripts/_lib/weighted-score.py" <<< '{"sco
   {"id": "simplicity", "score": <0-10>, "max": 10, "weight": 1, "insufficient": <bool>}
 ], "floorPct": 0.5, "passThreshold": 7.0, "perturb": 0.20}'
 ```
-`perturb` runs a weight-sensitivity check: every scored weight is independently moved ±20%, and
-the output's `sensitivity.verdictStable` says whether `pass` can flip anywhere in that box. `false`
-means the total is closer to the threshold than the bare number reads — report it (see Final
-output below), don't silently drop it.
-An `insufficient`-flagged dimension is dropped from both the numerator and the denominator
-(why: `references/rationale.md`).
+`perturb` and the `insufficient` flag: `references/scoring.md`, read when the output shows
+`sensitivity.verdictStable: false` or any dimension flagged `insufficient`.
 `pass` in the output is `total >= 7.0` with no scored dimension under 50% of its own max (`5`);
 report `belowFloor` and any insufficient-evidence dimensions to the operator either way. **The
 script fails closed:** malformed input (a missing field, a non-numeric score, or every dimension
@@ -97,17 +87,10 @@ the checker re-derives its own read of the diff from the artifact itself, never 
 orchestrator's already-formed opinion of it (the CoVe "joint" failure mode; why each step-3 rule
 exists: `references/rationale.md`, not needed to run). Add one line to the brief itself: this run
 is investigation-only — reading files and running read-only commands (`git log`, `git diff`,
-`cat`, `rg`) is expected and required. When the artifact describes a third-party tool, the brief also
-names the authoritative source for that tool's behaviour (the installed files of the version the artifact
-names, over the tool's web pages) and asks the checker to cite it, by `path:line` or a backticked command,
-for each such claim; a claim that source is silent on goes in `checked[]`, marked web-only, with a backticked
-fetch of the page as its evidence.
+`cat`, `rg`) is expected and required.
 
-**Priming:** when you already have direct evidence pointing at something specific (a concrete
-claim you can name, not "check everything harder"), you may name it in the brief and ask the
-checker to verify or refute it. **When the brief primes any item, require one `findings[]` entry
-per primed item, `summary` starting `CONFIRMED:` or `DISPUTED:`** — otherwise "checked and
-cleared" reads the same as "never looked".
+When the artifact describes a third-party tool, or when you prime the brief with a claim you can
+name, read `references/third-party-and-priming.md` before dispatch.
 
 **Fingerprint scope before dispatch.** For every path step 1 put in scope (committed-diff files,
 any staged/untracked/uncommitted files, any named out-of-git file — memory store, settings),
@@ -210,18 +193,8 @@ the **combined delta**: every file step 1 put in scope, unioned with every fix c
 — how to frame that brief, and what to report if the dispatch fails. **Load before dispatching
 step 6.**
 
-Findings from this pass follow step 4's **Fix** rule: in-scope ones are applied and reported,
-the rest are reported. Any fix made here re-enters step
-5 (re-verify) before the final re-score in step 7; this step's own fixes do not get a second
-whole-picture pass on top (Rule 4's 3-round stop applies here too — if the fixes from this step
-seem to need another combined-fix check, stop and report the loop instead of continuing
-indefinitely).
-
-A clean result from this pass (`CLEAN` or `CLEAN (N dormant: ...)`, per the agent's own output
-contract) is reported the same way step 3's zero-findings pass is: a legitimate outcome, not a
-skipped check. Report its dormant findings as deferred, each with what would make it live; they
-are not applied. A failed dispatch
-is neither: it did not run, and the Final output says so (see the reference above).
+Handle the pass's findings and a clean or failed result by `references/whole-picture-results.md`,
+read when the pass returns.
 
 ## 7. Re-score on the same rubric
 

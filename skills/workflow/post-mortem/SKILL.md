@@ -63,9 +63,7 @@ Done when: 11 numbered headings, each with content, "None.", or a tracked unknow
 
 ## 4. Review the draft against the facts
 
-Run each check and render the result as a visible checklist in the reply, one line per check,
-before the draft, each line naming the check by its bold label and its result, not the
-phrases it hunts. A check folded into prose gets skipped under compression.
+Run each check; the Reply section says how the results are shown.
 
 1. **Banned phrases** (the list in the rules above) gone, each replaced with a fact or an
    explicit unknown.
@@ -87,7 +85,7 @@ Done when: the checklist shows eight results and the draft reflects every fix.
 
 ## 5. Present and archive
 
-Present the post-mortem in one markdown block, then decide where it lives. When the user
+Decide where the post-mortem lives. When the user
 already named the destination (in the invocation or this turn), use it; otherwise pick one from
 the facts (public bug and in-repo issue tracking point to repo markdown; a ticket-bound bug
 points to its tracker; a process escape points to the wiki) and state the pick in the report:
@@ -122,3 +120,14 @@ proof.
   before it; an unanchored trace says so.
 - **Follow-ups owned by a team.** Unowned items rot; each needs one person and a completion
   criterion someone can check.
+
+## Reply
+
+In this order:
+
+- **Checklist:** step 4's results as a visible checklist in the reply, one line per check,
+  before the draft, each line naming the check by its bold label and its result, not the
+  phrases it hunts. A check folded into prose gets skipped under compression.
+- **Draft:** present the post-mortem in one markdown block.
+- **Location:** where the record lives, with the step 5 pick stated.
+- **Follow-ups:** each with a ticket or an explicit "needs creation".
