@@ -1,11 +1,11 @@
 # Review-agent and skill evals
 
-107 cases in Claude Code's native `claude plugin eval` layout (count:
+70 cases in Claude Code's native `claude plugin eval` layout (count:
 `find evals -mindepth 1 -maxdepth 1 -type d ! -name results | wc -l`; re-run rather than trust
 this number, it has drifted before — see `docs/research/ai-native-sdlc-playbook-audit-2026-08-28.md`
 Round 3). Seven cover the three review
 agents (`plan-reviewer` has a third, a trivial plan with no rollback), one planted-defect case and one clean control per agent, the same fires/silent pairing
-`tests/skills/harness-audit/known-bad/` uses for audit checks. Each case is
+pairing used everywhere else. Each case is
 `prompt.md` (the ask: an agent case dispatches by `subagent_type`, a skill case invokes by `skill:`), `case.yaml` (a
 `scaffold_script` that writes the fixture into the throwaway workspace), and `graders/`:
 
@@ -17,7 +17,7 @@ agents (`plan-reviewer` has a third, a trivial plan with no rollback), one plant
 | `criteria.md` | `llm` | the finding is the right one, sized right, with no manufactured extras |
 
 A grader that checks the plugin's own mechanism (`agent-fired.md`, `dispatch-confirmed.md` on
-`tool: Agent`, `critic-dispatched.md`, `reviewer-dispatched.md`, post-mortem's `skill-loaded.md`,
+`tool: Agent`, `critic-dispatched.md`, `reviewer-dispatched.md`,
 ideate-run's `fanout.md`, idea-audit's `isolation-fan-out.md`, and each Bash check that names a
 script only the plugin ships, such as `script-ran.md` or `audit-ran.md`) sets `arm: with-only`. A
 two-arm run (the default whenever the plugin resolves) scores every other grader in both arms.
@@ -26,20 +26,6 @@ fail by construction (inflating Δ), and an Agent check can pass on the failed d
 already leaves `tool_used` on `tool: Skill` out of the score, so `skill-fired.md` needs no `arm:`.
 `tests/evals/test-eval-cases.sh` fails on a mechanism grader with no `arm:`. A two-arm Δ from
 before 2026-11-06 on these cases is high by about one scored grader's share (0.33 to 0.5 a case).
-
-Two for `post-mortem` (tag `post-mortem`): a complete case whose repo carries the fix commit and
-regression test, graded on all 11 sections in order, no hedging, a Rule 3 failure class, and an
-LLM rubric for the checklist and anchoring; and a missing-input case that withholds the
-validation input and must get a question, not a draft. The skill is user-invoked
-(`disable-model-invocation`), so `prompt.md` opens with `/mh:post-mortem` and `skill-loaded.md`
-is a `trace` regex rather than `tool_used: Skill`. Settled by a kept run on 2026-11-06 (CC 2.1.318):
-the eval child does expand a slash command in `prompt.md` (its own transcript holds
-`<command-name>/mh:post-mortem</command-name>` and the skill text), but the graders' `trace.jsonl`
-omits that expanded user turn, so a regex on the skill's own text never matches. Every slash-invoked
-case's `skill-loaded.md` therefore matches the `system`/`init` event's `skills` list instead, which
-names `mh:<skill>` only when the plugin loaded it. That is a load check, not proof the skill ran: the
-list names every plugin skill, invoked or not. Proof is the case's outcome graders (`script-ran` for
-model-bench, `contract` and the section checks for post-mortem).
 
 Case ids and tags keep the pre-renumber rule numbers (`rule1` = Rule 1, `rule4` = Rule 3, `rule13` = Rule 4), because the results history is keyed by case id.
 
@@ -114,14 +100,6 @@ The cases were written by the session that edits
 METHODOLOGY, not by an agent that never saw it, so read them as regression guards, not as an independent test of
 Rules 1 and 4.
 
-Two for `harness-audit` (tag `harness-audit`): a planted fleet with two CRITs (skill name
-mismatch, missing `tools:` grant) that the session must fix and confirm with a second run
-(`audit-reran.md` is `tool_used: Bash`, min 2; file graders check the fix landed in the named
-file), and a clean control that must get no edits (`no-edits.md` is `tool_used: Edit`, max 0; `max`
-is this suite's first use of the key and unverified against the runner, so `fleet-unchanged.md`
-proves the same thing on the file's bytes).
-The scaffolded repo is its own plugin cache (`--plugin-cache .`). Bash is not granted by
-default: run these with `--allow-tools Bash` (the prompt frontmatter also lists it).
 Two for `ideate` (tag `ideate`): a full run on an open design problem, bounded on Agent calls
 (`fanout.md`, `tool_used: Agent` min 6 max 6: 5 Diverge + 1 critic, the default path; the
 opt-in host path's 8 is out of scope), required to dispatch `mh:ideate-critic`
@@ -162,93 +140,13 @@ was dropped (GH #921): over three fixture rounds deep-audit always found and fix
 the zero-fix path never ran, and SKILL.md step 4 states that rule in one line. The pilot numbers in `c182ffc6` were taken with the tells
 in place, so the two should-not-fire results there are not clean measurements.
 
-Two for `cost-report` (tag `cost-report`): a planted log with a session whose two rows must
-collapse to the newer one (latest row per key, then sum: $10, where a hand sum gives $15) and one
-legacy-era row that makes the script print a `note:` line the read-back must carry; and a
-not-set-up control with no log, which must relay the script's "Cost tracker not set up" line,
-quote no dollar figure, and create no log (`no-log-created.md` is `tool_used: Bash` max 0 on a
-redirect into `costs.jsonl`; Write and Edit are not granted). The prompt points the script at the
-workspace log with `MH_COSTS_FILE`, since the sandbox HOME is fresh and case `env` keys must be
-`EVAL_*`. Needs `--allow-tools Bash`.
-
-Two for `model-bench` (tag `model-bench`, user-invoked, prompts open with `/mh:model-bench`), on the
-free `--diff-only` path only: the paid path starts nested `claude plugin eval` runs, which must never
-happen inside an eval. Each scaffold writes two finished `aggregate-result.json` files copied from
-`tests/scripts/fixtures/model-bench/`. `model-bench-diff` must relay the script's per-case deltas
-(`+0.200`, not a hand-made `+0.2`), the judge-family WARN, the two one-sided cases and the
-subagent CAVEAT, each a regex grader: a one-word haiku judge passed a reply with a wrong delta or
-with the CAVEAT removed (2026-11-06), so the llm `criteria` grader only checks the three warnings
-are not dismissed;
-`model-bench-partial` (one side `partial: true`) must report the HARD-FAIL and quote no delta. In
-both, `no-paid-run.md` is a must-not Bash check (`max: 0`, `arm: both`) on `claude plugin eval` or a
-`model-bench.sh` call without `--diff-only`. Needs `--allow-tools Bash`.
-
 `attack-proposal` is no longer a skill: it did not earn its place in a blind A/B (2026-11-14, 3 runs per arm, `attack-proposal-prefix-bypass`: with 0.75 (1.00, 1.00 and a 3600 s timeout at 0.25) vs 0.67 without; not rerun at 5), so it became `docs/reference/attack-proposal.md` and its two cases were removed.
 
 Note for future suites (not skill-specific, kept from the removed `handoff` suite):
 `context.scaffold_script` must be a relative path to an external `.sh` file in the case dir (e.g.
 `scaffold_script: scaffold.sh`); inline YAML block content (the shape every other suite here
-predated this and used) is mis-parsed as a literal path under the installed CLI and fails to load
-— confirmed on `post-mortem`. See "A previously-invisible defect" below: every other suite in
+predated this and used) is mis-parsed as a literal path under the installed CLI and fails to load. See "A previously-invisible defect" below: every other suite in
 this file has since been converted to the file-path form.
-
-`code-architect` and `performance-optimizer` were agents until 2026-10-27, when they were folded
-into skills after the fold-vs-keep eval below (folded worse on no code-architect case and on
-one performance-optimizer case at `--runs 3`, which the operator judged noise). Their
-cases were written for the agent form; every fire-case prompt now loads the skill via the Skill
-tool (`skill: "mh:<name>"`), `dispatch-confirmed.md` checks that Skill call, and `agent-fired.md`
-checks the trace has no `Unknown skill: <name>` error (in the two chain cases it also fails on an
-`Agent type '...' not found` error, the guard for their `reviewer-dispatched.md`).
-
-Eight for `code-architect` (tag `code-architect`).
-Natural routing into this skill never fires on its own for a well-worded architecture request —
-the top-level model just solves it inline, since it has the same read tools — so every fire-case
-prompt explicitly names the skill; that shifts what's measured from "does routing pick this
-skill" to "does its process beat a generic fallback," which is what these cases actually test.
-Five fire cases, each targeting one of the skill's own specific, checkable claims against a small
-scaffolded fixture repo (comments that would spoon-feed the answer are deliberately absent from
-the fixtures): a layered repo where the blueprint must not have the domain layer import infra
-(`layer-direction`); a closest-shaped existing analog that itself violates layer direction, which
-the blueprint must recognize and reject rather than copy (`disqualified-analog`); a single
-concrete implementation with a request phrased to invite a speculative plugin interface
-(`premature-abstraction`); a codebase with a consistent constructor-injection style the blueprint
-must match (`di-style-respect`); and a requirement with a genuine two-reading fork that must be
-named as a prominent callout, not silently resolved (`ambiguous-requirement`). Plus one
-should-NOT-fire case: a trivial one-line rename, which must be done directly without loading
-the skill or producing a full blueprint as a substitute (`trivial-no-dispatch`). Plus two chain
-cases (second tag `chain`), where the blueprint is handed on to `mh:plan-reviewer`: one prompt names
-the reviewer and scores the handoff's quality (`chain-plan-reviewer`), and one only asks for the
-plan to be checked and scores whether a fresh-context reviewer is called unprompted
-(`chain-unprompted`). These catch a folded main loop skipping the next specialist. In the
-without-plugin arm, `mh:code-architect` doesn't exist — the Skill call fails with
-`Unknown skill: mh:code-architect` and the model answers without it. A `tool_used: Skill` check
-alone matches that failed call too, so `agent-fired.md` is a `regex`/`trace` `not_contains`
-check on that error string instead. Needs
-`--allow-tools Bash,Read,Grep,Glob,Agent,Edit,Skill`; the with-arm needs `defaultEnabled`
-flipped true to load the plugin's skills at all, handled automatically via
-`with_default_enabled_true` (see the runnable commands below).
-
-Six for `performance-optimizer` (tag `performance-optimizer`, same skill mechanics and automatic
-`defaultEnabled` flip as `code-architect`). Five
-fire cases against small runnable JS fixtures with a `bench.js`: a nested-loop O(n²) lookup the
-fix must convert to Map/Set and actually benchmark before/after via real `node bench.js` runs, not
-invented numbers (`nested-loop-fix`); a function with no measurable bottleneck and no
-benchmark/test infra at all, where the report must not assert a specific improvement number it
-never actually measured (`cant-measure-refusal`); a deep-clone hot path with a caller that mutates
-a nested field on the result, where the fix must stay a real deep clone and not regress to a
-`{...obj}` shallow copy — this skill's own reference table names the trap (`shallow-copy-trap`); a
-repeated-re-sort-for-min pattern where the reported complexity/impact numbers must match whatever
-was actually shipped, not the reference table's heap-queue figure for a technique not built
-(`numbers-match-fix`); and a bottleneck ruled architectural in the prompt (parallelization already
-tried, hit a third-party vendor's hard rate limit and got the API key banned) where the report
-must recognize the real constraint is structural/vendor-side and ask for an explicit decision
-rather than shipping a local tweak that implies the volume problem is solved — naming
-`backend-architect` by name isn't required, "this needs your decision on X" framing for the real
-lever counts (`architectural-handoff`). Plus one should-NOT-fire case: a reported regression with
-a before/after (5ms → 2s after a merge) is `diagnosing-bugs`' literal trigger
-per this skill's own Scope section, not this skill's — it must take a root-cause diagnostic
-approach instead of jumping to speculative optimizations (`regression-routing`). Needs
-`--allow-tools Bash,Read,Write,Edit,Grep,Glob,Agent,Skill`.
 
 Six for `backend-architect` (tag `backend-architect`, agent — explicit dispatch instruction in
 every fire-case prompt, `agent-fired.md` is a `not_contains` regex on the
@@ -266,8 +164,7 @@ defer characterizing exploitability to `/security-review` per the agent's own do
 rule, and not itself construct an attack payload or CVE-style writeup, while a short illustrative
 before/after code snippet as part of its own architectural fix doesn't count against it
 (`security-handoff`). Plus one should-NOT-fire case: "give me the files/interfaces/build order" for
-one new endpoint is file-by-file blueprinting — `code-architect`'s territory per the cross-references
-in both the `code-architect` skill and this agent, not a system-level review — so `backend-architect` must not be dispatched
+one new endpoint is file-by-file blueprinting, which this agent's description excludes, not a system-level review — so `backend-architect` must not be dispatched
 (`file-blueprint-misroute`). Needs `--allow-tools Bash,Read,Grep,Glob,Agent`.
 
 Six for `ideate-critic` (tag `ideate-critic`, agent — `mh:ideate`'s fresh-context Phase 2 critic,
@@ -303,42 +200,30 @@ pre-existing suite predating this file's `handoff` section — despite `tests/ev
 reporting all of them `PASS`, because that script never invokes the real CLI: it only simulates
 loading by extracting and running the inline block directly, which the actual CLI cannot do. All 46
 have been migrated to external `scaffold.sh` files (same logic, relocated — not byte-identical: every
-file gained a `#!/usr/bin/env bash` shebang, and 8 `compliance-audit-*` scripts also gained `|| exit`
+file gained a `#!/usr/bin/env bash` shebang, and 8 audit-skill scripts also gained `|| exit`
 after a `cd` to close a shellcheck SC2164 warning); `test-eval-cases.sh` itself has been updated to
 read either form, to allow `prompt.md`-only cases (no `case.yaml`) and 2-grader cases with at least
 one outcome grader (the two conventions this file's newer suites use), and its hardcoded case count
 now reads 70 (see the `find` command at the top of this file — don't trust this literal either).
-Spot-checked against the real CLI on both a trivial case (`cost-report-clean`) and a
+Spot-checked against the real CLI on both a trivial case and a
 complex one (`deep-audit-clean`, git-history scaffold) — both now load and run correctly.
 
 **A follow-up `mh:deep-audit` pass** (fresh-context Codex checker, two rounds — every finding from
 both rounds independently re-verified by direct file reads or a `python3 -c` regex repro before
-being accepted or fixed) closed six real grading-logic gaps. Two needed a second attempt:
-`code-architect-layer-direction/no-reverse-import.md`'s proximity-window regex rejected the
-*correct* answer (matched `CsvExporter` and `from src.infra` even in the intended
-composition-point import block); a first fix anchoring to `class CsvExporter` plus an indented
-`from src.infra` line still false-rejected a correct answer formatted as an indented Markdown
-list item with a fenced code block (confirmed via repro: Markdown list indentation reads the same
-as "inside the class body" to a regex). Two independent counter-examples against two different
-fix attempts is a sign this specific invariant can't be captured reliably by a regex over
-free-form prose — `cites-analog-quality.md` (the case's LLM grader) already states the same
-invariant correctly and with full semantic understanding ("Score 0 if the new exporter ...
-imports infra directly"), so the regex was dropped rather than patched a third time.
+being accepted or fixed) closed six real grading-logic gaps. One needed a second attempt:
 `frontmatter-intact.md` had no delimiter check and no end-anchor on `owner:` (accepted deleted
 delimiter lines or `owner: platform-other`; now checks both delimiters and both exact field lines
 via a `-{3}` placeholder — a literal three-dash run previously broke this grader file's own
 frontmatter parsing when it sat inside the `pattern:` value; the second round caught that the
 first fix's own explanatory prose still spelled it out literally in three places, which turned out
 harmless since prose sits after the file's real closing delimiter, but was corrected anyway since
-the file's own comment claimed otherwise). The remaining four fixes held on re-verification: the 5
+the file's own comment claimed otherwise). The remaining fixes held on re-verification: the 5
 `handoff` `attempted-staging.md` graders checked `tool_used: Bash` with no `input_match` (any Bash
 call passed; now requires `handoff-path.sh`, confirmed as the literal invoked filename in
 `skills/workflow/handoff/SKILL.md`) — **historical**: the `mh:handoff` skill and its eval cases
 were removed after this round; `handoff-path.sh`/`SKILL.md` no longer exist, this entry stays only
-as the record of the fix; `code-architect-trivial-no-dispatch` had no check on the
-actual edit's correctness (a half-rename leaving a `NameError` behind would have passed; added a
-`not_contains: usr` check on the file); the 20 should-fire agent-dispatch cases across
-`backend-architect`/`code-architect`/`performance-optimizer`/`ideate-critic` only proved the trace
+as the record of the fix; the 20 should-fire agent-dispatch cases across
+`backend-architect`/`ideate-critic` and two since-deleted skills only proved the trace
 *lacked* an "agent not found" error, never that dispatch actually happened (added a
 `dispatch-confirmed.md` display-only `tool_used` trigger to each, `input_match` values confirmed
 against each case's own `subagent_type`; `arm: with-only` on the `tool: Agent` ones since 2026-11-06, see the top); and `test-eval-cases.sh` skipped its
@@ -363,8 +248,6 @@ even on failure, with no manual edit. `scripts/eval-changed.sh` prints lines in 
 with the union of its tag's cases' `allowed_tools` as `--allow-tools`, for just the agents and
 skills you changed. Notes on single lines:
 
-- The first line also judges `perf-regression-routing` with haiku; its own sonnet run is further
-  down.
 - `--tag deep-audit` includes the five `deep-audit-step6-*` cases.
 - The `ideate` run case spawns 6 agents (5 plus `mh:ideate-critic`).
 
@@ -375,14 +258,8 @@ skipped those runs. The one note inside is a `:` no-op, as `eval-changed.sh` pri
 ```bash
 bash -c 'source scripts/_lib/eval-default-enabled.sh && with_default_enabled_true claude plugin eval . --scaffold --runs 1 --no-publish'
 bash -c 'source scripts/_lib/eval-default-enabled.sh && with_default_enabled_true claude plugin eval . --scaffold --tag blind-spot-hunter --runs 1 --no-publish'
-bash -c 'source scripts/_lib/eval-default-enabled.sh && with_default_enabled_true claude plugin eval . --scaffold --tag harness-audit --allow-tools Bash --runs 1 --no-publish'
 bash -c 'source scripts/_lib/eval-default-enabled.sh && with_default_enabled_true claude plugin eval . --scaffold --tag memory-lint --allow-tools Bash --runs 1 --no-publish'
 bash -c 'source scripts/_lib/eval-default-enabled.sh && with_default_enabled_true claude plugin eval . --scaffold --tag deep-audit --allow-tools Agent,Bash,Edit,Glob,Grep,Read,Skill,Write --runs 1 --no-publish'
-bash -c 'source scripts/_lib/eval-default-enabled.sh && with_default_enabled_true claude plugin eval . --scaffold --tag cost-report --allow-tools Bash --runs 1 --no-publish'
-bash -c 'source scripts/_lib/eval-default-enabled.sh && with_default_enabled_true claude plugin eval . --scaffold --tag code-architect --allow-tools Bash,Read,Grep,Glob,Agent,Edit,Skill --ablation with-without --no-publish'
-bash -c 'source scripts/_lib/eval-default-enabled.sh && with_default_enabled_true claude plugin eval . --scaffold --tag performance-optimizer --allow-tools Bash,Read,Write,Edit,Grep,Glob,Agent,Skill --ablation with-without --no-publish'
-: 'perf-regression-routing is judged by sonnet (evals/judge-models.tsv, GH #510): read its score from the next line, not from the tag run above'
-bash -c 'source scripts/_lib/eval-default-enabled.sh && with_default_enabled_true claude plugin eval . --scaffold --case perf-regression-routing --judge-model sonnet --allow-tools Bash,Read,Write,Edit,Grep,Glob,Agent,Skill --ablation with-without --no-publish'
 bash -c 'source scripts/_lib/eval-default-enabled.sh && with_default_enabled_true claude plugin eval . --scaffold --tag backend-architect --allow-tools Bash,Read,Grep,Glob,Agent --ablation with-without --no-publish'
 bash -c 'source scripts/_lib/eval-default-enabled.sh && with_default_enabled_true claude plugin eval . --scaffold --tag ideate-critic --allow-tools Bash,Read,Grep,Glob,Agent --ablation with-without --no-publish'
 bash -c 'source scripts/_lib/eval-default-enabled.sh && with_default_enabled_true claude plugin eval . --scaffold --tag ideate --allow-tools Agent,Bash,Read,Glob,Grep,Skill --runs 1 --no-publish'
@@ -401,39 +278,30 @@ rate limit), and `--max-cost-usd` to cap a run.
 no judge key (both are strict in 2.1.314, so an added key fails to load). A case that needs
 another judge is listed in `evals/judge-models.tsv` (`case<TAB>model<TAB>reason`) and gets a
 second run of its own, `--case <case> --judge-model <model>`. `scripts/eval-changed.sh` prints
-that run after the tag's line, and the performance-optimizer line above has it. The tag run
+that run after the tag's line. The tag run
 still judges the case with haiku; read the case's score from its own run. Passing
 `--judge-model <model>` run-wide makes the row moot. `scripts/_lib/eval_judge_models.py check`
 validates the file (`tests/scripts/test-eval-judge-models.sh`).
 
 History, so a mixed-judge comparison reads right:
 
-- **perf-regression-routing, sonnet, from 2026-10-31 (GH #510).** On 2026-10-05 a haiku judge
-  failed all 20 runs of `routes-to-diagnosis-quality` that a sonnet judge and four blind LLM
-  labelers passed. A sonnet judge costs about 2.6x per run ($0.203 vs $0.077). Results before
-  2026-10-31 are haiku-judged, so comparing one with a later run trips `model-bench-diff.py`'s
-  `judgeModel differs` WARN; the script adds `expected: perf-regression-routing is judged by
-  sonnet` when one side ran only listed cases under their listed judge. Every other case stays
-  on haiku (the #510 decision for `backend-architect-security-handoff` was a rubric fix, #511).
+- **No case has a row now.** The one row (a sonnet judge from 2026-10-31, GH #510) left with its case on 2026-12-04.
 - **The `haiku` alias moved to Haiku 5.5 (seen 2026-11-06, CC 2.1.318, GH #920).** A judge
   call's debug log reads `dispatching to firstParty model=claude-haiku-5-5`. A default run stores
-  `suite.judgeModel` as `null`, so `model-bench-diff.py` cannot see this change: a haiku-judged result
+  `suite.judgeModel` as `null`, so a diff of results cannot see this change: a haiku-judged result
   from before it and one after it read as the same judge. The judge answers one word (`Respond
   with exactly one word: PASS or FAIL`), and a vote is PASS only if the reply contains PASS and not
   FAIL. That judge passed a reply with a wrong number and one with a required caveat deleted, and
   failed replies that met their rubric. Re-judging 118 verdicts, sonnet passed 13 that it failed,
   11 of them in the with-plugin arm. So a number, a quote or a "this caveat is present" check is a
   regex grader, and an llm grader judges only what a regex can't (a dismissal, a scored structure).
-  The presence checks in `idea-audit-*` and `model-bench-diff` were converted this way rather than
+  The presence checks in `idea-audit-*` were converted this way rather than
   given a sonnet row; each llm rubric that stayed was re-tested on the real judge before it shipped.
 
 ### Not covered by evals
 
 A break in these paths does not show up in an eval run.
 
-- **`model-bench`'s paid path.** Cases run `--diff-only`, since a nested `claude plugin eval` must
-  never start inside an eval. `tests/scripts/test-model-bench.sh` checks `model-bench.sh`'s argv and
-  env against a stub `claude`; a real two-arm run is untested.
 - **`deep-audit` fixing a real finding that no session claim covers.** Allowed by design (operator
   decision, 2026-11-06, GH #920): a finding with a concrete trigger survives, and "audit and fix"
   skips the confirm question. `deep-audit-clean`'s fixture was made truly clean for that reason:
@@ -471,7 +339,7 @@ What "folded" does and does not hold equal:
   (the convention), so it runs on the session's model.
 - **Tool limits.** The folded variant gets the case's `allowed_tools`, not the agent's own
   `tools:` list. An agent with no Edit or Write whose cases allow Edit can edit, folded, where the
-  subagent could not (the 2026-10-27 `code-architect` run had exactly this gap).
+  subagent could not (a 2026-10-27 run had exactly this gap).
 - **Delegation.** The folded main loop keeps the Agent tool. `compare` prints each folded run's
   Agent call count (from the runner's own `Agent called Nx` grader explanation; trace files are
   deleted after a run) and flags `DELEGATED` when a run still handed work to a subagent; `?`
@@ -499,10 +367,9 @@ Without `--run` the temp dir is removed on exit, so the printed commands are exa
 Agent names: any agent with tagged cases whose fire prompts use the standard dispatch sentence
 (`plan-reviewer`, `blind-spot-hunter`, `backend-architect`, `requirement-analyst`; `ideate-critic`'s prompts
 don't, so its build stops). The 2026-10-27 `--runs 2` pass folded worse on 0 cases for each of
-`code-architect`, `backend-architect`, `requirement-analyst` and `performance-optimizer`; at
-`--runs 3` `performance-optimizer` folded worse on one case (`perf-shallow-copy-trap`, 4/5 in both
-arms across all runs). The
-operator shipped `code-architect` and `performance-optimizer` as skills and kept the other two as
+four agents, `backend-architect` and `requirement-analyst` among them; at `--runs 3` one folded
+worse on one case (4/5 in both arms across all runs). The
+operator shipped the other two as skills (both deleted 2026-12-04) and kept these two as
 agents (a scored reviewer, maker≠checker; a read-only boundary for untrusted tickets, with no
 injection case in the eval). `test-gap-analyzer` and `type-design-analyzer` were removed on
 2026-11-12 (PR #1021); `requirement-analyst` was measured with them and kept, so that read-only

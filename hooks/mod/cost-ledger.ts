@@ -1,7 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 // mh's one hooks module (GH #323, #334): an observer that records Claude Code's own cost ledger
-// ($.session.usage().cost.usd, what /cost totals) after each main-loop turn, so cost-report can
+// ($.session.usage().cost.usd, what /cost totals) after each main-loop turn, so a reader can
 // cross-check the transcript-priced costs.jsonl against it. It also writes one load-proof row per
 // module load (#444) and, in an mh checkout, shows whether the cached copy matches the repo
 // (#442). Reference: docs/reference/cost-ledger-module.md.
@@ -16,8 +16,7 @@ const APPEND =
   ': "${HOME:?HOME unset}"; d="$HOME/.local/share/kbg/metrics"; mkdir -p "$d" && printf "%s\\n" "$@" >> "$d/cost-ledger.jsonl"'
 
 // The ledger only grows inside one process. A drop means a new process took over the session id
-// and started its ledger from zero, so everything it shows is new spend. The report applies the
-// same rule to the file's `usd` sequence (skills/meta/cost-report/scripts/cost-report-dedup.js).
+// and started its ledger from zero, so everything it shows is new spend.
 export const ledgerDelta = (prev: number | undefined, usd: number) =>
   prev === undefined || usd >= prev
     ? { delta: usd - (prev ?? 0), reset: false }

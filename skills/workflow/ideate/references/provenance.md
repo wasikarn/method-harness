@@ -56,8 +56,7 @@ Source: upstream `/tmp/adhd-repo/skills/adhd/SKILL.md:84-112` and
   on the host (8 calls) because the gate skips stake classification there; the critic path
   costs 6 calls and adds the fresh-context benefit below, so the split was dropped. The host
   path stays as an opt-in ("host scoring", "no critic"). Routing never infers stakes from prompt wording
-  like "critical"/"production"; that lexical-heuristic pattern is exactly what `harness-audit`
-  already flags as toothless elsewhere.
+  like "critical"/"production"; that lexical-heuristic pattern is toothless.
 - Trade accepted (model): `ideate-critic` is pinned `model: opus` (it was `sonnet` until 2026-11-15,
   GH #886): scoring and deepening on every run cost one Opus call, and under the default Sonnet
   main session the critic grades on a different model than the generators, which still inherit.

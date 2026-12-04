@@ -10,8 +10,8 @@ changes; last verified row by row against 1.3.2 (2026-11-07). No check parses th
 |---|---|---|
 | ask-matt | user | the routing layer for "which matt skill" questions; mh ships no router of its own |
 | code-review | model | the review surface. Main session only: its internal Standards/Spec fan-out spawns subagents, which native `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` denies from inside a dispatched subagent. Shares its bare name with Claude Code's built-in `/code-review`; the namespaced form is unambiguous |
-| codebase-design | model | `skills/design/code-architect/SKILL.md`, `agents/backend-architect.md` boundary lines (deep-module vocabulary mid-blueprint) |
-| diagnosing-bugs | model | METHODOLOGY Rule 3; `skills/workflow/post-mortem/SKILL.md` input contract (Phases 2, 5 and 6 outputs; Phase 6 is the Cleanup checklist) |
+| codebase-design | model | `agents/backend-architect.md` boundary lines (deep-module vocabulary mid-blueprint) |
+| diagnosing-bugs | model | METHODOLOGY Rule 3 |
 | tdd | model | METHODOLOGY Rule 3; `docs/reference/attack-proposal.md` hands its vetted proposal to it, each closed break a failing row first |
 | domain-modeling | model | `CLAUDE.md` Authoring section (root `GLOSSARY.md` + `docs/adr/`, created lazily) |
 | grill-with-docs, improve-codebase-architecture | user | paths into domain-modeling; unrouted from mh prose |

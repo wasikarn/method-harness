@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # verdict-assert.sh — shared assert_exit/run_selftest/report_verdict trio for
 # the 5 check-verdict.py / check-citations.py / plan-verdict-check.py test
-# files (tests/skills/test-{compliance-audit,deep-audit,idea-audit}-check-
+# files (tests/skills/test-{deep-audit,idea-audit}-check-
 # verdict.sh, test-idea-audit-check-citations.sh, test-plan-reviewer-
 # verdict.sh), which each carried a byte-identical copy of this block.
 #

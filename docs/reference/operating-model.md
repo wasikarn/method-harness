@@ -17,18 +17,13 @@ frontier models giving their own model family 75-84% win rates in self-judged co
 `docs/research/autonomous-loop-doctrine-drilldown-2026-09-28.md` Finding 2a for sources). So:
 
 - A builder that touched 2+ files or a test gets a fresh-context validator (METHODOLOGY Rule 4).
-- Reviewer agents are read-only (`harness-audit` check 32) and return findings, never a verdict
+- Reviewer agents are read-only and return findings, never a verdict
   that ships the work by fiat.
-- Every `harness-audit` check has a fires/silent pair in `tests/skills/harness-audit/` (fixture
-  pairs; check 43 varies the budget env against the clean fleet, with the ceiling pinned);
-  a full run WARNs when a top-level surface dir (`agents/`, `skills/`, `hooks/`) is missing. An
-  empty surface dir still passes its checks vacuously; the guard names only the missing dir.
 - The three review agents (`plan-reviewer`, `blind-spot-hunter`, `requirement-analyst`) have a planted-defect case and a clean control each
   under `evals/`, in `claude plugin eval`'s native layout, graded on their own Output Format
   (`evals/README.md`). The other agents with cases are `backend-architect`
-  and `ideate-critic`; the skills are `code-architect`, `performance-optimizer`, `ste-lint`,
-  `harness-audit`, `memory-lint`, `deep-audit`, `compliance-audit`, `idea-audit`, `learn`,
-  `post-mortem`, `cost-report`, `ideate`, and `model-bench`, so every
+  and `ideate-critic`; the skills are `memory-lint`, `deep-audit`, `idea-audit`, `learn`
+  and `ideate`, so every
   skill and agent has cases. Three doctrine subjects grade a METHODOLOGY rule on a plain prompt that names no skill:
   `rule4` (a bug fix), `rule1` (a one-way-door release against a reversible bump, a vague dev-database cleanup that is destructive or safe, and a silent loss with no warning) and `rule13`
   (stage by path, and ticket text kept out of a subagent's brief). One more subject, `blind`, holds plain tasks

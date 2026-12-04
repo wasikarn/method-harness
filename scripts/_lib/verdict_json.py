@@ -1,5 +1,5 @@
 """Shared verdict-JSON helpers for the check-verdict.py / check-citations.py scripts of
-idea-audit, deep-audit and compliance-audit. The one home for these definitions:
+idea-audit and deep-audit. The one home for these definitions:
 tests/skills/test-check-verdict-drift.sh fails on a copy anywhere else."""
 import json
 import re

@@ -223,15 +223,15 @@ test('session.start: not an mh checkout, or unreadable manifests -> no status, c
 // GH #442: a skill whose repo SKILL.md differs from the cached copy gets one toast per session.
 test('skill.prompt: repo SKILL.md differs -> one toast per skill, text passes through', async ($, on) => {
   const { h, skill } = setup($, on)
-  h.cache['skills/meta/cost-report/SKILL.md'] = 'old'
-  h.repo['skills/meta/cost-report/SKILL.md'] = 'new'
+  h.cache['skills/meta/memory-lint/SKILL.md'] = 'old'
+  h.repo['skills/meta/memory-lint/SKILL.md'] = 'new'
   h.cache['skills/workflow/ideate/SKILL.md'] = 'same'
   h.repo['skills/workflow/ideate/SKILL.md'] = 'same'
-  expect(await skill('mh:cost-report')).toEqual({ text: 'core:body' })
-  expect(await skill('cost-report')).toEqual({ text: 'core:body' })
+  expect(await skill('mh:memory-lint')).toEqual({ text: 'core:body' })
+  expect(await skill('memory-lint')).toEqual({ text: 'core:body' })
   expect(await skill('ideate')).toEqual({ text: 'core:body' })
   expect(h.toasts.length).toBe(1)
-  expect(h.toasts[0]).toContain('cost-report')
+  expect(h.toasts[0]).toContain('memory-lint')
   expect(h.toasts[0]).toContain('cached')
 })
 
@@ -240,10 +240,10 @@ test('skill.prompt: no toast for a skill not in mh, missing from the repo, or ou
   h.cache['skills/meta/gone/SKILL.md'] = 'old'
   expect(await skill('commit')).toEqual({ text: 'core:body' })
   expect(await skill('gone')).toEqual({ text: 'core:body' })
-  h.cache['skills/meta/cost-report/SKILL.md'] = 'old'
-  h.repo['skills/meta/cost-report/SKILL.md'] = 'new'
+  h.cache['skills/meta/memory-lint/SKILL.md'] = 'old'
+  h.repo['skills/meta/memory-lint/SKILL.md'] = 'new'
   h.repo['.claude-plugin/plugin.json'] = manifest('1.1.174', 'other')
-  expect(await skill('cost-report')).toEqual({ text: 'core:body' })
+  expect(await skill('memory-lint')).toEqual({ text: 'core:body' })
   expect(h.toasts).toEqual([])
 })
 

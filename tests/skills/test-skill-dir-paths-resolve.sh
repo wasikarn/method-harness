@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # test-skill-dir-paths-resolve.sh — every ${CLAUDE_SKILL_DIR}/<path> named in a skill's markdown
 # resolves to a file or dir, relative to that skill's own directory. a skill may reuse
-# another skill's checker through ../ paths; harness-audit check 35 only checks
-# that a script's basename exists somewhere, so a moved checker would leave these pointers dead
+# another skill's checker through ../ paths; a basename-only check would pass
+# whenever the script exists somewhere, so a moved checker would leave these pointers dead
 # with every other check green. A planted dead path proves the scan bites.
 set -uo pipefail
 HERE="$(cd -P "$(dirname "$0")" && pwd)"

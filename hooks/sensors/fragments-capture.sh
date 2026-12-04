@@ -30,7 +30,7 @@ HERE="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/../../scripts/_lib/fragments-state.sh" 2>/dev/null || { dbg "fragments-state.sh lib missing"; exit 0; }
 
 # Read stdin to a temp file, not a bash variable -- `PAYLOAD=$(cat)`
-# command substitution silently drops embedded NUL bytes (compliance-audit
+# command substitution silently drops embedded NUL bytes (audit
 # finding, live-reproduced 2026-09-10), which let a NUL-containing
 # session_id get spliced into a different, valid-looking string before
 # validation ever saw it. A file preserves every byte, NUL included.

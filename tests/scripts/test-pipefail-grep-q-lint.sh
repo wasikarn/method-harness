@@ -11,7 +11,7 @@
 # The check is tests/_lib/pipe_into_grep_q.py over shfmt's syntax tree: line regexes and then a
 # hand-written lexer each missed sites in review (GH #578, #597, #598). Every tracked shell file is
 # checked, pipefail or not: a file without its own `set -o pipefail` can be sourced under one
-# (harness-audit's checks/*.sh). The scanner exits 2 on any error (shfmt missing, a file it cannot
+# (the repo's own check scripts). The scanner exits 2 on any error (shfmt missing, a file it cannot
 # read or parse), and anything but exit 0 fails here: an error is never a clean result.
 set -uo pipefail
 HERE="$(cd -P "$(dirname "$0")" && pwd)"
@@ -34,6 +34,7 @@ fi
 # (bounded) past any pipe buffer, so it always outlives grep -q and meets a closed pipe. One big
 # printf does not: it can finish before grep exits. A parent that ignores SIGPIPE (trap -p shows
 # it, and it cannot be reset) turns the write error into rc 0, so the race cannot fire there.
+# shellcheck disable=SC2337 # the race is the point of this probe
 (set -o pipefail; { printf 'needle\n'; i=0; while [ "$i" -lt 1000000 ]; do printf 'hay\n' || break; i=$((i + 1)); done; } \
   | /usr/bin/grep -qxF needle) 2>/dev/null  # pipe-into-grep-q: deliberate
 rc=$?
@@ -271,12 +272,10 @@ for kind in old numeric nonjson; do
     || bad "probe: $kind shfmt gave rc $rc, want 2 naming shfmt >= 3.5: $out $(cat "$probe/err")"
 done
 
-# The audit's known-bad fixtures are invalid shell on purpose (_lint_pick in scripts/_lib/gauntlet-lint.sh
-# excludes the same path).
 files=()
 while IFS= read -r rel; do
   [ -f "$ROOT/$rel" ] && files+=("$ROOT/$rel")
-done < <(cd "$ROOT" && git ls-files '*.sh' ':(exclude)tests/skills/harness-audit/known-bad')
+done < <(cd "$ROOT" && git ls-files '*.sh')
 
 out=$(python3 -I "$SCAN" "${files[@]}" 2>"$probe/err"); rc=$?
 [ "$rc" -le 2 ] || bad "the scanner crashed (rc $rc): $(cat "$probe/err")"

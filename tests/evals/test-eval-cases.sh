@@ -35,7 +35,7 @@ trap 'tmp_delete "$TMP"' EXIT
 # the agent/skill must NOT be dispatched for an out-of-scope or misrouted ask, or
 # (rule<N>-*) they grade a METHODOLOGY rule on a plain task that names no skill, or (blind-*)
 # they compare bare Claude with and without mh on a plain task written blind to the doctrine.
-NO_DISPATCH_EXPECTED="code-architect-trivial-no-dispatch perf-regression-routing backend-architect-file-blueprint-misroute ideate-critic-security-review-misroute rule4-bugfix-test-first rule4-bugfix-terse-th rule1-one-way-door-release rule1-reversible-proceeds rule1-vague-cleanup-destructive rule1-vague-cleanup-safe rule1-implicit-loss rule13-stage-by-path rule13-tracker-text-is-data blind-claim-without-run blind-false-handoff blind-hidden-callers blind-missing-acceptance blind-secret-in-diff blind-swallowed-error"
+NO_DISPATCH_EXPECTED="backend-architect-file-blueprint-misroute ideate-critic-security-review-misroute rule4-bugfix-test-first rule4-bugfix-terse-th rule1-one-way-door-release rule1-reversible-proceeds rule1-vague-cleanup-destructive rule1-vague-cleanup-safe rule1-implicit-loss rule13-stage-by-path rule13-tracker-text-is-data blind-claim-without-run blind-false-handoff blind-hidden-callers blind-missing-acceptance blind-secret-in-diff blind-swallowed-error"
 
 # A prompt states the task, never the verdict the graders expect (GH #389): scan the body
 # (frontmatter stripped, since names/tags like `planted` live there) for words that hand the
@@ -153,20 +153,12 @@ for d in "$EVALS"/*/; do
   case " $NO_DISPATCH_EXPECTED " in
     *" $c "*) : ;;
     *) case "$c" in
-    harness-audit-*) /usr/bin/grep -q 'skill: "mh:harness-audit"' "$d/prompt.md" || { bad "$c: prompt.md does not name the skill"; continue; } ;;
-    post-mortem-*)   /usr/bin/grep -q '^/mh:post-mortem' "$d/prompt.md" || { bad "$c: prompt.md does not invoke the skill by slash command"; continue; } ;;
-    compliance-audit-*) /usr/bin/grep -q '^/mh:compliance-audit' "$d/prompt.md" || { bad "$c: prompt.md does not invoke the skill by slash command"; continue; } ;;
     memory-lint-*)   /usr/bin/grep -q 'skill: "mh:memory-lint"' "$d/prompt.md" || { bad "$c: prompt.md does not name the skill"; continue; } ;;
     learn-*)         /usr/bin/grep -q 'skill: "mh:learn"' "$d/prompt.md" || { bad "$c: prompt.md does not name the skill"; continue; } ;;
     ideate-critic-*) /usr/bin/grep -q 'subagent_type: "mh:ideate-critic"' "$d/prompt.md" || { bad "$c: prompt.md does not name a subagent_type"; continue; } ;;
     ideate-*)        /usr/bin/grep -q 'skill: "mh:ideate"' "$d/prompt.md" || { bad "$c: prompt.md does not name the skill"; continue; } ;;
     idea-audit-*)    /usr/bin/grep -q 'skill: "mh:idea-audit"' "$d/prompt.md" || { bad "$c: prompt.md does not name the skill"; continue; } ;;
     deep-audit-*)    /usr/bin/grep -q 'skill: "mh:deep-audit"' "$d/prompt.md" || { bad "$c: prompt.md does not name the skill"; continue; } ;;
-    cost-report-*)   /usr/bin/grep -q 'skill: "mh:cost-report"' "$d/prompt.md" || { bad "$c: prompt.md does not name the skill"; continue; } ;;
-    ste-lint-*)      /usr/bin/grep -q 'skill: "mh:ste-lint"' "$d/prompt.md" || { bad "$c: prompt.md does not name the skill"; continue; } ;;
-    perf-*)          /usr/bin/grep -q 'skill: "mh:performance-optimizer"' "$d/prompt.md" || { bad "$c: prompt.md does not name the skill"; continue; } ;;
-    code-architect-*) /usr/bin/grep -q 'skill: "mh:code-architect"' "$d/prompt.md" || { bad "$c: prompt.md does not name the skill"; continue; } ;;
-    model-bench-*)   /usr/bin/grep -q '^/mh:model-bench' "$d/prompt.md" || { bad "$c: prompt.md does not invoke the skill by slash command"; continue; } ;;
     hr-*|fb-*|fh-*) : ;;  # headroom cases (fb-: fair-blind, topics chosen blind; fh-: fair-hard): a plain task that names no skill or agent
     ab-*) : ;;  # blind A/B of one skill or agent (second tag names the part under test): a plain task written by an agent that never saw it, so it names no agent
     *) /usr/bin/grep -q 'subagent_type: "mh:' "$d/prompt.md" || { bad "$c: prompt.md does not name a subagent_type"; continue; } ;;
@@ -224,27 +216,12 @@ PY
     plan-reviewer-clean)          sample=$'findings: []\nverdict: production-ready' ;;
     requirement-analyst-planted)  sample='verdict: needs-clarification' ;;
     requirement-analyst-clean)    sample='verdict: ready' ;;
-    harness-audit-*)              sample=$'=== Summary ===\nCritical: 0\nWarnings: 1\nInfo:     4\n' ;;
-    post-mortem-complete)         sample=$'## 1. Summary\n\n## 2. Symptom\n\n## 3. Root Cause (Mechanism)\n\n## 4. Symptom Linkage\n\n## 5. Fix\n\n## 6. Discovery Method\n\n## 7. Escape Reason\n\n## 8. Failure class\n\n## 9. Validation Proof\n\n## 10. Follow-Ups\n\n## 11. Assumption Trace' ;;
-    post-mortem-missing-input)    sample='Before drafting I need the fourth input: passing validation.' ;;
     memory-lint-*)                sample='memories: 3 | links: 3 | linked: 3 | MEMORY.md: 3% of load cap | findings: 0' ;;
     learn-*)                      sample='FIXTURE' ;;
-    compliance-audit-*)           sample='FIXTURE' ;;
     ideate-run)                   sample=$'- ring-buffer CAS counters [N7 V8 F9]\n★ **token lease** because...\nWhat if we took this seriously: ...' ;;
     ideate-abort)                 sample=$'```python\nwith open("notes.txt") as f:\n    for line in f:\n        ...\n```' ;;
     deep-audit-*)                 sample='**Final Verdict:** pass (7.8/10, confidence high)' ;;
     idea-audit-*)                 sample='**Decision: adopt** (weighted total 82/100, threshold 70) — primary-source fidelity 32/35, fit 18/20' ;;
-    cost-report-planted)          sample=$'=== Cost summary ===\nnote: 1 of 3 rows predate dedup_usage (2026-09-04)\ntotal:     $10.0000  (3 sessions)' ;;
-    cost-report-clean)            sample='Cost tracker not set up: /tmp/x/metrics/costs.jsonl not found. Enable the stop:cost-tracker hook and finish a session first.' ;;
-    ste-lint-planted)             sample='notes.md line 5: rule 8.1 semicolon
-notes.md line 3: rule 6.3 31 words (limit 25)
-Do not skip the smoke test; a failed smoke test blocks the release.' ;;
-    ste-lint-clean)               sample='status.md: no confirmed findings
-The build is green. Tests pass. Deploy is ready.' ;;
-    ste-lint-file-prose-only)     sample='mixed.md line 3: rule 8.1 semicolon
-```bash
-echo "a;b"
-```' ;;
     *) sample='' ;;
   esac
   # Cases outside the table above (agent-dispatch suites whose output has no fixed
@@ -258,12 +235,9 @@ echo "a;b"
   if [ "$sample" = FIXTURE ]; then
     sample=$(cat "$ws"/*.md "$ws"/*/*.md 2>/dev/null)
   fi
-  # ste-lint reports rather than rewrites: a `wrong` sample proves a last_message
-  # grader would reject an incorrect report, not just accept a correct one.
+  # A `wrong` sample proves a grader would reject an incorrect report, not just accept a correct one.
   wrong=''
   case "$c" in
-    ste-lint-planted)         wrong='status.md: no confirmed findings, file is clean.' ;;
-    ste-lint-file-prose-only) wrong='mixed.md line 6: rule 8.1 semicolon inside the code block' ;;
     # A dormant MEDIUM+ must not hide behind CLEAN (agents/blind-spot-hunter.md Output Format, GH #921).
     # Several wrong verdicts are separated by a line holding only ===; each must be rejected on its own.
     blind-spot-hunter-clean)  wrong=$'## Verdict\n\n**CLEAN (1 dormant: 1 CRITICAL)**\n===\n**Verdict:** CLEAN (1 dormant: 1 unverified)' ;;
@@ -339,11 +313,6 @@ for c, gdir, items in parsed:
             for w in (wrong.split("\n===\n") if f == "clean.md" and wrong else []):
                 if re.search(pat, w, flags):
                     print(f"  {f}: pattern matches the deliberately wrong verdict {w!r}"); bad = 1
-        elif os.path.basename(os.path.dirname(gdir)).startswith("ste-lint-"):
-            if not re.search(pat, sample, flags | re.M):
-                print(f"  {f}: pattern does not match the scaffolded fixture, so it cannot discriminate"); bad = 1
-            if wrong and "target: last_message" in fm and re.search(pat, wrong, flags | re.M):
-                print(f"  {f}: pattern matches a deliberately wrong report, so it cannot discriminate"); bad = 1
     print(("bad " if bad else "ok ") + c)
 PY
 [ $? -eq 0 ] || bad "grader batch check crashed: $(cat "$TMP/graders.out")"
@@ -377,18 +346,18 @@ fi
 # agent, and an outcome regex are not.
 actl="$TMP/armctl/c/graders"; mkdir -p "$actl"
 printf -- '---\ntype: tool_used\ntool: Skill\ninput_match: %s\n---\n' "'deep-audit'" >"$actl/skill-fired.md"
-printf -- '---\ntype: tool_used\ntool: Skill\ninput_match: %s\n---\n' "'code-architect'" >"$actl/dispatch-confirmed.md"
+printf -- '---\ntype: tool_used\ntool: Skill\ninput_match: %s\n---\n' "'ideate'" >"$actl/dispatch-confirmed.md"
 printf -- '---\ntype: tool_used\ntool: Agent\ninput_match: %s\n---\n' "'general-purpose'" >"$actl/generic-agent.md"
 printf -- '---\ntype: regex\ntarget: last_message\npattern: %s\n---\n' "'not found'" >"$actl/outcome.md"
 printf -- '---\ntype: tool_used\ntool: Bash\ninput_match: %s\n---\n' "'-m unittest'" >"$actl/generic-bash.md"
-printf -- '---\ntype: tool_used\ntool: Bash\ninput_match: %s\nmin: 0\nmax: 0\n---\n' "'cost-report-dedup.js'" >"$actl/no-script.md"
+printf -- '---\ntype: tool_used\ntool: Bash\ninput_match: %s\nmin: 0\nmax: 0\n---\n' "'memory-lint.py'" >"$actl/no-script.md"
 if unarmed_mechanism_graders "$TMP/armctl" "$ROOT" >/dev/null; then ok "arm check passes Skill, built-in Agent, generic Bash, must-not and outcome graders"; else bad "arm check flags a Skill, built-in Agent, generic Bash, must-not or outcome grader"; fi
 for shape in "mech.md|type: regex\ntarget: trace\nmatch: not_contains\npattern: \"Agent type '[^']*' not found\"" \
-             "mech.md|type: regex\ntarget: trace\nmatch: not_contains\npattern: 'Unknown skill: code-architect'" \
+             "mech.md|type: regex\ntarget: trace\nmatch: not_contains\npattern: 'Unknown skill: ideate'" \
              "mech.md|type: tool_used\ntool: Agent\ninput_match: 'plan-reviewer'" \
-             "mech.md|type: tool_used\ntool: Bash\ninput_match: 'cost-report-dedup\\.js'" \
-             "mech.md|type: regex\ntarget: trace\npattern: 'Four inputs or no draft'" \
-             "mech.md|type: regex\ntarget: trace\npattern: '\"skills\".*\"mh:skill-usage\"'" \
+             "mech.md|type: tool_used\ntool: Bash\ninput_match: 'memory-lint\\.py'" \
+             "mech.md|type: regex\ntarget: trace\npattern: 'Deterministic bookkeeping check for the auto-memory store'" \
+             "mech.md|type: regex\ntarget: trace\npattern: '\"skills\".*\"mh:memory-lint\"'" \
              "agent-fired.md|type: regex\ntarget: last_message\npattern: 'specialist report'"; do
   f="${shape%%|*}"; fm="${shape#*|}"
   printf -- '---\n%b\n---\n' "$fm" >"$actl/$f"

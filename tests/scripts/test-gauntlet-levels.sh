@@ -3,7 +3,7 @@
 # scripts/gauntlet-plan.sh picks: medium runs only the planned test files, and a
 # level below the plan's is refused before anything runs. The real run-gauntlet.sh runs in a fixture repo
 # with its own rules and two recorder tests (running this repo's test layer here would recurse); only
-# `claude`, check-observer-contract.sh and harness-audit's audit.sh are stubs.
+# `claude`, and check-observer-contract.sh are stubs.
 set -uo pipefail
 unset GAUNTLET_PROGRESS  # a value exported by the caller would change what the rows below see
 HERE="$(cd -P "$(dirname "$0")" && pwd)"
@@ -21,12 +21,11 @@ R=$(fresh_repo); S=$(fresh_tmpdir); M=$(fresh_tmpdir)
 export LEVELS_MARK="$M"
 g() { git -C "$R" "$@"; }
 
-mkdir -p "$R/scripts/_lib" "$R/tests/_lib" "$R/tests/scripts" "$R/skills/meta/harness-audit/scripts" "$R/src"
+mkdir -p "$R/scripts/_lib" "$R/tests/_lib" "$R/tests/scripts" "$R/src"
 cp "$ROOT/scripts/run-gauntlet.sh" "$ROOT/scripts/gauntlet-plan.sh" "$R/scripts/"
 for f in gauntlet-lint.sh gauntlet-progress.sh stray-procs.sh lint-files.py tmp-delete.sh; do cp "$ROOT/scripts/_lib/$f" "$R/scripts/_lib/"; done
 cp "$ROOT/tests/_lib/pipe_into_grep_q.py" "$R/tests/_lib/"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$R/scripts/check-observer-contract.sh"
-printf '#!/usr/bin/env bash\necho audit >>"$LEVELS_MARK/ran"\n' >"$R/skills/meta/harness-audit/scripts/audit.sh"
 # test-b fails under LEVELS_FAIL=1 (GH #814: a failing step); each records what GAUNTLET_PROGRESS it saw.
 for t in a b; do printf '#!/usr/bin/env bash\necho %s >>"$LEVELS_MARK/ran"\necho "${GAUNTLET_PROGRESS-unset}" >>"$LEVELS_MARK/progress-env"\n' "$t" >"$R/tests/scripts/test-$t.sh"; done
 printf '[ -z "${LEVELS_FAIL:-}" ] || { echo "  FAIL: forced"; exit 1; }\n' >>"$R/tests/scripts/test-b.sh"
@@ -35,7 +34,7 @@ echo a >"$R/src/a.txt"; echo d >"$R/docs.md"; echo x >"$R/src/unmapped.txt"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$S/claude"; chmod +x "$S/claude"
 # The lint layer's py_compile leaves __pycache__ behind; keep it out of the fixture's status.
 printf '__pycache__/\n' >"$R/.gitignore"
-g add .gitignore scripts tests skills src docs.md
+g add .gitignore scripts tests src docs.md
 g commit -qm base
 BASE=$(g rev-parse HEAD)
 
@@ -43,10 +42,10 @@ ran() { if [ -f "$M/ran" ]; then LC_ALL=C sort "$M/ran" | tr '\n' ' '; fi; }
 reset() { [ ! -f "$M/ran" ] || tmp_delete "$M/ran"; }
 gauntlet() { out=$(cd "$R" && PATH="$S:$PATH" bash scripts/run-gauntlet.sh "$@" 2>&1); rc=$?; }
 
-# 7. a medium plan (src/a.txt): only test-a runs, with the audit.
+# 7. a medium plan (src/a.txt): only test-a runs.
 echo a2 >>"$R/src/a.txt"; g commit -qam "src change"
 reset; gauntlet --level medium --plan "$BASE"
-if [ "$rc" -eq 0 ] && [ "$(ran)" = "a audit " ]; then ok "medium runs only the planned test file, plus the audit"
+if [ "$rc" -eq 0 ] && [ "$(ran)" = "a " ]; then ok "medium runs only the planned test file"
 else bad "medium rc=$rc ran='$(ran)': $out"; fi
 # Control: the same clean tree, run full, runs both tests, so the row above can fail.
 reset; gauntlet
@@ -76,7 +75,7 @@ if [ "$rc" -eq 0 ] && [ -z "$(ran)" ] && /usr/bin/grep -q '^PASS  lint' <<<"$out
 else bad "low docs rc=$rc ran='$(ran)': $out"; fi
 
 # GH #814: live progress. On (GAUNTLET_PROGRESS=1), each run's progress ends at its own total, computed before
-# any step: full 4 (validate, lint, 2 tests), low on docs 1 (lint), medium 4 (validate, lint, audit, 1 test), and
+# any step: full 4 (validate, lint, 2 tests), low on docs 1 (lint), medium 3 (validate, lint, 1 test), and
 # the two shards' totals sum to 4. Unset with the output captured (no TTY), no progress line at all.
 prog_end() { /usr/bin/grep -E '^gauntlet: [0-9]+/[0-9]+ steps finished' <<<"$out" | sed 's/ steps finished.*//; s/^gauntlet: //'; }
 H=$(g rev-parse HEAD)
@@ -88,7 +87,7 @@ out=$(cd "$R" && PATH="$S:$PATH" GAUNTLET_PROGRESS=1 bash scripts/run-gauntlet.s
 if [ "$rc" -eq 0 ] && [ "$(prog_end)" = 1/1 ]; then ok "progress on: low on docs ends at 1/1"; else bad "low progress rc=$rc end='$(prog_end)': $out"; fi
 H=$(g rev-parse HEAD); echo a3 >>"$R/src/a.txt"; g commit -qam src3
 reset; out=$(cd "$R" && PATH="$S:$PATH" GAUNTLET_PROGRESS=1 bash scripts/run-gauntlet.sh --level medium --plan "$H" 2>&1); rc=$?
-if [ "$rc" -eq 0 ] && [ "$(prog_end)" = 4/4 ]; then ok "progress on: medium with one planned test ends at 4/4"; else bad "medium progress rc=$rc end='$(prog_end)': $out"; fi
+if [ "$rc" -eq 0 ] && [ "$(prog_end)" = 3/3 ]; then ok "progress on: medium with one planned test ends at 3/3"; else bad "medium progress rc=$rc end='$(prog_end)': $out"; fi
 sum=0
 for sh in 1/2 2/2; do
   reset; out=$(cd "$R" && PATH="$S:$PATH" GAUNTLET_PROGRESS=1 GAUNTLET_SHARD=$sh bash scripts/run-gauntlet.sh 2>&1)

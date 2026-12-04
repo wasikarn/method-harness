@@ -254,7 +254,7 @@ else
   bad "NUL field-injection not closed: sid='$SID_INJ' matched='$MATCHED_INJ' cwd='$CWD_INJ' candidate='$CAND_INJ'"
 fi
 
-# --- compliance-audit finding, live-reproduced end-to-end against the real
+# --- audit finding, live-reproduced end-to-end against the real
 # hook: a RAW NUL byte on stdin (not a JSON \u0000 escape -- that already
 # worked, see the test above) used to get silently dropped by
 # `PAYLOAD=$(cat)`'s command substitution before python ever saw it,

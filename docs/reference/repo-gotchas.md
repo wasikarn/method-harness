@@ -9,7 +9,7 @@ layers in parallel: plugin-validate, lint (shell, Python, JSON, whole-tree home-
 every test under `tests/`. Nothing runs it for you: there are no git hooks, no CI and no merge gate
 (owner order, 2026-11-30). Run it on a clean tree before merging a change that can break something.
 
-Gauntlet levels (GH #749): `low` lints the changed files; `medium` adds validate, harness-audit and
+Gauntlet levels (GH #749): `low` lints the changed files; `medium` adds validate and
 only the tests the change can reach; `full` is the whole gauntlet. `bash scripts/run-gauntlet.sh
 --level medium --plan origin/develop` asks `scripts/gauntlet-plan.sh origin/develop` for the level and
 tests of the committed changes since then (uncommitted edits are not planned). The plan maps each
@@ -26,7 +26,7 @@ Under `set -o pipefail`, never pipe a writer into a reader that may stop early: 
 141). Under gauntlet load this flaked the wiring test and other rows, each run naming a different
 file (2026-10-23). Write `grep -q PAT <<<"$out"` or `grep -q PAT <<<"$(cmd)"`.
 `tests/scripts/test-pipefail-grep-q-lint.sh` checks every tracked shell file (a file without
-`pipefail` may be sourced under it, as harness-audit's checks are) with
+`pipefail` may be sourced under it) with
 `tests/_lib/pipe_into_grep_q.py`, which reads shfmt's JSON syntax tree: a line regex and then a
 hand-written lexer each missed sites in review (#578, #597, #598). **The gauntlet needs a shfmt whose
 tree the scanner reads** (macOS: `brew install shfmt`; Linux: `pip install shfmt-py`, never Ubuntu's

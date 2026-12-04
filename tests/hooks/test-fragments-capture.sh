@@ -322,7 +322,7 @@ else
   bad "NUL field-injection not closed: sid='$SID_INJ' tool='$TOOL_INJ' cwd='$CWD_INJ' h1='$H1_INJ' file_path='$FP_INJ'"
 fi
 
-# --- compliance-audit finding, live-reproduced end-to-end against the real
+# --- audit finding, live-reproduced end-to-end against the real
 # hook: a RAW NUL byte on stdin used to get silently dropped by
 # `PAYLOAD=$(cat)`'s command substitution, splicing "foo\0bar" into the
 # different, valid-looking string "foobar" before validation ever saw it --

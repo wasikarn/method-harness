@@ -54,7 +54,6 @@ check("planted copies are caught (not vacuous)", copies(planted) == ["CITATION_R
 
 for rel in ("skills/workflow/idea-audit/scripts/check-verdict.py",
             "skills/review/deep-audit/scripts/check-verdict.py",
-            "skills/review/compliance-audit/scripts/check-verdict.py",
             "skills/workflow/idea-audit/scripts/check-citations.py"):
     r = subprocess.run([sys.executable, os.path.join(ROOT, rel), "--selftest"], capture_output=True, text=True)
     check("%s --selftest exits 0" % rel, r.returncode == 0)

@@ -24,7 +24,7 @@ import sys
 
 
 def _skill_names(root, entries):
-    # Same coverage rule as the loader (harness-audit check 78): the default
+    # Same coverage rule as the loader: the default
     # one-level skills/<name>/ scan, plus each plugin.json `skills` entry,
     # which loads itself when it holds a SKILL.md, else its direct children.
     names = set()

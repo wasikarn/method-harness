@@ -29,7 +29,7 @@ run_hook() {
 echo "=== skill-usage-telemetry hook (PostToolUse: Skill) ==="
 echo ""
 
-payload='{"session_id":"sess-1","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":{"skill":"mh:harness-audit"}}'
+payload='{"session_id":"sess-1","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":{"skill":"mh:memory-lint"}}'
 run_hook "$payload" >/tmp/sut-stdout.$$ 2>/tmp/sut-stderr.$$
 rc=$?
 stdout_content=$(cat /tmp/sut-stdout.$$)
@@ -43,11 +43,11 @@ else
   fail=$((fail + 1))
 fi
 
-if [[ -f "$LOG_FILE" ]] && jq -e '.skill == "mh:harness-audit" and .plugin == "mh" and .session_id == "sess-1"' "$LOG_FILE" >/dev/null 2>&1; then
+if [[ -f "$LOG_FILE" ]] && jq -e '.skill == "mh:memory-lint" and .plugin == "mh" and .session_id == "sess-1"' "$LOG_FILE" >/dev/null 2>&1; then
   echo "  ✅ LOGGED: row has correct skill/plugin/session_id"
   pass=$((pass + 1))
 else
-  echo "  ❌ LOG MISMATCH: expected a row with skill=mh:harness-audit plugin=mh" >&2
+  echo "  ❌ LOG MISMATCH: expected a row with skill=mh:memory-lint plugin=mh" >&2
   fail=$((fail + 1))
 fi
 

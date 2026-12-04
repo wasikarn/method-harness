@@ -31,7 +31,7 @@ claude plugin enable mh@wasikarn                 # from a terminal
 # Restart Claude Code, then once per project you want the harness active in:
 /setup-matt-pocock-skills
 
-/mh:cost-report                                  # smoke test; skills are namespaced /mh:<name>
+/mh:memory-lint                                  # smoke test; skills are namespaced /mh:<name>
 claude plugin list                               # both plugins "enabled"
 ```
 
@@ -62,10 +62,7 @@ score not feel. Keep `docs/METHODOLOGY.md` at or under 4096 bytes.
 
 ## What it ships
 
-- **Skills (13):** `mh:harness-audit` (structural checks), `mh:memory-lint`, `mh:cost-report`,
-  `mh:skill-usage`, `mh:learn`, `mh:model-bench`, `mh:compliance-audit`, `mh:deep-audit`,
-  `mh:idea-audit`, `mh:ideate`, `mh:post-mortem`, `mh:code-architect`, `mh:performance-optimizer`. `ste-lint` exists in the repo
-  and is tested, but `.claude-plugin/plugin.json`'s skills list deliberately excludes it.
+- **Skills (5):** `mh:memory-lint`, `mh:learn`, `mh:deep-audit`, `mh:idea-audit`, `mh:ideate`.
 - **Agents (5):** backend-architect, blind-spot-hunter, ideate-critic,
   plan-reviewer, requirement-analyst. Removed: the silent-failure agent (now a checklist,
   `docs/reference/silent-failure-review.md`, after it failed a blind A/B), and on 2026-11-12
@@ -76,8 +73,7 @@ score not feel. Keep `docs/METHODOLOGY.md` at or under 4096 bytes.
   `matt-code-review` and native `/security-review` instead — reviewers here are
   read-only and never grant `Agent`.
 - **Evals:** `evals/` holds cases in `claude plugin eval`'s native layout: a planted case and a
-  clean control for each of the three review agents (`plan-reviewer`, `blind-spot-hunter`, `requirement-analyst`) and for `harness-audit`, `memory-lint`, `deep-audit`,
-  `post-mortem`, and `cost-report`; a run and an abort case for `ideate`.
+  clean control for each of the three review agents (`plan-reviewer`, `blind-spot-hunter`, `requirement-analyst`) and for `memory-lint` and `deep-audit`; a run and an abort case for `ideate`.
   Recompute the count with `find evals -mindepth 1 -maxdepth 1 -type d ! -name results | wc -l`
   rather than trust a stale literal here. `tests/evals/test-eval-cases.sh` keeps them loadable
   while the runner is early-access gated (`evals/README.md`). No CI wiring — each run is a paid
@@ -87,7 +83,7 @@ score not feel. Keep `docs/METHODOLOGY.md` at or under 4096 bytes.
 - **Stop hooks:** `cost-tracker.sh` (per-session token cost to `~/.local/share/kbg/metrics/costs.jsonl`),
   `memory-audit-commit.sh` (commits a git-backed memory store, opt-in).
 - **Hooks module:** `hooks/mod/cost-ledger.ts` records Claude Code's own cost ledger per turn so
-  `/mh:cost-report` can cross-check its transcript total (CLI 2.1.287+; observer only, no gate) —
+  a reader can cross-check the transcript total (CLI 2.1.287+; observer only, no gate) —
   `docs/reference/cost-ledger-module.md`.
 - **Fragments pointer capture:** invoking upstream's `writing-fragments` skill (in-progress,
   not in the mattpocock-skills plugin's skills list) and then writing to the chosen file records
@@ -103,15 +99,14 @@ score not feel. Keep `docs/METHODOLOGY.md` at or under 4096 bytes.
 | 2 Context compiler | `docs/METHODOLOGY.md` (4 KB map) + `CLAUDE.md` |
 | 3 Tool gateway | none: mh ships no PreToolUse gates (removed 2026-11-30) |
 | 4 Durable state | native auto-memory owns it; mh adds `skills/meta/memory-lint` + `costs.jsonl` |
-| 5 Evidence | `scripts/run-gauntlet.sh` + `skills/meta/harness-audit` (report only), run by hand; maker never grades its own work |
-| 6 Trace + recovery | Claude Code's own transcript is the run trace (tool calls, context loaded, changes made) — mh doesn't duplicate it. `hooks/stop/cost-tracker.sh` adds cost/token accounting on top; `skills/workflow/post-mortem` is the recovery loop, classifying each fix into the article's own four failure classes |
+| 5 Evidence | `scripts/run-gauntlet.sh`, run by hand; maker never grades its own work |
+| 6 Trace + recovery | Claude Code's own transcript is the run trace (tool calls, context loaded, changes made) — mh doesn't duplicate it. `hooks/stop/cost-tracker.sh` adds cost/token accounting on top |
 
 Source: "Harness Engineering: Build a Reliable AI Agent in 6 Layers" (2026-08-30).
 
 ## Development
 
 ```bash
-bash skills/meta/harness-audit/scripts/audit.sh   # structural report, always exits 0
 bash scripts/run-gauntlet.sh                       # validate + lint + every test under tests/
 claude plugin validate . --strict                  # manifest shape only
 ```

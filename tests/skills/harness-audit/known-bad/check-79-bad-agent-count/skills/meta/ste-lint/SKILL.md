@@ -1,3 +1,0 @@
----
-name: ste-lint
----

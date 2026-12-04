@@ -17,7 +17,7 @@
 # backgrounded-test-runner stdin-inheritance hang risk here the way there is
 # for SessionStart under scripts/run-gauntlet.sh. A temp file, not a bash
 # variable: `PAYLOAD=$(cat)` command substitution silently drops embedded
-# NUL bytes (compliance-audit finding, live-reproduced 2026-09-10), which
+# NUL bytes (audit finding, live-reproduced 2026-09-10), which
 # let a NUL-containing session_id get spliced into a different, valid-
 # looking string before scripts/_lib/hook_payload.py's validation ever saw
 # it. A file preserves every byte, NUL included.
@@ -59,7 +59,7 @@ HERE="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # fragments_arm_parse.py: validates session_id via the shared predicate
 # (scripts/_lib/hook_payload.py -- character-class + ./.. rejection,
 # against the untruncated payload, read from $PAYLOAD_FILE so no bash
-# variable capture can drop an embedded NUL first -- compliance-audit
+# variable capture can drop an embedded NUL first -- audit
 # finding, live-reproduced 2026-09-10), matches the skill-invocation regex
 # against `prompt`, and extracts an optional candidate path from whatever
 # follows it in the same prompt. Output: session_id, match flag, cwd,
@@ -78,7 +78,7 @@ rm -f "$PAYLOAD_FILE" 2>/dev/null
 [ "$MATCHED" = "1" ] && [ -n "$SESSION_ID" ] || exit 0
 
 # Base directory: no trailing slash (the symlink-check-defeat lesson
-# handoff-nudge.sh's own compliance-audit round found).
+# handoff-nudge.sh's own audit round found).
 BASE="${TMPDIR:-/tmp}/mh-fragments-arm"
 mkdir -p "$BASE" 2>/dev/null
 [ -d "$BASE" ] || exit 0

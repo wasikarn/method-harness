@@ -1,6 +1,6 @@
 # gauntlet-rules.txt: which gauntlet level and tests a changed path needs (GH #749).
 # Read by scripts/gauntlet-plan.sh. One rule per line:  <path pattern> <level> [test pattern...]
-# Levels: low (lint only), medium (validate, audit, lint and the listed tests), full (everything).
+# Levels: low (lint only), medium (validate, lint and the listed tests), full (everything).
 # Patterns are bash `case` globs, where `*` also matches `/`: `hooks/sensors/*` covers every file below.
 # Every rule that matches a path counts: the path gets the highest of their levels and all their tests.
 # SELF in a test list stands for the changed path itself (a changed test file runs itself).
@@ -26,9 +26,9 @@ hooks/session/fragments-surface.sh          medium tests/hooks/test-fragments-*.
 hooks/session/doctrine-bootstrap.sh         medium tests/hooks/test-doctrine-bootstrap.sh tests/hooks/test-memory-health-nudge.sh
 hooks/session/memory-health-nudge.sh        medium tests/hooks/test-memory-health-nudge.sh
 hooks/session/skill-usage-telemetry.sh      medium tests/hooks/test-skill-usage-telemetry.sh
-hooks/stop/cost-tracker.sh                  medium tests/hooks/test-cost-tracker.sh tests/hooks/test-session-stop.sh tests/skills/test-cost-report.sh tests/evals/test-eval-cases.sh
+hooks/stop/cost-tracker.sh                  medium tests/hooks/test-cost-tracker.sh tests/hooks/test-session-stop.sh tests/evals/test-eval-cases.sh
 hooks/stop/memory-audit-commit.sh           medium tests/hooks/test-memory-audit-commit.sh tests/hooks/test-memory-health-nudge.sh tests/hooks/test-session-stop.sh
-hooks/mod/*                                 medium tests/hooks/test-cost-ledger-module.sh tests/scripts/test-observer-contract.sh tests/skills/test-cost-report.sh
+hooks/mod/*                                 medium tests/hooks/test-cost-ledger-module.sh tests/scripts/test-observer-contract.sh
 
 # Top-level scripts.
 scripts/check-observer-contract.sh medium tests/scripts/test-observer-contract.sh
@@ -40,15 +40,9 @@ skills/*                          medium tests/evals/test*.sh
 agents/*                          medium tests/evals/test*.sh tests/scripts/test-eval-fold.sh
 evals/*                           medium tests/evals/test*.sh tests/scripts/test-eval-fold.sh
 evals/ideate-run/*                medium tests/skills/test-ideate-critic-default.sh
-skills/*/ste-lint/*               medium tests/skills/test-ste-lint.sh
-skills/*/cost-report/*            medium tests/skills/test-cost-report.sh tests/hooks/test-session-stop.sh
-skills/*/skill-usage/*            medium tests/skills/test-skill-usage-report.sh
-skills/*/harness-audit/*          medium tests/skills/harness-audit/test*.sh
 skills/*/learn/*                  medium tests/skills/learn/test*.sh tests/scripts/test-transcript-user-turns.sh tests/skills/test-idea-audit-memory-dir.sh
 skills/*/memory-lint/*            medium tests/skills/memory-lint/test_*.py tests/hooks/test-memory-health-nudge.sh
-skills/*/model-bench/*            medium tests/scripts/test-model-bench.sh
 docs/reference/attack-proposal/*   medium tests/skills/test-brief-contract-keys.sh
-skills/*/compliance-audit/*       medium tests/skills/test-compliance-audit-*.sh tests/skills/test-check-verdict-drift.sh tests/skills/test-brief-contract-keys.sh
 skills/*/deep-audit/*             medium tests/skills/test-deep-audit-*.sh tests/skills/test-check-verdict-drift.sh tests/skills/test-weighted-score.sh tests/scripts/test-citation-exists.sh tests/skills/test-brief-contract-keys.sh
 skills/*/idea-audit/*             medium tests/skills/test-idea-audit-*.sh tests/skills/test-check-verdict-drift.sh tests/skills/test-brief-contract-keys.sh
 skills/*/ideate/*                 medium tests/skills/test-ideate-*.sh
@@ -58,10 +52,8 @@ tests/hooks/test*.sh              medium SELF
 tests/scripts/test*.sh            medium SELF
 tests/skills/test*.sh             medium SELF
 tests/evals/test*.sh              medium SELF
-tests/skills/harness-audit/*      medium tests/skills/harness-audit/test*.sh
 tests/skills/learn/*              medium tests/skills/learn/test*.sh
 tests/skills/memory-lint/*        medium tests/skills/memory-lint/test_*.py
-tests/scripts/fixtures/model-bench/*        medium tests/scripts/test-model-bench.sh
 tests/scripts/fixtures/observer-contract/*  medium tests/scripts/test-observer-contract.sh
 tests/scripts/fixtures/citation-exists/*     medium tests/scripts/test-citation-exists.sh
 tests/mods/*                      medium tests/hooks/test-cost-ledger-module.sh
@@ -70,7 +62,7 @@ tests/mods/*                      medium tests/hooks/test-cost-ledger-module.sh
 .claude-plugin/*                  medium
 
 # Docs and prose. A few docs are read by a test; the rest lint only.
-docs/METHODOLOGY.md               medium tests/skills/test-ste-lint.sh
+docs/METHODOLOGY.md               medium
 docs/reference/operating-model.md medium tests/evals/test-eval-cases.sh tests/evals/test-eval-subjects-doc.sh
 docs/reference/spawn-brief.md     medium tests/scripts/test-isolated-checkout-dispatch.sh
 README.md                         medium tests/evals/test-eval-cases.sh

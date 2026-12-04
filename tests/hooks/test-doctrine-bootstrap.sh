@@ -26,7 +26,7 @@ mkdir -p "$fixture/docs"
 echo "# fixture methodology" > "$fixture/docs/METHODOLOGY.md"
 
 # PATH with only what the script itself needs (cat, basename) and none of
-# python3/jq/node, so the three preflight checks all fire without touching
+# python3/jq, so the preflight checks all fire without touching
 # the real system tools.
 noop_bin=$(mktemp -d)
 ln -s /bin/cat "$noop_bin/cat"

@@ -90,30 +90,13 @@ d.ts alone, because a dispatched subagent could not start `claude -p` when this 
 gate blocked nested sessions): whether `skill.prompt`'s `skill` carries the
 `mh:` prefix (both forms are handled), and that `session.start` fires under `-p`. To probe from a main
 session: copy the repo to a scratch folder, set its `plugin.json` version to `0.0.1` and edit one
-`SKILL.md`, run `claude -p "/mh:cost-report" --plugin-dir <copy> --debug-file <log>` from the
+`SKILL.md`, run `claude -p "/mh:memory-lint" --plugin-dir <copy> --debug-file <log>` from the
 repo, then check for a `loaded` row in `cost-ledger.jsonl` with `mh: "0.0.1"` and the status and
 toast text in the debug log.
 
-## How cost-report reads it
-
-`skills/meta/cost-report/scripts/cost-report-dedup.js` prints one `ledger cross-check:` line: the
-transcript total vs the ledger total over the sessions present in both files, and the gap. It
-recomputes each session's ledger total from the `usd` sequence in file order with the same rule
-and ignores the stored `delta`, which restarts when the module reloads. The rule and the line's
-three cases are in `skills/meta/cost-report/references/data-model.md`, section
-"Gap to Claude Code's own ledger".
-
-It also prints one `module loaded:` line from the load markers: `module loaded: N of M sessions
-since the first load marker (<date>); ...`, where M counts the `costs.jsonl` sessions whose last
-row is at or after the first marker (older sessions predate it) and N those with a marker. With no
-marker at all it prints `module loaded: no load marker (...)`. Marker rows carry no `usd` and are
-not counted in the no-finite-usd warning.
-
 ## When modules are off
 
-Nothing is written, and nothing else changes: no status line, no toast, no marker. cost-report
-prints `ledger cross-check: no ledger data (...)`, not zero and not an error, and the session is
-missing from the `module loaded:` count. Modules are off on CLIs
+Nothing is written, and nothing else changes: no status line, no toast, no marker. Modules are off on CLIs
 before 2.1.287, under `--bare`, `--safe-mode`, `disableAllHooks`, `allowManagedHooksOnly`,
 `allowManagedModsOnly`, in an untrusted workspace, and when Anthropic's remote switch serves off.
 A reload after such a flip drops the module mid-session.

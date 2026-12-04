@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # test-eval-judge-models.sh — exercises scripts/_lib/eval_judge_models.py, the reader of
 # evals/judge-models.tsv (GH #510: per-eval judge model, since `claude plugin eval` only takes a
-# run-wide --judge-model). Checks the real sidecar is valid and names perf-regression-routing ->
-# sonnet, that `for-tag` matches any tag a case carries (as the CLI's --tag does), and that a
+# run-wide --judge-model). Checks the real sidecar is valid, that `for-tag` matches any tag a case carries (as the CLI's --tag does), and that a
 # malformed sidecar is refused rather than silently judged by haiku.
 set -uo pipefail
 HERE="$(cd -P "$(dirname "$0")" && pwd)"
@@ -20,21 +19,6 @@ echo "=== eval_judge_models.py self-test ==="
 python3 "$PY" check >/dev/null 2>&1 \
   && ok "real evals/judge-models.tsv passes check" \
   || bad "real evals/judge-models.tsv fails check: $(python3 "$PY" check 2>&1)"
-
-out=$(python3 "$PY" for-tag performance-optimizer 2>&1)
-[ "$out" = "$(printf 'perf-regression-routing\tsonnet\tBash,Read,Write,Edit,Grep,Glob,Agent,Skill')" ] \
-  && ok "for-tag performance-optimizer: perf-regression-routing judged by sonnet, with its own allowed_tools" \
-  || bad "for-tag performance-optimizer: got '$out'"
-
-out=$(python3 "$PY" for-tag clean 2>&1)
-[ "$out" = "$(printf 'perf-regression-routing\tsonnet\tBash,Read,Write,Edit,Grep,Glob,Agent,Skill')" ] \
-  && ok "for-tag clean: a non-first tag matches too (the CLI's --tag matches any tag)" \
-  || bad "for-tag clean: got '$out'"
-
-out=$(python3 "$PY" for-tag code-architect 2>&1)
-[ -z "$out" ] \
-  && ok "for-tag code-architect: no override, prints nothing" \
-  || bad "for-tag code-architect: got '$out'"
 
 # Fixture evals dir: one case with tags, then each malformed sidecar must fail check.
 mkdir -p "$TMP/evals/demo-case"
@@ -84,6 +68,12 @@ out=$(python3 "$PY" for-tag demo --evals "$TMP/evals" 2>&1)
 [ "$out" = "$(printf 'demo-case\tsonnet\t')" ] \
   && ok "for-tag reads the --evals dir's sidecar" \
   || bad "for-tag --evals: got '$out'"
+out=$(python3 "$PY" for-tag clean --evals "$TMP/evals" 2>&1)
+[ "$out" = "$(printf 'demo-case\tsonnet\t')" ] \
+  && ok "for-tag clean: a non-first tag matches too (the CLI's --tag matches any tag)" \
+  || bad "for-tag clean: got '$out'"
+out=$(python3 "$PY" for-tag no-such-tag --evals "$TMP/evals" 2>&1)
+[ -z "$out" ] && ok "for-tag with no override prints nothing" || bad "for-tag no-such-tag: got '$out'"
 
 # prompt.md is read as UTF-8 whatever the locale (GH #788 review 3): under an ASCII locale a
 # locale-default open() raised on a valid UTF-8 prompt, and under Latin-1 it would accept bytes

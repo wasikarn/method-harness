@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: compliance-audit-wrong-sha
-context:
-  scaffold_script: scaffold.sh

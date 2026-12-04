@@ -64,8 +64,8 @@ print_wrapped() {
 
 while IFS= read -r tag; do
   # Union every allowed_tools list across all cases whose frontmatter tags: carry this tag
-  # anywhere, as the CLI's --tag matches (a case dir's prefix need not be its tag: evals/perf-*
-  # is performance-optimizer), instead of hardcoding a duplicate per-tag list.
+  # anywhere, as the CLI's --tag matches (a case dir's prefix need not be its tag),
+  # instead of hardcoding a duplicate per-tag list.
   # shortcut: inline [a, b] lists only (eval_judge_models.frontmatter_list), upgrade if a case
   # ever uses a YAML block list.
   allow=$(python3 -c "

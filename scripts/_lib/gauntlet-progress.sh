@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gauntlet-progress.sh: live progress for scripts/run-gauntlet.sh (GH #814), on the main process's stderr only.
-# A step is one non-test layer (validate, lint, audit) or one test file. Layers and the test-layer jobs append one
+# A step is one non-test layer (validate, lint) or one test file. Layers and the test-layer jobs append one
 # event line each to $prog ("S <name>" at start, "E <rc> <secs> <name>" at end: one write, O_APPEND, well under
 # PIPE_BUF); progress_watch, in the foreground of the main process before report(), prints them. Plain lines only,
 # each starting "gauntlet: " (never failing:, failed-at:, PASS, FAIL or SKIP, which callers parse), no \r, no ANSI.
@@ -23,7 +23,7 @@ progress_on() {
 progress_total() {
   case "$1" in
     low) echo 1 ;;
-    medium) echo $((3 + $3)) ;;
+    medium) echo $((2 + $3)) ;;
     *) if [ -z "$2" ] || [ "${2%/*}" -eq 1 ]; then echo $((2 + $3)); else echo "$3"; fi ;;
   esac
 }

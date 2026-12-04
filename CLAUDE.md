@@ -6,7 +6,6 @@ Map only: each rule's history and mechanics live in the named `docs/reference/` 
 ## Validation (optional, before merging)
 
 ```bash
-bash skills/meta/harness-audit/scripts/audit.sh   # report only, always exits 0; read the Critical count
 bash scripts/run-gauntlet.sh                       # plugin-validate, lint, every test under tests/
 ```
 

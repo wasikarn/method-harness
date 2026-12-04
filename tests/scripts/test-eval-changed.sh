@@ -21,14 +21,14 @@ trap 'tmp_delete "$TMP"' EXIT
 echo "=== eval-changed self-test ==="
 
 R="$TMP/repo"
-mkdir -p "$R/scripts/_lib" "$R/.claude-plugin" "$R/agents" "$R/skills/x/performance-optimizer" "$R/bin"
+mkdir -p "$R/scripts/_lib" "$R/.claude-plugin" "$R/agents" "$R/skills/x/zz-skill" "$R/bin"
 cp "$ROOT/scripts/eval-changed.sh" "$R/scripts/"
 cp "$ROOT/scripts/_lib/eval-default-enabled.sh" "$ROOT/scripts/_lib/eval_judge_models.py" "$R/scripts/_lib/"
 printf '{\n  "name": "mh",\n  "defaultEnabled": false\n}\n' >"$R/.claude-plugin/plugin.json"
 case_md() { mkdir -p "$R/evals/$1"; printf -- '---\nname: %s\ntags: [%s]\nallowed_tools: [%s]\n---\nprompt\n' "$1" "$2" "$3" >"$R/evals/$1/prompt.md"; }
-# Mirrors evals/perf-*: the dir prefix is not the tag, the bug this test was written for.
-case_md perf-a "performance-optimizer, planted" "Bash, Read, Write"
-case_md perf-b "performance-optimizer, clean" "Edit, Skill"
+# The dir prefix (perf-) is not the tag, the bug this test was written for.
+case_md perf-a "zz-skill, planted" "Bash, Read, Write"
+case_md perf-b "zz-skill, clean" "Edit, Skill"
 case_md backend-architect-a "backend-architect, planted" "Agent, Grep"
 case_md zz-agent-a "zz-agent, clean" "Read"
 case_md other-b "other, zz-agent" "Bash"       # zz-agent is not the first tag: still selected
@@ -38,7 +38,7 @@ case_md zz-staged-a "zz-staged" "Read"
 mkdir -p "$R/evals/zz-bare-a"                   # no allowed_tools, or an empty one: no --allow-tools at all
 printf -- '---\nname: zz-bare-a\ntags: [zz-bare]\n---\nprompt\n' >"$R/evals/zz-bare-a/prompt.md"
 case_md zz-bare-b "zz-bare" ""
-CHANGED="agents/zz-agent.md agents/backend-architect.md agents/zz-bare.md agents/zz-staged.md skills/x/performance-optimizer/SKILL.md"
+CHANGED="agents/zz-agent.md agents/backend-architect.md agents/zz-bare.md agents/zz-staged.md skills/x/zz-skill/SKILL.md"
 for f in $CHANGED; do echo a >"$R/$f"; done
 git -C "$R" init -q && git -C "$R" add agents evals scripts skills .claude-plugin && git -C "$R" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -qm init || { echo "test-eval-changed: fixture commit failed" >&2; exit 1; }
 for f in $CHANGED; do echo b >>"$R/$f"; done
@@ -59,13 +59,13 @@ before=$(shasum "$EC_MANIFEST" | cut -d' ' -f1)
 expect() {
   case "$1" in
     backend-architect) echo "plugin eval . --scaffold --tag backend-architect --runs 1 --no-publish --allow-tools Agent,Grep" ;;
-    performance-optimizer) echo "plugin eval . --scaffold --tag performance-optimizer --runs 1 --no-publish --allow-tools Bash,Edit,Read,Skill,Write" ;;
+    zz-skill) echo "plugin eval . --scaffold --tag zz-skill --runs 1 --no-publish --allow-tools Bash,Edit,Read,Skill,Write" ;;
     zz-agent) echo "plugin eval . --scaffold --tag zz-agent --runs 1 --no-publish --allow-tools Bash,Read" ;;
     zz-bare) echo "plugin eval . --scaffold --tag zz-bare --runs 1 --no-publish" ;;
     zz-staged) echo "plugin eval . --scaffold --tag zz-staged --runs 1 --no-publish --allow-tools Read" ;;
   esac
 }
-TAGS="backend-architect performance-optimizer zz-agent zz-bare zz-staged"
+TAGS="backend-architect zz-skill zz-agent zz-bare zz-staged"
 
 PATH="$R/bin:$PATH" bash "$R/scripts/eval-changed.sh" --run >"$TMP/run.out" 2>"$TMP/run.err" \
   && ok "--run exits 0" || bad "--run exited non-zero: $(cat "$TMP/run.err")"

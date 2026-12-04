@@ -4,16 +4,16 @@
 # tree to lint, pipe it the repo-relative paths, one per line:
 #   git ls-files | run_lint
 # Checks: bash -n and shellcheck -S warning (when installed) on *.sh and git-hooks/*, py_compile on
-# *.py and a JSON parse on *.json (the audit's known-bad fixtures, invalid on purpose, are skipped), and the home-path ban on every listed file. Paths that are not regular files are
+# *.py and a JSON parse on *.json, and the home-path ban on every listed file. Paths that are not regular files are
 # dropped. Exit 1 when any check fails. Bash 3.2.
 _GAUNTLET_LINT_LIB="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 _lint_existing() { local f; while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done; return 0; }
 
-# _lint_pick <awk regex> <paths>: the paths matching the regex, outside the known-bad fixtures, NUL-separated.
+# _lint_pick <awk regex> <paths>: the paths matching the regex, NUL-separated.
 # Write a literal dot as [.]: awk -v processes escapes, so '\.sh$' arrives as '.sh$' (any char).
 _lint_pick() {
-  printf '%s\n' "$2" | awk -v re="$1" 'NF && $0 ~ re && $0 !~ /^tests\/skills\/harness-audit\/known-bad\//' | tr '\n' '\0'
+  printf '%s\n' "$2" | awk -v re="$1" 'NF && $0 ~ re' | tr '\n' '\0'
 }
 
 run_lint() {

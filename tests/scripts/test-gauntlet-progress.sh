@@ -22,8 +22,8 @@ trap '[ -n "$T" ] && tmp_delete "$T"' EXIT
 # 1. totals per level and shard
 check_total() { local got; got=$(progress_total "$1" "$2" "$3"); [ "$got" = "$4" ] && ok "progress_total $1 '${2}' $3 = $4" || bad "progress_total $1 '${2}' $3: got '$got', want $4"; }
 check_total low "" 0 1
-check_total medium "" 11 14
-check_total medium "" 0 3
+check_total medium "" 11 13
+check_total medium "" 0 2
 check_total full "" 90 92
 check_total full 1/4 1 3
 check_total full 2/4 29 29

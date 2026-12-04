@@ -32,8 +32,7 @@ except its Failure modes section, which `SKILL.md` loads before reporting.
 - The host saves the source, not Agent A: a subagent pasting source text through its own
   dispatch prompt would itself break the untrusted-source rule.
 - The scratchpad, never a repo-relative path: an in-repo scratch dir is untracked but not
-  gitignored, trips `skills/meta/harness-audit/scripts/checks/70-stray-top-level-entries-working-tree-clutter.sh`'s
-  allowlist, collides across concurrent sessions, and leaves untrusted text where a later
+  gitignored, clutters the working tree, collides across concurrent sessions, and leaves untrusted text where a later
   session's grep could surface it unlabeled. A per-run `<slug>` avoids a collision when the skill
   runs twice in one session.
 - Raw `curl`, not `WebFetch`: `WebFetch`'s HTML-to-Markdown extraction is lossy, and a

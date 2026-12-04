@@ -1,5 +1,0 @@
-{
-  "name": "mh",
-  "version": "1.0.0",
-  "description": "One computational deny/ask gates (a) plus a SubagentStop verdict-check gate, and more."
-}

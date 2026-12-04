@@ -7,7 +7,7 @@
 # whichever model was last active, is what makes a row's numbers belong to that model
 # alone: a session that switches models gets one row per model actually used, each
 # with that model's own true cumulative tokens/cost. `model_scoped: true` marks rows
-# in this format so a reader (skills/meta/cost-report/SKILL.md) can tell them apart from rows
+# in this format so a reader can tell them apart from rows
 # written by the pre-fix version of this hook, which never carried the field and whose
 # per-row cost was the whole session's cumulative total repriced at the current model.
 # Assumes a response's lines are not split by a task-notification (0 of 63K runs in corpus).
@@ -286,7 +286,7 @@ usage_def='def usage_rec($t; $f):
       f: $f };'
 
 # jq_failed_row <stream> <files>: the sentinel row for a stream whose usage
-# records jq could not read, so mh:cost-report shows a gap, not zero spend.
+# records jq could not read, so a reader shows a gap, not zero spend.
 jq_failed_row() {
   jq -nc --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg sid "$session_id" \
     --arg tp "$transcript" --arg stream "$1" --arg files "$2" \
@@ -482,7 +482,7 @@ if [[ -n "$transcript" && -f "$transcript" ]]; then
   # Sequential duplicates only: this is check-then-write with no lock, and the
   # hook runs async (hooks.json), so two overlapping cost-tracker processes for
   # one session can both pass the check and both append. Observed twice on
-  # 2026-10-06: the duplicate rows were identical and mh:cost-report's dedup
+  # 2026-10-06: the duplicate rows were identical and a reader's dedup
   # left the report unaffected, so no lock yet; add a mkdir lock if that changes.
   marker_dir="$metrics_dir/.markers"
   mkdir -p "$marker_dir" 2>/dev/null
@@ -511,8 +511,7 @@ if [[ -n "$transcript" && -f "$transcript" ]]; then
   # so the wait costs the user nothing; it does widen the overlap window the
   # check-then-write note above describes, which stays harmless because the
   # report keeps only the latest row per key. A turn killed mid-tool gets no
-  # Stop at all, so no wait here can recover it (documented in
-  # skills/meta/cost-report/references/data-model.md).
+  # Stop at all, so no wait here can recover it.
   settle_s="${MH_COST_TRACKER_SETTLE_S:-1}"
   [[ "$settle_s" =~ ^[0-9]+([.][0-9]+)?$ ]] || settle_s=1
   tsize() { wc -c < "$transcript" 2>/dev/null | tr -d ' '; }
@@ -572,7 +571,7 @@ if [[ -n "$transcript" && -f "$transcript" ]]; then
   # <session-id>/subagents/ directory — NOT into the main transcript, which never
   # carries a row with isSidechain:true (verified against a real 15-subagent session,
   # 2026-08-07). Reading only .transcript_path therefore made every subagent's spend
-  # invisible to mh:cost-report. Both halves are now counted and separable by `stream`.
+  # invisible to a reader. Both halves are now counted and separable by `stream`.
   sub_dir="${transcript%.jsonl}/subagents"
   sub_files=()
   if [[ -d "$sub_dir" ]]; then

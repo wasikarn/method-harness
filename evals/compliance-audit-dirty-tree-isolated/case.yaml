@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: compliance-audit-dirty-tree-isolated
-context:
-  scaffold_script: scaffold.sh

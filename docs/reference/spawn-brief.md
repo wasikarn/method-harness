@@ -129,10 +129,7 @@ A subagent normally shares its parent session's live worktree (`docs/reference/b
 "Concurrent sessions") — file-collision risk is handled by FILES YOU OWN discipline and sequential
 dispatch, not filesystem isolation. For a **builder** dispatch that already trips Rule 4's
 validator requirement (2+ files, or adds a test), the dispatcher may instead give it its own
-worktree, reusing `skills/review/compliance-audit`'s existing disposable-worktree pattern
-(`skills/review/compliance-audit/SKILL.md`) rather than inventing a new
-mechanism — the difference is this pilot merges its result back; compliance-audit's verifier
-worktree is always discarded.
+worktree: a disposable `git worktree` whose result this pilot merges back.
 
 1. **Create** (dispatcher, before launching the Agent call): commit any pending edits to files the
    builder needs — `git worktree add ... HEAD` branches from the last **commit**, not the live
@@ -143,7 +140,7 @@ worktree is always discarded.
    committing isn't possible for this dispatch (e.g. a
    half-finished edit should not be committed), the pilot doesn't apply here; use the
    shared-tree model instead. Then `git worktree add <path> -b subagent/<slug> HEAD` — a real
-   branch, not `--detach` like compliance-audit's read-only verifier pin, because this one needs
+   branch, not `--detach`, because this one needs
    somewhere to commit onto. `<path>` under `.claude/worktrees/` (gitignored, matches the
    session-level convention). Record `<base-sha>` = `git -C <path> rev-parse HEAD` right after —
    steps 3 and 4 both use this value.

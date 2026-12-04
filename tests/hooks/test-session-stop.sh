@@ -264,7 +264,7 @@ tmp_delete "$fake_home" "$fake_root" "$fake_repo" "$transcript"
 # Orchestrator-tax split. Claude Code writes the main session to
 # <project>/<session-id>.jsonl and each subagent to its own file under the sibling
 # <project>/<session-id>/subagents/agent-*.jsonl. cost-tracker read only the main
-# file, so every subagent's spend was invisible to /cost-report (verified against a
+# file, so every subagent's spend was invisible to a cost reader (verified against a
 # real 15-subagent session, 2026-08-07: 0 rows with isSidechain:true ever land in the
 # main transcript). Assert both halves are now counted, tagged by `stream`, and that
 # each row carries the turn count + cache_read-per-turn that make the orchestrator's
@@ -466,7 +466,7 @@ tmp_delete "$fake_home" "$transcript" "/tmp/mh-test-jqfail-stderr.$$"
 # H8 (harness gap-audit, 2026-09-20): end-to-end proof that a real transcript
 # run through cost-tracker.sh itself actually populates verify_tokens/
 # verify_cache_read/verify_per_return in costs.jsonl -- restored/adapted from
-# commit 6603c384 (removed by 2cac98c8), which every other cost-report test
+# commit 6603c384 (removed by 2cac98c8), which every other cost test
 # only exercises via pre-fabricated fixture rows, never this emission path.
 # Main transcript: dispatch (Agent tool_use) -> its return as a
 # <task-notification> user line -> two assistant turns (100+0+50, 200+0+80 =
@@ -565,9 +565,9 @@ tmp_delete "$transcript"
 # GH #117: cost-tracker is stateless by design, re-deriving cumulative totals
 # from the full transcript on every Stop -- so if the same Stop event ever
 # fires twice for one turn (transcript unchanged in between), the append had
-# no completion marker to recognize that and would double-write the row. The
-# summarized mh:cost-report is unaffected (it keeps the latest row per session
-# and model key, see skills/meta/cost-report/references/data-model.md); raw-row consumers such
+# no completion marker to recognize that and would double-write the row. A
+# summarizing reader that keeps the latest row per session and model key is
+# unaffected; raw-row consumers such
 # as the CSV mode see the duplicate. Same session_id + same transcript path +
 # same transcript byte size = the identical prior state, not a new turn.
 fake_home=$(mktemp -d)

@@ -2,7 +2,7 @@
 # A checker brief shows the JSON shape its agent must return. A Claude checker only has the
 # brief, not a schema: a key the brief's example leaves out
 # is a key the agent leaves out, and check-verdict.py then rejects a reply that followed the brief
-# to the letter (idea-audit and compliance-audit both omitted contract_version, 2026-11-12).
+# to the letter (idea-audit omitted contract_version, 2026-11-12).
 #
 # The examples are sketches on purpose (`bool`, `<what goes here>`): each check-verdict.py rejects
 # a message that holds two valid verdict objects as ambiguous, so a valid example the agent quoted
@@ -24,12 +24,9 @@ IDEA = ("skills/workflow/idea-audit/references/attacker-output-schema.json",
         "skills/workflow/idea-audit/scripts/check-verdict.py")
 DEEP = ("skills/review/deep-audit/references/checker-output-schema.json",
         "skills/review/deep-audit/scripts/check-verdict.py")
-COMPLIANCE = ("skills/review/compliance-audit/references/verifier-output-schema.json",
-              "skills/review/compliance-audit/scripts/check-verdict.py")
 # brief -> (schema, checker) its reply goes through; None = the brief shows no reply shape.
 PAIRS = {
     "skills/workflow/idea-audit/references/attacker-brief.md": IDEA,
-    "skills/review/compliance-audit/references/verifier-brief.md": COMPLIANCE,
     "docs/reference/attack-proposal/attacker-brief.md": IDEA,
     "docs/reference/attack-proposal/validator-brief.md": DEEP,
     "skills/review/deep-audit/references/whole-picture-brief.md": None,
@@ -171,15 +168,12 @@ def planted(rel, desc, old, new, extra=""):
 
 
 IDEA_BRIEF = "skills/workflow/idea-audit/references/attacker-brief.md"
-VERIFIER = "skills/review/compliance-audit/references/verifier-brief.md"
 planted(IDEA_BRIEF, "a key dropped from the example is caught even when prose still names it",
         '"contract_version": 1, ', "", '\nThe host requires "contract_version".\n')
 planted(IDEA_BRIEF, "a fixed value shown wrong is caught",
         '"contract_version": 1', '"contract_version": 2')
 planted(IDEA_BRIEF, "a key the checker does not know is caught",
         '"pass":', '"confidence": "<high|low>", "pass":')
-planted(VERIFIER, "a nested key dropped from the example is caught",
-        '"output_tail": "<the last lines it printed>"', '"sha2": "<x>"')
 planted("docs/reference/attack-proposal/validator-brief.md",
         "a misspelt key is caught", '"unexpected_files"', '"unexpected_file"')
 

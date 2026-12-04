@@ -907,7 +907,7 @@ def _apply_unguarded(state, plan, applied):
                 shutil.move(src, dst)
                 applied["A"].append({"action": "move", "from": entry["from"], "to": dst})
             except OSError as e:
-                # compliance-audit fix-round 2, 2026-09-20: this fallback was
+                # audit fix-round 2, 2026-09-20: this fallback was
                 # the 3rd of the "3 silent except OSError" sites the plan
                 # named -- still silent even though the move itself succeeds
                 # via os.rename, so a discrepancy in HOW a move landed was

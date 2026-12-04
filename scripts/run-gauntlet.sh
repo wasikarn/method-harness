@@ -17,9 +17,8 @@
 #             (`claude plugin test`). test-run-gauntlet-wiring.sh fails on a tests/<dir>
 #             no layer runs (GH #448).
 # A plain test runner: a person or CI runs it; nothing blocks a commit, push or merge on it.
-# harness-audit is not part of a full run.
 # --level low|medium --plan <base> (GH #749) runs the level scripts/gauntlet-plan.sh <base> picks, before a
-# PR: low lints the changed files; medium adds validate, harness-audit and only the planned tests. A level
+# PR: low lints the changed files; medium adds validate and only the planned tests. A level
 # below the plan's is refused.
 # Live progress (GH #814, scripts/_lib/gauntlet-progress.sh) goes to stderr as plain lines: a step count, a
 # "[done/total pct%] PASS|FAIL <step> (time)" line as each layer or test file finishes, a heartbeat after 30 s
@@ -146,16 +145,10 @@ hook_test_files() {
   fi
   return 0
 }
-# Start order for the test layer, paths on stdin: the slow list first (only those asked for), then the
-# rest by size (`ls -S`, longest job first). Checked by tests/scripts/test-run-gauntlet-wiring.sh.
-# shortcut: a hand list, not timings; add a file when a GAUNTLET_PROGRESS=1 run shows it ending last.
+# Start order for the test layer, paths on stdin: by size (`ls -S`, longest job first).
+# Checked by tests/scripts/test-run-gauntlet-wiring.sh.
 start_order() {
-  local slow="tests/skills/harness-audit/test-harness-audit.sh"
-  xargs ls -S | awk -v slow="$slow" '
-    BEGIN { n = split(slow, s, " "); for (i = 1; i <= n; i++) want[s[i]] = i }
-    $0 in want { first[want[$0]] = $0; next }
-    { rest[++r] = $0 }
-    END { for (i = 1; i <= n; i++) if (i in first) print first[i]; for (i = 1; i <= r; i++) print rest[i] }'
+  xargs ls -S
 }
 # --level medium runs only the plan's tests (GH #749).
 if [ "$level" = medium ]; then hook_test_files() { printf '%s\n' "$plan_tests"; }; fi
@@ -169,7 +162,7 @@ run_hook_tests() {
   # Test files run in parallel (GAUNTLET_JOBS, default 4 locally, 1 when CI is
   # set), each with its own output file, then print in glob
   # order so the log reads the same as a serial run. Longest jobs start first
-  # (start_order: a short slow list, then `ls -S`), so they do not queue behind the cheap files.
+  # (start_order: `ls -S`), so they do not queue behind the cheap files.
   # Kept at 4, not nproc: the box is shared and timing rows (GH #158) fail under
   # heavy load. CI stays serial: its runner is slower with fewer cores, and the
   # 8 s rows already have only ~1.1x margin there; 4 concurrent files timed one out.
@@ -208,13 +201,12 @@ run_hook_tests() {
 . "$ROOT/scripts/_lib/stray-procs.sh"
 stray_procs_report
 
-p3="" p4=""
+p3=""
 p1="" p2=""
 if [ "$level" != full ]; then
   printf '%s\n' "$plan" | sed -n 's/^changed: //p' | progress_layer lint run_lint & p2=$!
   if [ "$level" = medium ]; then
     progress_layer validate run_validate_all & p1=$!
-    progress_layer audit bash skills/meta/harness-audit/scripts/audit.sh . & p4=$!
     [ -z "$plan_tests" ] || { run_hook_tests >"$LOG/tests" 2>&1 & p3=$!; }
   fi
 else
@@ -229,7 +221,7 @@ fi
 # a fork from the main shell on a finished layer's reused pid would change what report()'s `wait` reads.
 if progress_on; then
   ( [ "$level" = low ] && ntests=0 || ntests=$(hook_test_files | awk NF | wc -l | tr -d ' ')
-    progress_watch "$(progress_total "$level" "$shard" "$ntests")" "$p1" "$p2" "$p3" "$p4" )
+    progress_watch "$(progress_total "$level" "$shard" "$ntests")" "$p1" "$p2" "$p3" )
 fi
 
 fail=0
@@ -247,7 +239,6 @@ report() {
 report validate "$p1"
 report lint "$p2"
 report tests "$p3"
-[ "$level" != medium ] || report audit "$p4"
 if [ "$fail" -eq 0 ]; then
   echo "gauntlet: all layers passed"
 else

@@ -15,7 +15,7 @@ crosses into bash: bash command substitution unconditionally strips
 trailing newlines and silently drops embedded NUL bytes, so a value like
 "foo\\n" or "foo\\x00bar" would otherwise pass a bash-side regex as a
 mangled "foo"/"foobar". This only holds if the raw payload bytes reach this
-module without first passing through a bash variable -- compliance-audit
+module without first passing through a bash variable -- audit
 finding, live-reproduced (2026-09-10): fragments-arm.sh and
 fragments-capture.sh used to capture stdin into a bash variable
 (`PAYLOAD=$(cat)`) before piping it here, which already dropped an embedded

@@ -5,8 +5,7 @@ pattern-match against. Prose guidance, not a gate; the mechanical checks are nam
 
 ## 1. Tool scoping: explicit allowlist, least privilege
 
-Every agent declares `tools:` as an explicit allowlist (`harness-audit` check 09, CRIT when
-missing). Read-only reviewers and analysts (`backend-architect`, `blind-spot-hunter`,
+Every agent declares `tools:` as an explicit allowlist. Read-only reviewers and analysts (`backend-architect`, `blind-spot-hunter`,
 `requirement-analyst`) get `Read`, `Grep`, `Glob`, and
 usually `Bash` for `git log`/`git diff` inspection (read-only by discipline, not by tool grant);
 never `Write`/`Edit` (check 32). An agent that must mutate files adds `Write`/`Edit`; none
@@ -129,9 +128,7 @@ the plugin ships no preload-only skills.
 8. If it ends in a single flat status line meant for a scrolling terminal: put the verdict last
    (item 9); a top-down artifact leads with it instead. A structured multi-field report follows
    its own analysis order instead — item 9 doesn't apply.
-9. Run `bash skills/meta/harness-audit/scripts/audit.sh`; checks 04, 09, 24, 41, 54
-   touch new agents directly; check 29 flags over-forceful imperatives in a `description:` only
-   (INFO), so the body is covered by item 10, not the audit.
+9. Run `bash scripts/run-gauntlet.sh`; the over-forceful-imperative rule for the body is item 10.
 10. Name the check, not the intensity. Write "run the tests covering the changed behavior and
     report what was not checked", never "verify everything thoroughly" or "CRITICAL: you MUST use
     <tool>". Current models follow instructions literally and over-trigger on blanket or
