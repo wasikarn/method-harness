@@ -81,7 +81,7 @@ ban reading a saved copy of the source from disk (Phase 1 below).
 
 ## Phase 1: Two isolated analysts
 
-Dispatch 2 parallel `general-purpose` Agent calls (not `Explore`). Isolation invariant: each sees
+Dispatch 2 parallel `general-purpose` Agent calls (not `Explore`), each with `effort: "high"`. Isolation invariant: each sees
 only the source and its own frame, never the other's output.
 
 **The host saves the source before dispatching Phase 1** (never Agent A): load
@@ -110,7 +110,7 @@ before Phase 2 sees the reports.
 
 ## Phase 2: One adversarial attacker
 
-Dispatch one `general-purpose` agent, carrying `references/attacker-brief.md` as its full prompt —
+Dispatch one `general-purpose` agent with `effort: "high"` on the Agent call, carrying `references/attacker-brief.md` as its full prompt —
 **not** the `plan-reviewer` agent (`${CLAUDE_SKILL_DIR}/../../../agents/plan-reviewer.md`). It has no sandbox: capture `git status --porcelain` before and after,
 and any diff is a violation. Validation steps: `references/claude-attacker.md`; **load it before
 dispatching.**
@@ -137,7 +137,7 @@ treated as a missing citation. `checked[]` must hold at least one independently 
 with a real citation **regardless of `pass`/`findings`**.
 
 **On a reject** (exit 1, an empty or malformed message, a refusal in prose), dispatch the agent
-once more with the same brief.
+once more with the same brief and `effort: "high"`.
 
 **If the attacker fails to return a valid verdict, or every finding fails the citation-shape check**, Phase 3 marks the
 adversarial criterion `insufficient evidence` (never scores it as a passed check silently).

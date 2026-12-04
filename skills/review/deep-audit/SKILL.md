@@ -101,7 +101,7 @@ printf '%s\n' <scope paths> | python3 "${CLAUDE_SKILL_DIR}/scripts/scope-fingerp
 ```
 `$MANIFEST` is a file outside the repo (a fresh `mktemp`), so it never lands in scope itself.
 
-**Dispatch** a Claude `general-purpose` agent with the brief (not `Explore`, which reads excerpts and does not audit); contract and validation:
+**Dispatch** a Claude `general-purpose` agent with the brief and `effort: "high"` on the Agent call (not `Explore`, which reads excerpts and does not audit); contract and validation:
 `references/claude-checker.md`, **loaded first**. The brief's no-mutation line is not an
 unqualified "read-only, guaranteed".
 
@@ -122,7 +122,7 @@ false` result **with real, evidenced findings is a successful run that found pro
 a failure.
 
 **On any other outcome** (a reject, an empty or malformed message, a refusal in prose), dispatch
-the agent once more with the same brief.
+the agent once more with the same brief and `effort: "high"`.
 
 **Re-fingerprint after the checker returns:**
 ```
@@ -187,7 +187,7 @@ step 5 re-runs it. Skip only when step 4 fixed 0 defects, or its 1 fix was fully
 else reads what it changed) — step 3's checker already covers a fully-local single fix
 point-by-point. Why the trigger is not a bare fix count: `references/rationale.md`.
 
-Dispatch `blind-spot-hunter` (`Agent` tool, reuse — do not write a new agent for this) against
+Dispatch `blind-spot-hunter` (`Agent` tool with `effort: "high"`, reuse — do not write a new agent for this) against
 the **combined delta**: every file step 1 put in scope, unioned with every fix commit from step
 4, framed as a system-level challenge, not a repeat of step 3. `references/whole-picture-brief.md`
 — how to frame that brief, and what to report if the dispatch fails. **Load before dispatching
