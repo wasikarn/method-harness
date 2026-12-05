@@ -1,6 +1,17 @@
 # deep-audit: step 6 whole-picture brief and failed dispatch
 
-Moved from `SKILL.md` step 6 unchanged.
+Read when step 4 fixed at least one defect: the trigger below decides whether step 6 runs.
+
+## Trigger
+
+Run step 6 when step 4 fixed 2+ defects, OR fixed exactly 1 defect whose change touched a
+function, early-exit path, return value, or emitted string that other code, a test, or an
+out-of-scope consumer reads. Count defects, not changes: a code change and the test that pins it
+are one fix. A test of the very behaviour the fix changes (new from step 4 or already there) is
+not a reader; step 5 re-runs it. Skip only when step 4 fixed 0 defects, or its 1 fix was fully
+local (nothing else reads what it changed): step 3's checker already covers a fully local single
+fix point-by-point. Why the trigger is not a bare fix count: `rationale.md`. Reuse
+`blind-spot-hunter`; do not write a new agent for this.
 
 ## Framing the brief
 

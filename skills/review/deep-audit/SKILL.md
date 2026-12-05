@@ -9,7 +9,7 @@ effort: xhigh
 
 Audit everything implemented or changed in this session as if someone else built it. The
 session output is a set of claims; each one is true only once evidence outside the model's own
-memory says so.
+memory says so. Every Agent call below passes `effort: "high"`.
 
 **In Codex.** Read `references/codex.md` first.
 
@@ -23,204 +23,117 @@ git log --oneline --since="<session start>"        # or <first-sha>^..HEAD
 git diff <first-sha>^..HEAD --stat; git status --porcelain
 ```
 
-Uncommitted-only work is the diff alone. Add files edited outside git (memory store, settings,
-sibling repos) by name. When the session worked from a plan's file list, re-sweep every tracked
-file with a fresh grep for the changed names and paths: the plan's list is a claim about which
-files were affected, not the set itself. Then read the diff and trace how the pieces work
-together end to end, noting assumptions, implicit behaviour, and anything the session claimed
-but never ran. Done when every changed file is listed with the session's claim about it and
-your own note on it.
+Uncommitted-only work is the diff alone; add files edited outside git (memory store, settings,
+sibling repos) by name. A plan's file list is a claim: re-sweep tracked files with a fresh grep
+for the changed names and paths. Trace the diff end to end, noting assumptions, implicit
+behaviour, and anything claimed but never run. Done when every changed file is listed with the
+session's claim and your own note.
 
 ## 2. Score the baseline on the fixed rubric
 
-Score each dimension 0–10 from evidence. Same rubric every run, so runs compare.
+Score each dimension 0–10 from evidence, same rubric every run so runs compare.
 
 | dimension | weight | evidence that earns the score |
 |---|---|---|
 | Correctness | 3 | tests, checks, or a reproduced command exit code |
 | Completeness | 2 | every item of the request traced to a file or an explicit "left out" |
-| Claim accuracy | 2 | each claim in commits, docs, and replies re-run or re-read |
+| Claim accuracy | 2 | each claim in commits, docs, and replies re-run or re-read; scored on whether it was true when made |
 | Regression safety | 2 | gauntlet or equivalent green; sibling callers of changed code checked |
 | Simplicity | 1 | no abstraction, file, or line without a caller or a reader |
 
-Evidence is read in the operating-model order: deterministic result, then this run's
-trajectory, then rollback history, then model confidence last. A dimension with no evidence is
-marked **insufficient evidence** and passed through as such; a guessed score is worse than none
-(Rule 5).
-
-The model scores each dimension and writes reasons; method-harness's `scripts/_lib/weighted-score.py`
-does the arithmetic — the weighted total, the pass/fail call, and the "insufficient evidence"
-renormalization — so a wrong hand sum can never reach a Final Verdict:
-```
-python3 "${CLAUDE_SKILL_DIR}/../../../scripts/_lib/weighted-score.py" <<< '{"scores": [
-  {"id": "correctness", "score": <0-10>, "max": 10, "weight": 3, "insufficient": <bool>},
-  {"id": "completeness", "score": <0-10>, "max": 10, "weight": 2, "insufficient": <bool>},
-  {"id": "claim_accuracy", "score": <0-10>, "max": 10, "weight": 2, "insufficient": <bool>},
-  {"id": "regression_safety", "score": <0-10>, "max": 10, "weight": 2, "insufficient": <bool>},
-  {"id": "simplicity", "score": <0-10>, "max": 10, "weight": 1, "insufficient": <bool>}
-], "floorPct": 0.5, "passThreshold": 7.0, "perturb": 0.20}'
-```
-`perturb` and the `insufficient` flag: `references/scoring.md`, read when the output shows
-`sensitivity.verdictStable: false` or any dimension flagged `insufficient`.
-`pass` in the output is `total >= 7.0` with no scored dimension under 50% of its own max (`5`);
-report `belowFloor` and any insufficient-evidence dimensions to the operator either way. **The
-script fails closed:** malformed input (a missing field, a non-numeric score, or every dimension
-flagged insufficient) exits non-zero with a reason on stderr — treat that as a hard `fail`,
-never as license to fall back to computing the total by hand.
-
-Claim accuracy is scored on whether the claim was true when made; later evidence that makes it
-true is separate current-state work.
+Read evidence in the operating-model order: deterministic result, this run's trajectory,
+rollback history, model confidence last. A dimension with no evidence is **insufficient
+evidence**, never a guessed score (Rule 5). The model writes scores and reasons;
+`scripts/_lib/weighted-score.py` does the arithmetic, pass/fail and renormalization. **Load
+`references/scoring.md` before scoring**: the exact call, floors, and fail-closed exits.
 
 ## 3. Hunt gaps with a fresh-context checker
 
-The skill dir is a symlink, so the Read tool cannot follow a `${CLAUDE_SKILL_DIR}/../../../docs/...`
-path; open it as `realpath "${CLAUDE_SKILL_DIR}/../../../docs/reference/<file>"` first.
+The maker never grades its own work (`operating-model.md`). **Load `references/claude-checker.md` first**: the brief's
+contents, what it withholds, and the verdict contract. When the artifact describes a third-party
+tool, or you prime the brief with a claim you can name, also read
+`references/third-party-and-priming.md`. The skill dir is a symlink: open a `../../../docs/...`
+path through `realpath "${CLAUDE_SKILL_DIR}/../../../docs/reference/<file>"`.
 
-The maker never grades its own work (`${CLAUDE_SKILL_DIR}/../../../docs/reference/operating-model.md`). Build the checker's
-brief in the `${CLAUDE_SKILL_DIR}/../../../docs/reference/spawn-brief.md` shape, with **only step 1's scope list** (the
-changed paths and the commit range/diff to review) and this task's framing: assume the session
-is complacent; find what it missed across correctness, edge cases, failure modes, hidden
-assumptions, regressions, missing checks, consistency between files (doc versus code, two docs
-disagreeing), and drift between intent and code; every finding cites one checkable fact (a
-`path:line`, or a backticked command). **Withhold step 1's own per-file claims/notes and step 2's rubric scores** —
-the checker re-derives its own read of the diff from the artifact itself, never from the
-orchestrator's already-formed opinion of it (the CoVe "joint" failure mode; why each step-3 rule
-exists: `references/rationale.md`, not needed to run). Add one line to the brief itself: this run
-is investigation-only — reading files and running read-only commands (`git log`, `git diff`,
-`cat`, `rg`) is expected and required.
+**Fingerprint scope** with `scripts/scope-fingerprint.py`: snapshot before dispatch, compare
+after; drift means rebuild scope from git and re-run once (`references/scope-fingerprint.md`).
 
-When the artifact describes a third-party tool, or when you prime the brief with a claim you can
-name, read `references/third-party-and-priming.md` before dispatch.
-
-**Fingerprint scope before dispatch.** For every path step 1 put in scope (committed-diff files,
-any staged/untracked/uncommitted files, any named out-of-git file — memory store, settings),
-record whether it exists and, if so, a content hash of its bytes on disk. Pipe the paths, one per
-line, to the script, which writes the manifest:
-```
-printf '%s\n' <scope paths> | python3 "${CLAUDE_SKILL_DIR}/scripts/scope-fingerprint.py" snapshot "$MANIFEST"
-```
-`$MANIFEST` is a file outside the repo (a fresh `mktemp`), so it never lands in scope itself.
-
-**Dispatch** a Claude `general-purpose` agent with the brief and `effort: "high"` on the Agent call (not `Explore`, which reads excerpts and does not audit); contract and validation:
-`references/claude-checker.md`, **loaded first**. The brief's no-mutation line is not an
-unqualified "read-only, guaranteed".
+**Dispatch** a Claude `general-purpose` agent (not `Explore`, which reads excerpts and does not
+audit) with the brief and `effort: "high"`.
 
 **Accept the result only if all of:** the agent's raw final message validates through
-`scripts/check-verdict.py` (the six fields `{contract_version, pass, findings[], checked[], scope_ok,
-unexpected_files[]}`,
-**`checked[]` non-empty**, citation-shaped `evidence`):
+`scripts/check-verdict.py` (six fields `{contract_version, pass, findings[], checked[], scope_ok,
+unexpected_files[]}`, **`checked[]` non-empty**, citation-shaped `evidence`), and it shows real
+review evidence (cited findings or a legitimate zero-findings pass) without saying it could not
+finish:
 ```
 python3 "${CLAUDE_SKILL_DIR}/scripts/check-verdict.py" <<< "$AGENT_FINAL_MESSAGE"
 ```
-Exit 0 = accept; exit 1 = reject; exit 2 = a `NEEDS-DECISION`
-escalation, surfaced to the operator as an open question (its meaning:
-`references/claude-checker.md`).
-The result also shows real review evidence — findings that each cite one checkable fact, or an explicit, legitimate
-zero-findings pass (see below) — and does not state or imply it couldn't or didn't complete the
-review. Schema-valid JSON that still refuses in prose is not review evidence. A `pass:
-false` result **with real, evidenced findings is a successful run that found problems** — never
-a failure.
+Exit 0 = accept; exit 1 = reject; exit 2 = a `NEEDS-DECISION` escalation, surfaced to the
+operator as an open question. `pass: false` **with evidenced findings is a successful run**.
 
 **On any other outcome** (a reject, an empty or malformed message, a refusal in prose), dispatch
 the agent once more with the same brief and `effort: "high"`.
 
-**Re-fingerprint after the checker returns:**
-```
-python3 "${CLAUDE_SKILL_DIR}/scripts/scope-fingerprint.py" compare "$MANIFEST"
-```
-Exit 0 means scope is stable; exit 1 prints a `changed:`/`appeared:`/`disappeared:` line per drifted
-path; exit 2 (manifest missing, unreadable or empty) counts as unstable. Any drift means a concurrent
-session touched scope mid-check: rebuild scope from git and re-run the checker once.
+**No valid result, or still unstable after that retry, hard-forces the Final Verdict to fail,
+reason "verification incomplete"**, over any rubric total. Say this means the audit could not
+verify the work, not that the work is wrong.
 
-**If the checker fails to produce a valid result, or the manifest is still unstable after
-that retry**, this is not a soft note: it hard-forces the Final Verdict below to **fail,
-reason "verification incomplete"** — overriding whatever step 2's rubric total would otherwise
-say. Say plainly this means the audit
-couldn't verify the work, not that the work is wrong — the two are different claims.
-
-**Check the citations exist (report-only).** `check-verdict.py` checks a cite's shape, not that it
-points anywhere. Save its accepted stdout to `$VERDICT`, then:
+**Check the citations exist (report-only).** Save the accepted stdout to `$VERDICT`, then:
 ```
 git diff --name-only --no-renames <first-sha>^ > "$DIFFPATHS"
 python3 "${CLAUDE_SKILL_DIR}/../../../scripts/_lib/citation_exists.py" --root <repo-root> --diff-paths "$DIFFPATHS" "$VERDICT"
 ```
-Report "N of M citations exist" (never "verified") under Final output item 4. It never changes `pass`
-and never drops a finding. Labels, roots, a `missing` cite: `references/citation-check.md`.
+Report "N of M citations exist" (never "verified") under Final output item 4. It
+never changes `pass` and never drops a finding. Labels, roots, a `missing` cite: `references/citation-check.md`.
 
-Reconcile its findings with your own. A finding survives only with a concrete trigger; a
-speculative "consider X" is dropped. Rank survivors by severity, impact, likelihood, confidence,
-and effort. Zero survivors is a valid result: an already-high baseline is a legitimate baseline,
-and only evidence separates "nothing worth fixing" from "under-audited".
+Reconcile with your own findings. A finding survives only with a concrete trigger; drop a
+speculative "consider X". Rank survivors by severity, impact, likelihood, confidence, effort.
+Zero survivors is valid; only evidence separates "nothing worth fixing" from "under-audited".
 
 ## 4. Fix
 
-Apply every ranked finding that is inside the session's scope, then report what was applied. A
-finding that is out of scope or needs its own decision is reported, not applied. Zero fixes also
-skips step 6 (it needs a landed fix to check): go straight to step 7 with the baseline as both
-scores.
-
-Each fix names its failure class (Rule 3: missing_context, bad_tool_contract, missing_guardrail,
-weak_verification) and lands test-first where a test can express it: the new test is red on the
-pre-fix code and green after, and that red run is part of the evidence. Every change carries a
-quality rationale; a change that only moves the score is left out.
+Apply every ranked finding inside the session's scope; report, not apply, one that is out of
+scope or needs its own decision. Each fix names its failure class (Rule 3: missing_context,
+bad_tool_contract, missing_guardrail, weak_verification), lands test-first where a test can
+express it (red on pre-fix code is part of the evidence), and carries a quality rationale; a
+change that only moves the score is left out. Zero fixes: skip to step 7, baseline as both scores.
 
 ## 5. Re-verify
 
-- Re-run the tests and checks the fixes touch, plus the repo gate (`scripts/run-gauntlet.sh` or
-  the project's equivalent).
-- Check each fix's own mechanism for a new regression before scoring its dimension resolved: a
-  fix for one problem can reopen another, and a test that only documents the new behaviour
-  hides that. Close a self-inflicted regression in the same pass when it is cheap.
-- When any fix touched 2+ files or a test, re-run step 3's checker once over the union of all
-  fixes (Rule 4), not one dispatch per fix.
-- A fix in a hook or an installed skill file is correct in the repo before it protects a session: the
-  running copy (the installed link or copy, a restarted session) is a separate claim; say which one the
-  evidence covers.
+- Re-run the tests and checks the fixes touch, plus the repo gate (`scripts/run-gauntlet.sh` or equivalent).
+- Check each fix's mechanism for a new regression before scoring its dimension resolved; a test that
+  only documents the new behaviour hides one. Close a cheap self-inflicted regression in the same pass.
+- When any fix touched 2+ files or a test, re-run step 3's checker once over the union of all fixes (Rule 4).
+- A fix in a hook or installed skill file is correct in the repo before it protects a session; say
+  whether the evidence covers the repo or the running copy.
 
 ## 6. Whole-picture adversarial challenge (when step 4's fixes can interact)
 
-Trigger: step 4 fixed 2+ defects, OR fixed exactly 1 defect whose change touched a function,
-early-exit path, return value, or emitted string that other code, a test, or an out-of-scope
-consumer reads. Count defects, not changes: a code change and the test that pins it are one fix.
-A test of the very behaviour the fix changes (new from step 4 or already there) is not a reader;
-step 5 re-runs it. Skip only when step 4 fixed 0 defects, or its 1 fix was fully local (nothing
-else reads what it changed) — step 3's checker already covers a fully-local single fix
-point-by-point. Why the trigger is not a bare fix count: `references/rationale.md`.
-
-Dispatch `blind-spot-hunter` (`Agent` tool with `effort: "high"`, reuse — do not write a new agent for this) against
-the **combined delta**: every file step 1 put in scope, unioned with every fix commit from step
-4, framed as a system-level challenge, not a repeat of step 3. `references/whole-picture-brief.md`
-— how to frame that brief, and what to report if the dispatch fails. **Load before dispatching
-step 6.**
-
-Handle the pass's findings and a clean or failed result by `references/whole-picture-results.md`,
-read when the pass returns.
+Run when step 4 fixed 2+ defects, or 1 whose change something else reads; skip on 0 fixes or 1
+fully local fix (exact trigger: `references/whole-picture-brief.md`). Dispatch the existing
+`blind-spot-hunter` agent with `effort: "high"` against the **combined delta** (step 1's scope
+plus every step 4 fix commit). **Load that brief file before dispatching**, and
+`references/whole-picture-results.md` when it returns.
 
 ## 7. Re-score on the same rubric
 
-Report before, after, absolute delta, and percentage, per dimension and overall. When a baseline
-is zero or near it, give the absolute delta and say the percentage is not meaningful.
-
-An improvement counts only when post-change evidence beats the baseline on the predefined
-criteria. If the score did not move, say so and say why.
+Report before, after, absolute delta and percentage per dimension and overall (near a zero
+baseline, delta only). Only post-change evidence beating the baseline counts; say why when unmoved.
 
 ## Final output
 
-Line one is the **Final Verdict**: pass or fail against the threshold in step 2, with the
-reason and a confidence level, stated plainly — check step 3's hard-fail override first; when it
-fires, it wins regardless of the step-2 total. The total and the pass/fail call are copied from
-`weighted-score.py`'s output, never computed by hand. When `sensitivity.verdictStable` is `false`,
-append a fragility clause **after** the pass/fail word — e.g. "pass (7.3/10, confidence high;
-fragile — range [6.9, 7.6] under ±20% weight perturbation)" — never before it, so the existing
-grader contract (`Final Verdict… (pass|fail)`) keeps matching. Then:
+Line one is the **Final Verdict**: pass or fail with reason and confidence. Step 3's hard-fail
+override wins over the total; total and pass/fail are copied from `weighted-score.py`. When
+`sensitivity.verdictStable` is `false`, add the fragility clause **after** the pass/fail word
+(`references/scoring.md`). Then:
 
 1. Baseline score (per dimension, weighted total)
-2. Findings, each marked by source (step 3's checker, step 6's whole-picture pass when it ran, or your own)
+2. Findings, each marked by source (step 3's checker, step 6's pass when it ran, or your own)
 3. Changes made, each with its failure class
 4. Verification evidence (commands and exit codes)
 5. Final score and before → after
 6. Remaining risks, **insufficient evidence** dimensions, and the scope boundary: the audit
    covers the diff it was pointed at, not the neighbourhood around it
 
-The report is evidence-backed proof of whether the work improved, written for a reader who
-did not watch the session.
+Write it for a reader who did not watch the session.

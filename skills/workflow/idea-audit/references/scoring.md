@@ -14,6 +14,21 @@ actually have the need), and `blast-radius/reversibility` (cost if adopted and w
 an axis only with the justification clause above. Anchor every axis's score band with one worked
 example per level (what a 3 looks like vs an 8 for *this* source), not a bare number.
 
+## The call
+
+The model scores each axis and writes reasons; the script does the arithmetic and both floor checks:
+```
+python3 "${CLAUDE_SKILL_DIR}/../../../scripts/_lib/weighted-score.py" <<< '{"scores": [
+  {"id": "<axis-id>", "score": <0-max>, "max": <axis-own-max>, "weight": <w>, "insufficient": <bool>},
+  ...
+], "floorPct": 0.40, "passThreshold": <stated threshold>, "primaryId": "<primary-source-fidelity axis id>"}'
+```
+`total` renormalizes over axes that actually scored (an `insufficient` axis leaves numerator and
+denominator). `belowFloor` lists axes strictly below 40% of their own max (`<`, not `<=`):
+trigger (2) below. `primaryWeightOk` confirms the primary axis's weight is *strictly* the largest.
+Pass Phase 3's stated threshold as `passThreshold`: the script's `pass` is the artifact's
+PASS/FAIL, and a tripped floor forces FAIL.
+
 ## Fatal-weakness floor
 
 **Fatal-weakness floor — two triggers:** (1) **the source side is entirely `insufficient
