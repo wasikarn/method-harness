@@ -37,7 +37,7 @@ Score each dimension 0–10 from evidence, same rubric every run so runs compare
 |---|---|---|
 | Correctness | 3 | tests, checks, or a reproduced command exit code |
 | Completeness | 2 | every item of the request traced to a file or an explicit "left out" |
-| Claim accuracy | 2 | each claim in commits, docs, and replies re-run or re-read; scored on whether it was true when made |
+| Claim accuracy | 2 | each claim in commits, docs, and replies re-run or re-read; scored on whether it was true when made (later evidence is current-state work) |
 | Regression safety | 2 | gauntlet or equivalent green; sibling callers of changed code checked |
 | Simplicity | 1 | no abstraction, file, or line without a caller or a reader |
 
@@ -58,8 +58,7 @@ path through `realpath "${CLAUDE_SKILL_DIR}/../../../docs/reference/<file>"`.
 **Fingerprint scope** with `scripts/scope-fingerprint.py`: snapshot before dispatch, compare
 after; drift means rebuild scope from git and re-run once (`references/scope-fingerprint.md`).
 
-**Dispatch** a Claude `general-purpose` agent (not `Explore`, which reads excerpts and does not
-audit) with the brief and `effort: "high"`.
+**Dispatch** a Claude `general-purpose` agent (not `Explore`, which only reads excerpts) with `effort: "high"`.
 
 **Accept the result only if all of:** the agent's raw final message validates through
 `scripts/check-verdict.py` (six fields `{contract_version, pass, findings[], checked[], scope_ok,
@@ -87,9 +86,8 @@ python3 "${CLAUDE_SKILL_DIR}/../../../scripts/_lib/citation_exists.py" --root <r
 Report "N of M citations exist" (never "verified") under Final output item 4. It
 never changes `pass` and never drops a finding. Labels, roots, a `missing` cite: `references/citation-check.md`.
 
-Reconcile with your own findings. A finding survives only with a concrete trigger; drop a
-speculative "consider X". Rank survivors by severity, impact, likelihood, confidence, effort.
-Zero survivors is valid; only evidence separates "nothing worth fixing" from "under-audited".
+Reconcile with your own findings: keep only those with a concrete trigger (drop "consider X"), rank
+by severity, impact, likelihood, confidence, effort. Zero survivors is valid when evidence shows it.
 
 ## 4. Fix
 
@@ -102,11 +100,10 @@ change that only moves the score is left out. Zero fixes: skip to step 7, baseli
 ## 5. Re-verify
 
 - Re-run the tests and checks the fixes touch, plus the repo gate (`scripts/run-gauntlet.sh` or equivalent).
-- Check each fix's mechanism for a new regression before scoring its dimension resolved; a test that
-  only documents the new behaviour hides one. Close a cheap self-inflicted regression in the same pass.
+- Check each fix's mechanism for a new regression before calling its dimension resolved (a test that only
+  documents the new behaviour hides one); close a cheap self-inflicted one in the same pass.
 - When any fix touched 2+ files or a test, re-run step 3's checker once over the union of all fixes (Rule 4).
-- A fix in a hook or installed skill file is correct in the repo before it protects a session; say
-  whether the evidence covers the repo or the running copy.
+- A hook or installed skill fix is a repo claim; say whether evidence also covers the running copy.
 
 ## 6. Whole-picture adversarial challenge (when step 4's fixes can interact)
 
