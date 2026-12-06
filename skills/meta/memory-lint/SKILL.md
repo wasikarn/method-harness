@@ -24,7 +24,7 @@ store is still Claude Code's (`~/.claude/projects/<project>/memory`).
    python3 "${CLAUDE_SKILL_DIR}/scripts/memory-lint.py" --json         # findings array instead of the summary line
    ```
    Done when: the summary line (`memories: … | findings: N`) or `--json` array, and the exit code, are read, not assumed.
-2. **Fix each finding at its cause.** Dangling link: correct the target to the real filename stem
+2. **Fix each finding at its cause.** Dangling link: correct the target to the real `name:` slug or filename stem
    (the `did you mean` hint is a string-similarity guess that names a stem; check it first); never delete the link.
    Stale pointer: remove the `MEMORY.md` line; never create a file to satisfy it. Unindexed: add a
    one-line pointer, or link it from an indexed memory. Orphan: link it from the memory it belongs
@@ -50,7 +50,8 @@ store is still Claude Code's (`~/.claude/projects/<project>/memory`).
 
 ## Authoring rules the checks assume
 
-- **Link by filename stem**, never by `name:` slug; `name:` values drift from filenames.
+- **Link by `name:` slug or filename stem**; both resolve. Leave a working link as it is; a duplicated slug is
+  flagged as DUPLICATE SLUG.
 - `[[ ]]` is memory-to-memory only. Name a skill, doctrine file or ADR in backticked prose.
 - One fact per file with `name:` and `description:` frontmatter, body with `**Why:**` and
   `**How to apply:**`; dedupe before writing; archive under `_archive/`, never delete.

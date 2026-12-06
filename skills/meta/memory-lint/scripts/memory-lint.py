@@ -372,8 +372,8 @@ def detector_findings(state):
 
     # 1. dangling links
     candidates = state["stems"] | state["slug_set"]
-    # Match on stems and slugs (a typo is often closest to the slug) but print the stem: the
-    # authoring rule links by stem, and real runs (2026-11) followed slug hints 3 of 4 times.
+    # Match on stems and slugs (a typo is often closest to the slug) but print the stem: both
+    # resolve, and a stem stays unambiguous even if a slug is later duplicated.
     slug_stem = {s: f[:-3] for f, s in slugs.items() if s and s not in state["dup_slugs"]}
     for f, targets in links_out.items():
         for t in targets:
