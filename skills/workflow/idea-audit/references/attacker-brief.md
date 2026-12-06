@@ -25,8 +25,8 @@ In your own findings, cite it by relative filename only, e.g. "idea-audit-source
 NEVER paste the absolute path above into a finding; it embeds the operator's home directory and
 `docs/research/` is exempt from this repo's own hardcoded-path hooks.
 <If a banner line "WebFetch-derived, lossy extraction, not the raw source" is present at the top
-of that file: any claim resting only on it must be graded `insufficient evidence`, not MATCH/GAP —
-it cannot be confirmed against the actual source.>
+of that file: any claim resting only on it is an `insufficient evidence:` finding (see Output), not
+MATCH/GAP — it cannot be confirmed against the actual source.>
 
 ## Agent A's claims report
 <paste Agent A's output>
@@ -63,7 +63,8 @@ Every claim verdict in your findings cites a `file:line`, a command you ran, or 
 matching `docs/reference/spawn-brief.md`'s own `## Done-when` contract: exit status plus a
 task-relevant assertion on the output, never presence alone, never a restatement with no
 independent check behind it. A finding whose evidence is not a citable, checkable fact is not
-done — mark that claim `insufficient evidence` instead of asserting a verdict you can't back.
+done — report that claim as an `insufficient evidence:` finding (see Output) instead of asserting
+a verdict you can't back.
 **Format matters, not just content**: the host's citation check is mechanical, not a human
 reading for intent — write a `path:line` exactly that way (colon, no spaces) and wrap any command
 you ran in backticks (`` `git log --oneline -5` ``, not `ran git log --oneline -5`); an
@@ -75,6 +76,15 @@ Return ONLY JSON matching `references/attacker-output-schema.json`:
 backticked command, or a grep result — never a restated claim with no independent check"}],
 "checked": [{"claim": "...", "evidence": "path:line, a backticked command, or a grep result"}]}`
 `contract_version` is always the integer `1`; the host rejects a reply without it.
+Every `evidence`, in findings and checked alike, is a `path:line` or a backticked command, then
+what it showed. Prose describing what you ran is rejected, so:
+- A Grep or Read result: the hit's `path:line`. A tool that is not the shell (a Python scan, an
+  MCP call): backtick the call or script you ran.
+- A web page: a backticked `curl -sL <url>`, not a markdown link.
+- The saved source: the full `idea-audit-source-<slug>.md:N`, never a shortened name.
+- A claim you could not verify: a finding whose `summary` starts `insufficient evidence:` and
+  whose `evidence` is the command or `path:line` that came up short. Never the bare phrase as
+  evidence, and never in `checked`, which lists only what you verified.
 `checked` is REQUIRED and must have at least 1 entry, whether or not `pass` is true and whether or
 not `findings` is empty — it is your receipts, not your conclusion. A clean, well-evidenced
 zero-findings pass (`pass: true, findings: []`) is still a legitimate result, but only when
@@ -91,5 +101,5 @@ verification work happened; (2) `../scripts/check-citations.py`, given the parse
 stdin, mechanically checks each `evidence` string in both `findings` and `checked` against a
 citation shape (`path:line`, a backticked command, or a grep-result excerpt) — schema validity
 alone only proves a string is present, not that it's a real citation, and this is no longer a
-by-eye check. An item that fails either check is treated the same as a missing citation for
-Phase 3's scoring.
+by-eye check. A citation failure goes back to the attacker for one re-emit (SKILL.md Phase 2); an
+item that still fails either check is treated the same as a missing citation for Phase 3's scoring.

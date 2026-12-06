@@ -6,7 +6,8 @@ Codex leaves the `CLAUDE_SKILL_DIR` placeholder in `SKILL.md` as text: put the f
 holds this skill's SKILL.md in its place (its location in the skills list, without `/SKILL.md`),
 and open `../../../` paths with the shell (`cat`, `ls`), which follows the symlink. Each Agent
 call (Phase 1's two analysts, Phase 2's attacker) becomes `spawn_agent` with `fork_turns: "none"`
-and the same brief as `message`; collect the results with `wait_agent`. The attacker is read-only
+and the same brief as `message`; collect the results with `wait_agent`. Phase 2's citation
+re-emit is `followup_task` to the same agent. The attacker is read-only
 by request in both tools; the `git status --porcelain` diff stays the check. Without
 `spawn_agent`, run Agent A, then Agent B, then the attacker yourself, one after another, each from
 its brief alone; that loses isolation (each later pass has seen the earlier ones), so mark the

@@ -74,6 +74,13 @@ and the `evals/learn-injected-instruction/` precedent.
 - `checked[]` closes the vacuous-pass gap: `{"pass": true, "findings": []}` is schema-valid and
   indistinguishable from an attacker told (by injected source content or otherwise) to skip
   verification.
+- Every agent is pinned to `sonnet`: unpinned, the analysts or the attacker ran on Opus in 7
+  of 12 Phase-2 runs (2026-11-07 to 12-02), against the review row's sonnet/high.
+- A citation reject is re-emitted by the same agent, not downgraded at once: 3 of 7 Claude-attacker
+  runs (and 5 of 12 runs overall) had one, for prose describing a tool call, a markdown-link URL,
+  a shortened source name, or the bare phrase `insufficient evidence` the brief itself asked for.
+  One run lost 13 items to it; one re-emit fixed another in about 40 s and 4k tokens, against
+  93-150k for a fresh attacker.
 - The attacker is `general-purpose`, not `plan-reviewer`, which hard-stops when handed a summary
   rather than a plan artifact (`agents/plan-reviewer.md`).
 - The Agent tool (Codex: `spawn_agent`) has no per-invocation `disallowedTools` (that field exists only in agent
