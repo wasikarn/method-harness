@@ -31,8 +31,8 @@ auto-memory should have caught.
 its place (its location in the skills list, without `/SKILL.md`). `find-transcript.sh` and `transcript-user-turns.py`
 read Claude Code transcripts only. For a Codex session, step 1 is
 `ls ~/.codex/sessions/*/*/*/rollout-*-"$CODEX_SESSION_ID".jsonl`, and step 2's operator-turn filter is
-`jq -c 'select(.type=="event_msg" and .payload.item.type=="UserMessage") | {timestamp, uuid: .payload.item.id, text: (.payload.item.content | map(.text // "") | join(" "))}' <path>`;
-the keyword pass and the rest of the procedure stay the same. The memory store is Claude Code's
+`jq -c 'select(.type=="event_msg" and .payload.item.type=="UserMessage") | {timestamp, uuid: .payload.item.id, text: (.payload.item.content | map(.text // "") | join(" "))}' <path> > "$S/turns.jsonl"`;
+the preview line, the keyword pass and the rest of the procedure stay the same. The memory store is Claude Code's
 (`~/.claude/projects/...`); Codex's own memory lives in `~/.codex/memories`, which this skill does not write.
 
 ## 1. Locate the transcript
@@ -43,18 +43,20 @@ prints `<path> <bytes>`. If it fails, ask the operator for the path; don't guess
 
 ## 2. Mine candidates
 
-Under ~2MB, read the whole transcript. Above that (the normal case here), filter in two stages:
+Never read the raw transcript whole, whatever its size: even a 2MB one is far past the context. Filter in two stages:
 
 1. **Real operator turns only.** Raw `"type":"user"` lines are mostly tool results, task-notifications, compaction
-   summaries and reminders. Use the shared filter, never your own:
+   summaries and reminders. Use the shared filter, never your own, and save its output in your scratchpad (`$S`):
    ```
-   python3 "${CLAUDE_SKILL_DIR}/../../../scripts/_lib/transcript-user-turns.py" --json <path>
+   python3 "${CLAUDE_SKILL_DIR}/../../../scripts/_lib/transcript-user-turns.py" --json <path> > "$S/turns.jsonl"
+   jq -r '"\(.turn // .timestamp): \(.text | gsub("\n"; " ") | .[:160])"' "$S/turns.jsonl"
    ```
-   It prints one `{"turn", "uuid", "timestamp", "text"}` line per real operator turn.
-2. **Prioritize correction-shaped turns** with a keyword pass over that output (not the raw file):
+   The file holds one `{"turn", "uuid", "timestamp", "text"}` line per real operator turn; the `jq` line prints a
+   one-line preview of each, so don't write your own viewer or `Read` the file whole.
+2. **Prioritize correction-shaped turns** with a keyword pass over that preview (not the raw file):
    `/usr/bin/grep -iE '\b(no,|instead|don.t|actually,|wait,|revert|undo)\b'` (use `/usr/bin/grep`; bare `grep` is
-   shimmed). Also read the last turns (`| tail -n 40`). Find matched turns in the transcript by `uuid` and read only
-   them plus surrounding context.
+   shimmed). Also read the last turns (`| tail -n 40`). Read a matched turn's full text from `turns.jsonl`, and its
+   surrounding context from the transcript by `uuid`.
 
 Keep what is **durable, non-obvious and reusable next session**, weighting cross-turn arcs:
 
@@ -85,8 +87,9 @@ what saving it changes next session. If none survive step 3, say so and stop: do
 ## 5. Write the survivors
 
 Write each as `memory/<slug>.md` in the standard format (frontmatter `name` / `description` / `metadata.type`; body;
-for feedback/project add **Why:** and **How to apply:**; link related memories with `[[name]]`). Add a one-line
-pointer to `MEMORY.md`. Use absolute dates. Follow the memory rules in the system prompt. In an Orca bot home (a
+for feedback/project add **Why:** and **How to apply:**). Link related memories as `[[<filename stem>]]`, copied from
+`ls`, never the `name:` slug (a store may name files with `_` and slugs with `-`); give each new file at least one link
+in or out, or memory-lint reports it ORPHAN. Add a one-line pointer to `MEMORY.md`. Use absolute dates. Follow the memory rules in the system prompt. In an Orca bot home (a
 `bot.json` beside the cwd), write memory in that bot's MEMORY.md one-line format. Write the body as:
 
 - **The system as it is**, not the session that found it: "`x.sh` exits 1 on an empty config", not "we noticed that
@@ -100,8 +103,10 @@ pointer to `MEMORY.md`. Use absolute dates. Follow the memory rules in the syste
 
 ## 6. Lint
 
-Run `memory-lint`, except in an Orca bot home (a `bot.json` beside the cwd): memory-lint is not for a bot's
-MEMORY.md, so skip this step there.
+Run memory-lint's script directly on the store you wrote; no need to load the memory-lint skill:
+`python3 "${CLAUDE_SKILL_DIR}/../memory-lint/scripts/memory-lint.py" <memory dir>`. The exit code is the finding count.
+On a finding, fix it the way memory-lint's SKILL.md step 2 says, then re-run. Skip this step in an Orca bot home (a
+`bot.json` beside the cwd): memory-lint is not for a bot's MEMORY.md.
 
 ## Reply
 
