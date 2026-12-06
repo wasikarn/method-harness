@@ -74,8 +74,8 @@ operator as an open question. `pass: false` **with evidenced findings is a succe
 
 **On any other outcome, retry once.** A reject of a finished review (wrong keys, uncited evidence)
 goes back to the same agent (`SendMessage`): paste the script's stderr line and ask it to re-emit
-the same verdict fixed, with no new investigation. An empty message, no JSON, or a refusal in prose
-gets a fresh dispatch with the same brief, `model: "sonnet"`, `effort: "high"`.
+the same verdict fixed, with no new investigation. An agent you cannot reach, an empty message, no
+JSON, or a refusal in prose gets a fresh dispatch with the same brief, `model: "sonnet"`, `effort: "high"`.
 
 **No valid result, or still unstable after that retry, hard-forces the Final Verdict to fail,
 reason "verification incomplete"**, over any rubric total. Say this means the audit could not
