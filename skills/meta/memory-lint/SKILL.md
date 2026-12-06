@@ -25,7 +25,7 @@ store is still Claude Code's (`~/.claude/projects/<project>/memory`).
    ```
    Done when: the summary line (`memories: … | findings: N`) or `--json` array, and the exit code, are read, not assumed.
 2. **Fix each finding at its cause.** Dangling link: correct the target to the real filename stem
-   (the `did you mean` hint is a string-similarity guess; check it first); never delete the link.
+   (the `did you mean` hint is a string-similarity guess that names a stem; check it first); never delete the link.
    Stale pointer: remove the `MEMORY.md` line; never create a file to satisfy it. Unindexed: add a
    one-line pointer, or link it from an indexed memory. Orphan: link it from the memory it belongs
    with. Too deep: link the listed topics from a chapter index (`index-*.md`) that `MEMORY.md` points to,

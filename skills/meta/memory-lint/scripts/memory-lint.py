@@ -372,10 +372,15 @@ def detector_findings(state):
 
     # 1. dangling links
     candidates = state["stems"] | state["slug_set"]
+    # Match on stems and slugs (a typo is often closest to the slug) but print the stem: the
+    # authoring rule links by stem, and real runs (2026-11) followed slug hints 3 of 4 times.
+    slug_stem = {s: f[:-3] for f, s in slugs.items() if s and s not in state["dup_slugs"]}
     for f, targets in links_out.items():
         for t in targets:
             if t not in state["stems"] and t not in state["slug_set"]:
                 match = difflib.get_close_matches(t, candidates, n=1, cutoff=0.6)
+                if match and match[0] not in state["stems"]:
+                    match = [slug_stem.get(match[0], match[0])]
                 hint = f" — did you mean [[{match[0]}]]?" if match else ""
                 findings.append(f"DANGLING: {f} → {t} (no such memory){hint}")
 
@@ -1155,7 +1160,7 @@ def run_action_mode(state, args):
 
 def main():
     ap = argparse.ArgumentParser(description="memory-lint: detector + action mode")
-    ap.add_argument("memory_dir", nargs="?", help="Memory store path (default: auto-derive from cwd)")
+    ap.add_argument("memory_dir", nargs="?", help="Memory store path (default: the git repo's store, shared by its worktrees)")
     ap.add_argument("--auto-archive", action="store_true",
                     help="Enter action mode (default: --dry-run ON, prints plan)")
     ap.add_argument("--dry-run", action="store_true",

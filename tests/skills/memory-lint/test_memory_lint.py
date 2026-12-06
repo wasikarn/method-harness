@@ -47,6 +47,20 @@ def test_typo_link_gets_suggestion():
         assert "did you mean [[foo_bar]]?" in dangling[0], f"expected suggestion, got: {dangling[0]}"
 
 
+def test_hint_names_the_stem_when_the_closest_match_is_a_slug():
+    # Real runs: [[reference-git-identity-guard-2026-11-04]] got the slug as its hint, not the stem.
+    with tempfile.TemporaryDirectory() as d:
+        with open(os.path.join(d, "ref_x_y.md"), "w") as f:
+            f.write("---\nname: x-y-guard\n---\nsome memory content\n")
+        with open(os.path.join(d, "baz.md"), "w") as f:
+            f.write("---\nname: baz\n---\nlinks to [[ref-x-y-guard]]\n")
+        with open(os.path.join(d, "MEMORY.md"), "w") as f:
+            f.write("- [baz](baz.md) — x\n- [ref](ref_x_y.md) — y\n")
+        findings, _, _ = memory_lint.detector_findings(memory_lint.collect_state(d))
+        dangling = [f for f in findings if "DANGLING" in f]
+        assert len(dangling) == 1 and "did you mean [[ref_x_y]]?" in dangling[0], dangling
+
+
 def test_unrelated_dangling_link_gets_no_suggestion():
     with tempfile.TemporaryDirectory() as d:
         with open(os.path.join(d, "foo_bar.md"), "w") as f:
@@ -2556,6 +2570,7 @@ if __name__ == "__main__":
     test_store_with_no_index_and_no_topic_files_is_fatal()
     test_class_d_never_deindexes_a_chapter_pointer_in_second_position()
     test_typo_link_gets_suggestion()
+    test_hint_names_the_stem_when_the_closest_match_is_a_slug()
     test_unrelated_dangling_link_gets_no_suggestion()
     test_markdown_style_dangling_link_is_detected()
     test_markdown_style_link_in_backticks_is_not_a_real_reference()
