@@ -21,6 +21,7 @@ newlines. Any other input is read as it is, `(line N)` being its own line.
 A line number of more than 9 digits (leading zeros do not count) is a cite past the end of any file:
 `missing`.
 A backticked command is never run, but a path:line inside it is still extracted and checked.
+A `~/` path is expanded against $HOME before it is resolved.
 A word of 7 to 40 hex characters with a digit and a letter (a CSS colour, a hash) counts as a
 SHA cite and lands in ambiguous-or-outside. `missing` can also mean a cite into another repo
 whose first directory matches one under a root, so it is not proof of fabrication.
@@ -51,7 +52,8 @@ LABELS = (RESOLVED, MISSING, OUTSIDE)
 # optional -line range and a tighter path character set so "(src/a.py:3" drops the "(".
 # Linear: one greedy run of path characters, then ":N"; the letter and "./" rules run in extract().
 # A backslash before the run (a Windows path) rejects it, so no basename is cut out of it.
-PATH_RE = re.compile(r"(?<![\w./@+\\-])([\w./@+-]+):(\d+)(?:-(\d+))?")
+# A leading ~/ stays part of the path (resolve_path expands it), so it never reads as an absolute /<rest>.
+PATH_RE = re.compile(r"(?<![\w./@+\\~-])((?:~/)?[\w./@+-]+):(\d+)(?:-(\d+))?")
 HAS_LETTER = re.compile(r"[A-Za-z]")
 SHA_RE = re.compile(r"(?<![\w./@+-])(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w@+-])")
 SKIP_DIRS = {".git", "node_modules"}
@@ -165,6 +167,8 @@ class Resolver:
 
     def resolve_path(self, cited, span):
         norm = cited[2:] if cited.startswith("./") else cited
+        if norm.startswith("~/"):
+            norm = os.path.expanduser(norm)
         if ".." in norm.split("/"):
             return OUTSIDE
         if os.path.isabs(norm):

@@ -98,4 +98,12 @@ list_code=$?
 /usr/bin/grep -q '^weighted-score: ' <<<"$list_err" || { echo "FAIL: expected one-line weighted-score: reason on list payload, got: $list_err"; exit 1; }
 /usr/bin/grep -q 'Traceback' <<<"$list_err" && { echo "FAIL: list payload leaked a traceback: $list_err"; exit 1; }
 
+# Malformed JSON (a shell that did not split a score list, 2026-12-04 deep-audit run) must fail with the
+# same one-line reason, never a json.decoder traceback.
+bad_err=$(printf '%s' '{"scores": [{"id": "a", "score": , "max": 10}]}' | python3 "$SCORER" 2>&1 >/dev/null)
+bad_code=$?
+[ "$bad_code" -eq 1 ] || { echo "FAIL: expected exit 1 on malformed JSON, got $bad_code"; exit 1; }
+/usr/bin/grep -q '^weighted-score: ' <<<"$bad_err" || { echo "FAIL: expected one-line weighted-score: reason on malformed JSON, got: $bad_err"; exit 1; }
+/usr/bin/grep -q 'Traceback' <<<"$bad_err" && { echo "FAIL: malformed JSON leaked a traceback: $bad_err"; exit 1; }
+
 echo "PASS: test-weighted-score"

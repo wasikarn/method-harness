@@ -492,5 +492,9 @@ if __name__ == "__main__":
     if "--selftest" in sys.argv:
         _selftest()
     else:
-        json.dump(score(json.load(sys.stdin)), sys.stdout, indent=2)
+        try:
+            payload = json.load(sys.stdin)
+        except ValueError as e:
+            _die(f"input is not valid JSON ({e})")
+        json.dump(score(payload), sys.stdout, indent=2)
         print()

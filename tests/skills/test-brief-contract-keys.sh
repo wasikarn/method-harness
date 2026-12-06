@@ -30,6 +30,7 @@ PAIRS = {
     "docs/reference/attack-proposal/attacker-brief.md": IDEA,
     "docs/reference/attack-proposal/validator-brief.md": DEEP,
     "skills/review/deep-audit/references/whole-picture-brief.md": None,
+    "skills/review/deep-audit/references/claude-checker.md": DEEP,  # the step-3 brief, not named *brief*
 }
 PLACEHOLDER = "\x01"  # marks a value the sketch left open; the text after it is the sketch's own
 STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
@@ -174,6 +175,9 @@ planted(IDEA_BRIEF, "a fixed value shown wrong is caught",
         '"contract_version": 1', '"contract_version": 2')
 planted(IDEA_BRIEF, "a key the checker does not know is caught",
         '"pass":', '"confidence": "<high|low>", "pass":')
+planted("skills/review/deep-audit/references/claude-checker.md",
+        "a severity key added to the deep-audit checker's findings is caught",
+        '"summary":', '"severity": "<P1>", "summary":')
 planted("docs/reference/attack-proposal/validator-brief.md",
         "a misspelt key is caught", '"unexpected_files"', '"unexpected_file"')
 

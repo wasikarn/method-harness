@@ -9,7 +9,8 @@ effort: xhigh
 
 Audit everything implemented or changed in this session as if someone else built it. The
 session output is a set of claims; each one is true only once evidence outside the model's own
-memory says so. Every Agent call below passes `effort: "high"`.
+memory says so. Every Agent call below passes `effort: "high"`; the `general-purpose` checker
+also passes `model: "sonnet"` (review runs sonnet/high; unpinned, it ran on the session's Opus).
 
 **In Codex.** Read `references/codex.md` first.
 
@@ -58,7 +59,7 @@ path through `realpath "${CLAUDE_SKILL_DIR}/../../../docs/reference/<file>"`.
 **Fingerprint scope** with `scripts/scope-fingerprint.py`: snapshot before dispatch, compare
 after; drift means rebuild scope from git and re-run once (`references/scope-fingerprint.md`).
 
-**Dispatch** a Claude `general-purpose` agent (not `Explore`, which only reads excerpts) with `effort: "high"`.
+**Dispatch** a Claude `general-purpose` agent (not `Explore`, which only reads excerpts) with `model: "sonnet"`, `effort: "high"`.
 
 **Accept the result only if all of:** the agent's raw final message validates through
 `scripts/check-verdict.py` (six fields `{contract_version, pass, findings[], checked[], scope_ok,
@@ -71,8 +72,10 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/check-verdict.py" <<< "$AGENT_FINAL_MESSAGE
 Exit 0 = accept; exit 1 = reject; exit 2 = a `NEEDS-DECISION` escalation, surfaced to the
 operator as an open question. `pass: false` **with evidenced findings is a successful run**.
 
-**On any other outcome** (a reject, an empty or malformed message, a refusal in prose), dispatch
-the agent once more with the same brief and `effort: "high"`.
+**On any other outcome, retry once.** A reject of a finished review (wrong keys, uncited evidence)
+goes back to the same agent (`SendMessage`): paste the script's stderr line and ask it to re-emit
+the same verdict fixed, with no new investigation. An empty message, no JSON, or a refusal in prose
+gets a fresh dispatch with the same brief, `model: "sonnet"`, `effort: "high"`.
 
 **No valid result, or still unstable after that retry, hard-forces the Final Verdict to fail,
 reason "verification incomplete"**, over any rubric total. Say this means the audit could not

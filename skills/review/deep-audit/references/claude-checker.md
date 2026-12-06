@@ -21,9 +21,29 @@ not an unqualified "read-only, guaranteed"; the fingerprint compare is the check
 
 ## Return contract
 
-Its return contract is the full 6-key `{contract_version, pass, findings[], checked[], scope_ok,
-unexpected_files[]}`, **not** `docs/reference/spawn-brief.md`'s 5-field
-`Validator/re-validator:` line (no `contract_version`), which `check-verdict.py` rejects.
+Paste this block into the brief as written. Its return contract is the full 6-key object below,
+**not** `docs/reference/spawn-brief.md`'s 5-field `Validator/re-validator:` line (no
+`contract_version`), which `check-verdict.py` rejects. The checker rejects seen in runs from 2026-11-06
+to 12-04 were these shapes: prose evidence, an extra `severity` or `summary` key, an `n/a` evidence.
+
+```
+## Output
+Return ONLY one JSON object, nothing before the `{` or after the `}`:
+{"contract_version": 1,
+ "pass": <true when you found no defect>,
+ "findings": [{"summary": "<[P1|P2|P3] what is wrong and what triggers it>", "evidence": "<path:line or `command`>"}],
+ "checked": [{"claim": "<a claim you verified>", "evidence": "<path:line or `command`>"}],
+ "scope_ok": <true when no file changed during your run>,
+ "unexpected_files": [<paths you changed>]}
+- Exactly these keys at every level; severity goes in `summary` as a [P1]-style prefix.
+- Every `evidence`, in findings and checked alike, holds a `path:line` or a backticked command,
+  then what it showed. A web page is a backticked `curl -sL <url>`. Prose alone is rejected.
+- Cite a file in the reviewed repo by its path from the repo root, any other file by its absolute
+  or `~/` path; never shorten a path with `...`.
+- `checked` lists only what you verified; leave out what you did not check.
+If you cannot go on without an answer only the operator has, return the single line
+`NEEDS-DECISION <question>` instead.
+```
 
 ## Validating the verdict
 

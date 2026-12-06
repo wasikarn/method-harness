@@ -91,6 +91,17 @@ case "$txt" in "citations exist: 5 of 12 resolved"*) ok "text header" ;; *) bad 
 /usr/bin/grep -qi verified <<<"$txt" && bad "text output says 'verified'" || ok "text output never says 'verified'"
 /usr/bin/grep -q "missing.*line 2" <<<"$txt" && ok "text lists a missing item with its line" || bad "text lacks 'missing ... line 2'"
 
+# A ~/ cite (checkers write them for files outside the repo) resolves against $HOME, not as /<rest>
+# (2026-12-04 run: 40 of 45 cites came back ambiguous-or-outside, most of them ~/ paths).
+mkdir -p "$T/home/proj"
+printf 'a\nb\n' > "$T/home/proj/note.md"
+tilde=$(printf 'see ~/proj/note.md:2 and ~/proj/note.md:5\n' | HOME="$T/home" python3 "$SCRIPT" --json --root "$T/home/proj" | python3 -c '
+import json, sys
+print(" ".join(i["citation"] + "=" + i["label"] for i in json.load(sys.stdin)["items"]))')
+# shellcheck disable=SC2088  # the literal ~/ is the cite under test
+want='~/proj/note.md:2=resolved ~/proj/note.md:5=missing'
+[ "$tilde" = "$want" ] && ok "tilde cites resolve against HOME" || bad "tilde cites: '$tilde'"
+
 # Empty input.
 empty=$(printf '' | python3 "$SCRIPT" --root "$T/root")
 rc=$?
