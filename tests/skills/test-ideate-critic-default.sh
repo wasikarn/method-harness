@@ -23,4 +23,20 @@ check "a grader requires the mh:ideate-critic dispatch" \
 check "ideate-run prompt allows Bash (rank.py)" \
   "/usr/bin/grep -qE '^allowed_tools: \[.*\bBash\b' '$CASE/prompt.md'"
 
+check "algorithm-detail's critic envelope parses and names exactly the critic's Input Contract keys" \
+  "python3 - '$ROOT' <<'PY'
+import json, re, sys
+root = sys.argv[1]
+doc = open(root + '/skills/workflow/ideate/references/algorithm-detail.md').read()
+sec = doc[doc.index('## Critic invocation'):doc.index('## Output shape')]
+env = json.loads(re.search(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', sec, re.S).group(1))
+have = set(env) | set(env['ideas'][0]) | set(env['options'])
+agent = open(root + '/agents/ideate-critic.md').read()
+contract = agent[agent.index('## Input Contract'):agent.index('## Output Format')]
+want = {k.rstrip('[]') for k in re.findall(r'\x60([A-Za-z]+(?:\[\])?)\x60', contract)}
+sys.exit(0 if have == want else print('envelope', sorted(have), 'contract', sorted(want)) or 1)
+PY"
+check "SKILL.md's Claude path does not send the host to the agent file for the envelope" \
+  "/usr/bin/grep -qF 'do not open the agent file on this path' '$SKILL'"
+
 [ "$fail" -eq 0 ] && echo "PASS: test-ideate-critic-default" || { echo "FAIL: test-ideate-critic-default"; exit 1; }

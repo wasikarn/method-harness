@@ -25,8 +25,8 @@ seen the earlier ones, so say in the brief that isolation was lost.
 
 ## Pre-flight gate
 
-A run costs 6 Agent calls (8 on the opt-in host path), 30-90 s, and 5-10x a direct
-answer. An imperative request to run it (`ideate <problem>`, "brainstorm", "ideate mode",
+A run costs 6 Agent calls (8 on the opt-in host path), 3-7 min end to end, and ~0.4M
+input tokens, mostly the agents' cached context (4 runs, 2026-11): far more than a direct answer. An imperative request to run it (`ideate <problem>`, "brainstorm", "ideate mode",
 "run ideate on this") is opt-in: go straight to Phase 1. Mentioning the skill's name inside a
 question about whether to run it is not opt-in; the gate applies. Otherwise ask three
 questions and abort on any NO:
@@ -73,12 +73,13 @@ guards against: `references/provenance.md`.
 ## Phase 2: Focus
 
 **Who scores.** Every run hands Phase 2 to the `ideate-critic` agent, explicit or auto-fired:
-one sequential Agent call (`subagent_type: ideate-critic`) with the envelope in
-`${CLAUDE_SKILL_DIR}/../../../agents/ideate-critic.md` (the skill dir is a symlink: open it as `realpath` of that path first), its `rankPy` set to `${CLAUDE_SKILL_DIR}/scripts/rank.py` (the critic runs rank.py from
-that path); its JSON reply carries every field the output shape renders,
+one sequential Agent call (`subagent_type: ideate-critic`) whose whole prompt is the literal
+envelope in `references/algorithm-detail.md`, Critic invocation, inline (never a file path),
+its `rankPy` the expanded absolute path of `${CLAUDE_SKILL_DIR}/scripts/rank.py`. The skeleton
+there is the whole contract: do not open the agent file on this path. Its JSON reply carries every field the output shape renders,
 including the three deepened branches, so Phase 3 is skipped. Score on the host and run Phase 3
 instead only when the user asks for host scoring ("host scoring", "no critic"). The critic is
-pinned to Opus (`${CLAUDE_SKILL_DIR}/../../../agents/ideate-critic.md`): fresh context cuts anchoring, and under the default
+pinned to Opus: fresh context cuts anchoring, and under the default
 Sonnet main session it also scores on a different model than the one that generated the ideas. Its
 output is advisory evidence, not ground truth. Done when: every idea has three scores, a cluster, and a trap or none.
 

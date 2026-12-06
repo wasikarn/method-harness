@@ -75,14 +75,31 @@ Source: `provenance.md`'s "3-axis scoring rubric source" section.
 
 ## Critic invocation (default path)
 
-Collect the Phase 1 `ideas[]` JSON into the envelope in `agents/ideate-critic.md` (at the repo root, `../../../` from the skill folder; open it via `realpath`; give each idea an
-`id` `i1`..`iN` and its branch's `frameId` and `frameLabel`; pass `options` `{"topK": 3}` and `rankPy`, the
-rank.py path SKILL.md gives) and pass it as the whole prompt of one `subagent_type: ideate-critic` Agent call (Codex: one `spawn_agent` call, `fork_turns: "none"`, its `message` the critic file's body then the envelope); parse its final message
-as JSON (a reply with text outside the braces is a parse failure, reported like a failed
-branch) and render the output shape from its returned `scores`, `clusters`,
-`shortlist`, `shortlistReasons`, `nonObviousPick`, `nonObviousPickReason`, `runnerUp`,
-`confidence`, `traps`, `deepened`, `provocation`. The critic's `deepened` is the Focus
-block; Phase 3's three Agent calls run only on the opt-in host path.
+The whole prompt of one `subagent_type: ideate-critic` Agent call is this envelope, inline as JSON
+(never a file path: a critic handed a path spent 120 s and ~25 Bash calls re-reading truncated
+output, 2026-11-13). Fill it from the Phase 1 arrays: one entry per idea, `id` `i1`..`iN` in branch
+order, its branch's frame name as both `frameId` and `frameLabel`; drop `context` when there is none.
+`rankPy` is the expanded absolute path SKILL.md gives, never a `${...}` placeholder. On the Claude
+path this block is the whole contract; the critic's own file is its system prompt, not the host's to read.
+
+```json
+{
+  "problem": "<problem, 1-3 sentences>",
+  "context": "<optional context>",
+  "ideas": [
+    {"id": "i1", "frameId": "inversion", "frameLabel": "inversion", "text": "<idea text>", "rationale": "<rationale>"}
+  ],
+  "options": {"clustersMin": 3, "clustersMax": 6, "topK": 3, "maxDepth": 1},
+  "rankPy": "<absolute path>/scripts/rank.py"
+}
+```
+
+Codex: one `spawn_agent` call, `fork_turns: "none"`, its `message` the critic file's body (below
+the frontmatter) then this envelope. Parse the final message as JSON (a reply with text outside
+the braces is a parse failure, reported like a failed branch) and render the output shape from
+its returned `scores`, `clusters`, `shortlist`, `shortlistReasons`, `nonObviousPick`,
+`nonObviousPickReason`, `runnerUp`, `confidence`, `traps`, `deepened`, `provocation`. The critic's
+`deepened` is the Focus block; Phase 3's three Agent calls run only on the opt-in host path.
 
 ## Output shape — full rendering contract
 
@@ -90,9 +107,9 @@ Render in this order after Phase 2 — don't collapse into a wall of prose; the 
 the point.
 
 1. **Brief + cost estimate.** 1-2 lines on the problem/reframe, then:
-   *"Cost estimate: 6 Agent calls (8 on the opt-in host path), ~3k–8k input tokens,
-   ~1k–3k output tokens. Actuals vary by problem size."* Advisory heuristic,
-   not a metered bill.
+   *"Cost estimate: 6 Agent calls (8 on the opt-in host path), ~0.4M input tokens
+   (mostly cached agent context), ~15k output tokens, 3-7 min."* Measured on 4 runs
+   (2026-11); advisory, not a metered bill.
 2. **Wide set.** Full pool grouped by cluster and angle, one short phrase
    per idea, score chips like `[N7 V8 F9]`. If the critic ran, render its
    `frameCount` next to any cluster ≥3 ("3 frames converged here") — same
