@@ -37,6 +37,6 @@ want = {k.rstrip('[]') for k in re.findall(r'\x60([A-Za-z]+(?:\[\])?)\x60', cont
 sys.exit(0 if have == want else print('envelope', sorted(have), 'contract', sorted(want)) or 1)
 PY"
 check "SKILL.md's Claude path does not send the host to the agent file for the envelope" \
-  "/usr/bin/grep -qF 'do not open the agent file on this path' '$SKILL'"
+  "/usr/bin/grep -qF 'do not open the agent file (Codex: see In Codex above)' '$SKILL'"
 
 [ "$fail" -eq 0 ] && echo "PASS: test-ideate-critic-default" || { echo "FAIL: test-ideate-critic-default"; exit 1; }

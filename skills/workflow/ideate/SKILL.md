@@ -75,8 +75,8 @@ guards against: `references/provenance.md`.
 **Who scores.** Every run hands Phase 2 to the `ideate-critic` agent, explicit or auto-fired:
 one sequential Agent call (`subagent_type: ideate-critic`) whose whole prompt is the literal
 envelope in `references/algorithm-detail.md`, Critic invocation, inline (never a file path),
-its `rankPy` the expanded absolute path of `${CLAUDE_SKILL_DIR}/scripts/rank.py`. The skeleton
-there is the whole contract: do not open the agent file on this path. Its JSON reply carries every field the output shape renders,
+its `rankPy` the expanded absolute path of `${CLAUDE_SKILL_DIR}/scripts/rank.py`. In Claude Code the skeleton
+there is the whole contract: do not open the agent file (Codex: see In Codex above). Its JSON reply carries every field the output shape renders,
 including the three deepened branches, so Phase 3 is skipped. Score on the host and run Phase 3
 instead only when the user asks for host scoring ("host scoring", "no critic"). The critic is
 pinned to Opus: fresh context cuts anchoring, and under the default
