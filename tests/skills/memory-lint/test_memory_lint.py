@@ -93,6 +93,27 @@ def test_shared_prefix_and_date_alone_give_no_hint():
         assert "did you mean" not in dangling[1], dangling
 
 
+def test_dash_and_underscore_resolve_the_same_and_collisions_are_reported():
+    # Owner decision 2026-12-07; real claude-config link [[project-ecc-audit-2026-11-22]] for
+    # project_ecc_audit_2026_11_22.md (slug ecc-audit-2026-11-22) was DANGLING and the target ORPHAN.
+    def w(d, n, body):
+        with open(os.path.join(d, n), "w") as f:
+            f.write(body)
+    with tempfile.TemporaryDirectory() as d:
+        w(d, "project_ecc_audit_2026_11_22.md", "---\nname: ecc-audit-2026-11-22\n---\nx\n")
+        w(d, "b_topic.md", "---\nname: b_slug\n---\n[[project-ecc-audit-2026-11-22]] [[ecc_audit_2026_11_22]]\n")
+        w(d, "c.md", "---\nname: c\n---\n[[b-slug]] [[a_b-c]] [[a-b_c]] [[a-b-c]]\n")
+        w(d, "a_b-c.md", "---\nname: one\n---\nx\n")
+        w(d, "a-b_c.md", "---\nname: two\n---\nx\n")
+        w(d, "MEMORY.md", "- [e](project_ecc_audit_2026_11_22.md)\n- [b](b_topic.md)\n- [c](c.md)\n- [x](a_b-c.md)\n- [y](a-b_c.md)\n")
+        findings, _, _ = memory_lint.detector_findings(memory_lint.collect_state(d))
+        # Exact spellings still resolve; [[a-b-c]] matches both files once folded, so it resolves to neither.
+        assert [f.split(" — ")[0] for f in findings if "DANGLING" in f] == ["DANGLING: c.md → a-b-c (no such memory)"], findings
+        assert not [f for f in findings if "ORPHAN" in f], findings
+        coll = [f for f in findings if f.startswith("SEPARATOR COLLISION")]
+        assert len(coll) == 1 and "a-b_c.md, a_b-c.md" in coll[0], findings
+
+
 def test_markdown_style_dangling_link_is_detected():
     # Regression test for the 2026-08-07 gap: DANGLING used to only scan
     # [[wikilinks]], so a same-store markdown-style [text](file.md) link to a
@@ -2590,6 +2611,7 @@ if __name__ == "__main__":
     test_hint_names_the_stem_when_the_closest_match_is_a_slug()
     test_unrelated_dangling_link_gets_no_suggestion()
     test_shared_prefix_and_date_alone_give_no_hint()
+    test_dash_and_underscore_resolve_the_same_and_collisions_are_reported()
     test_markdown_style_dangling_link_is_detected()
     test_markdown_style_link_in_backticks_is_not_a_real_reference()
     test_markdown_style_link_with_path_is_treated_as_external_not_dangling()

@@ -13,7 +13,8 @@ Usage:
 
 Detector checks (default mode):
   - dangling links       — [[wikilink]] or same-store markdown [text](file.md) target
-                            resolves to no memory (by filename stem or name: slug);
+                            resolves to no memory (by filename stem or name: slug,
+                            with - and _ counted as the same);
                             suggests a close-name match (difflib, cutoff 0.6, on names with
                             separators, type prefix and trailing date stripped) if one exists.
                             Code-span-masked first (backtick prose quoting link syntax as
@@ -27,7 +28,7 @@ Detector checks (default mode):
   - depth ratchet         — TOO DEEP when more reachable topics sit past MAX_HOPS than the
                             baseline in $HOME/.claude/state/memory-lint-depth-baseline-<key>.
                             Only a plain run writes it (first run, or N fell), and not while a finding
-                            that can hide topics from N stands (DANGLING, DUPLICATE SLUG, MISSING,
+                            that can hide topics from N stands (DANGLING, DUPLICATE SLUG, SEPARATOR COLLISION, MISSING,
                             UNINDEXED, STALE POINTER); ORPHAN and budget findings do not block; --json only
                             reads it. --auto-archive plans no depth fix and writes no baseline;
                             it only stops calling the store clean while N is over it.
@@ -172,6 +173,28 @@ def md_link_target(raw):
 
 # ── Detector mode ─────────────────────────────────────────────────────────
 
+def link_resolver(files, slugs):
+    """(resolve, collisions). resolve(token) -> stem or None: an exact stem wins over a same-string slug
+    (Rule-4 validator catch), then - and _ count as the same (owner decision 2026-12-07). A
+    separator-folded name claimed by 2+ files under different spellings resolves to neither:
+    collisions maps it to those files, and the detector reports it as SEPARATOR COLLISION."""
+    exact = {f[:-3]: f[:-3] for f in files}
+    for f in files:
+        if slugs[f] and slugs[f] not in exact:
+            exact[slugs[f]] = f[:-3]
+    claims = {}
+    for f in files:
+        for n in {f[:-3], slugs[f]} - {None}:
+            claims.setdefault(n.replace("_", "-"), {}).setdefault(f, set()).add(n)
+    loose, collisions = {}, {}
+    for k, by_file in claims.items():
+        if len(by_file) == 1:
+            loose[k] = next(iter(by_file))[:-3]
+        elif len(set().union(*by_file.values())) > 1:  # one shared exact slug is DUPLICATE SLUG's job
+            collisions[k] = sorted(by_file)
+    return (lambda t: exact.get(t) or loose.get(t.replace("_", "-"))), collisions
+
+
 def compute_reachable(files, slugs, links_out, referenced):
     """Stems reachable from `referenced` roots via outbound [[links]]/pointers —
     the same BFS detector_findings' UNINDEXED check uses, factored out so
@@ -180,17 +203,13 @@ def compute_reachable(files, slugs, links_out, referenced):
     reachability check, so on the real store it proposed 17/24 candidates that
     would have recreated the exact UNINDEXED finding this whole tool exists to
     relieve pressure on)."""
-    target_stem = {f[:-3]: f[:-3] for f in files}
-    for f in files:
-        s = slugs[f]
-        if s and s not in target_stem:
-            target_stem[s] = f[:-3]
+    resolve = link_resolver(files, slugs)[0]
     reachable = {ref[:-3] for ref in referenced if ref in files}
     frontier = list(reachable)
     while frontier:
         cur = frontier.pop()
         for t in links_out.get(cur + ".md", []):
-            r = target_stem.get(t)
+            r = resolve(t)
             if r is not None and r not in reachable:
                 reachable.add(r)
                 frontier.append(r)
@@ -198,24 +217,20 @@ def compute_reachable(files, slugs, links_out, referenced):
 
 
 # Finding prefixes that can hide topics from N (unreachable or deeper); while one stands, no baseline write.
-BASELINE_BLOCKERS = ("DANGLING", "DUPLICATE SLUG", "MISSING", "UNINDEXED", "STALE POINTER")
+BASELINE_BLOCKERS = ("DANGLING", "DUPLICATE SLUG", "SEPARATOR COLLISION", "MISSING", "UNINDEXED", "STALE POINTER")
 MAX_HOPS = 2  # the book model: MEMORY.md pointer = hop 1, each [[link]] from there adds one
 
 
 def compute_depths(files, slugs, links_out, referenced):
     """stem -> hop distance from MEMORY.md (a pointer is hop 1). Same resolution as compute_reachable."""
-    target_stem = {f[:-3]: f[:-3] for f in files}
-    for f in files:
-        s = slugs[f]
-        if s and s not in target_stem:
-            target_stem[s] = f[:-3]
+    resolve = link_resolver(files, slugs)[0]
     depth = {ref[:-3]: 1 for ref in referenced if ref in files}
     frontier = list(depth)
     while frontier:
         nxt = []
         for cur in frontier:
             for t in links_out.get(cur + ".md", []):
-                r = target_stem.get(t)
+                r = resolve(t)
                 if r is not None and r not in depth:
                     depth[r] = depth[cur] + 1
                     nxt.append(r)
@@ -336,16 +351,12 @@ def collect_state(d):
     # as "referenced" (blind-spot-hunter catch, 2026-09-25): checking a slug's bare presence in
     # inbound can't distinguish "someone linked to me" from "someone linked to a different file
     # whose stem happens to equal my slug".
-    resolved_stem = {f[:-3]: f[:-3] for f in files}
-    for f in files:
-        s = slugs[f]
-        if s and s not in resolved_stem:
-            resolved_stem[s] = f[:-3]
+    resolve, sep_collisions = link_resolver(files, slugs)
     inbound = set()
     for f, targets in links_out.items():
         own_stem = f[:-3]
         for t in targets:
-            resolved = resolved_stem.get(t)
+            resolved = resolve(t)
             if resolved is None or resolved == own_stem:
                 continue  # unresolvable, or resolves to this file itself
             inbound.add(resolved)
@@ -360,7 +371,7 @@ def collect_state(d):
         referenced = set(POINTER_RE.findall(HTML_COMMENT_RE.sub("", idx)))
     return {
         "d": d, "files": files, "stems": stems, "slugs": slugs, "slug_set": slug_set,
-        "dup_slugs": dup_slugs, "inbound": inbound, "links_out": links_out,
+        "dup_slugs": dup_slugs, "resolve": resolve, "sep_collisions": sep_collisions, "inbound": inbound, "links_out": links_out,
         "index_path": index_path, "idx": idx, "referenced": referenced,
         "depth_key": depth_key(d),
     }
@@ -387,7 +398,7 @@ def detector_findings(state):
         hint_key.setdefault(_hint_norm(c), c if c in state["stems"] else slug_stem.get(c, c))
     for f, targets in links_out.items():
         for t in targets:
-            if t not in state["stems"] and t not in state["slug_set"]:
+            if state["resolve"](t) is None:
                 match = difflib.get_close_matches(_hint_norm(t), hint_key, n=1, cutoff=0.6)
                 hint = f" — did you mean [[{hint_key[match[0]]}]]?" if match else ""
                 findings.append(f"DANGLING: {f} → {t} (no such memory){hint}")
@@ -398,6 +409,8 @@ def detector_findings(state):
     # MEMORY.md exists, so checked ahead of the index-gated findings below.
     for s, fs in sorted(state["dup_slugs"].items()):
         findings.append(f"DUPLICATE SLUG: {', '.join(sorted(fs))} all declare name: '{s}' — a slug must be unique; any [[{s}]] link resolving to one of them is ambiguous")
+    for k, fs in sorted(state["sep_collisions"].items()):
+        findings.append(f"SEPARATOR COLLISION: {', '.join(fs)} share the name '{k}' once - and _ count as the same; rename one so a [[{k}]] link is not ambiguous")
 
     if not os.path.isfile(idx_path):
         findings.append("MISSING: MEMORY.md index not found")
@@ -604,6 +617,8 @@ def class_a_stale_superseded(state):
         # inbound, so never archive under that ambiguity (blind-spot-hunter catch, 2026-09-25).
         if state["slugs"].get(target_file) in state["dup_slugs"]:
             continue
+        if any(target_file in fs for fs in state["sep_collisions"].values()):
+            continue
         # Must have 0 surviving inbound. inbound holds resolved stems only (never a raw slug
         # string), so checking target_stem alone is sufficient -- a slug-form inbound link was
         # already resolved to its canonical stem when collect_state built the set.
@@ -741,7 +756,7 @@ def class_c_dangling_link_rewrite(state, removed_files=frozenset()):
         if f not in state["files"] or f in removed_files:
             continue
         for t in targets:
-            if t in state["stems"] or t in state["slug_set"]:
+            if state["resolve"](t) is not None:
                 continue
             # Dangling: target resolves to nothing
             if t not in archive_stems:
@@ -1167,7 +1182,7 @@ def run_action_mode(state, args):
 # ── Entry point ───────────────────────────────────────────────────────────
 
 def main():
-    ap = argparse.ArgumentParser(description="memory-lint: detector + action mode")
+    ap = argparse.ArgumentParser(description="memory-lint: detector + action mode. A [[link]] resolves by filename stem or name: slug; - and _ count as the same.")
     ap.add_argument("memory_dir", nargs="?", help="Memory store path (default: the git repo's store, shared by its worktrees)")
     ap.add_argument("--auto-archive", action="store_true",
                     help="Enter action mode (default: --dry-run ON, prints plan)")

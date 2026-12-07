@@ -88,7 +88,7 @@ what saving it changes next session. If none survive step 3, say so and stop: do
 
 Write each as `memory/<slug>.md` in the standard format (frontmatter `name` / `description` / `metadata.type`; body;
 for feedback/project add **Why:** and **How to apply:**). Link related memories as `[[<name: slug>]]` or `[[<filename stem>]]`;
-both resolve, so leave a working link as it is (copy the exact string: a store may name files with `_` and slugs with `-`); give each new file at least one link
+both resolve and `-` and `_` count as the same, so leave a working link as it is; give each new file at least one link
 in or out, or memory-lint reports it ORPHAN. Add a one-line pointer to `MEMORY.md`. Use absolute dates. Follow the memory rules in the system prompt. In an Orca bot home (a
 `bot.json` beside the cwd), write memory in that bot's MEMORY.md one-line format. Write the body as:
 

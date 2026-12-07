@@ -26,11 +26,11 @@ store is still Claude Code's (`~/.claude/projects/<project>/memory`).
    Done when: the summary line (`memories: … | findings: N`) or `--json` array, and the exit code, are read, not assumed.
 2. **Fix each finding at its cause.** Dangling link: correct the target to the real `name:` slug or filename stem
    (the `did you mean` hint is a string-similarity guess that names a stem; check it first); never delete the link.
-   Stale pointer: remove the `MEMORY.md` line; never create a file to satisfy it. Unindexed: add a
+   Separator collision: rename one file's stem or slug. Stale pointer: remove the `MEMORY.md` line; never create a file to satisfy it. Unindexed: add a
    one-line pointer, or link it from an indexed memory. Orphan: link it from the memory it belongs
    with. Too deep: link the listed topics from a chapter index (`index-*.md`) that `MEMORY.md` points to,
    so each sits within 2 hops; the ratchet only blocks growth, and a deliberate increase is accepted by
-   deleting `$HOME/.claude/state/memory-lint-depth-baseline-<key>` (`<key>` is the `projects/<enc>` name for a store under `~/.claude`, else the store path with non-alphanumerics as `-`; the next plain run writes the new baseline once no dangling-link, duplicate-slug, missing-index, unindexed or stale-pointer finding stands). Near or over budget: step 3.
+   deleting `$HOME/.claude/state/memory-lint-depth-baseline-<key>` (`<key>` is the `projects/<enc>` name for a store under `~/.claude`, else the store path with non-alphanumerics as `-`; the next plain run writes the new baseline once no dangling-link, duplicate-slug, separator-collision, missing-index, unindexed or stale-pointer finding stands). Near or over budget: step 3.
    Done when: every finding has a named edit and no memory file was deleted.
 3. **Trim only through action mode.** `--auto-archive --dry-run` first, read the plan, then
    `--auto-archive --yes`. Rubric, classes A–D and thresholds: `references/action-mode.md`.
@@ -42,16 +42,18 @@ store is still Claude Code's (`~/.claude/projects/<project>/memory`).
 
 | Check | Fires when |
 |---|---|
-| Dangling link | `[[target]]` (alias form `[[target\|alias]]` stripped) or same-store `](file.md)` resolves to no memory by filename stem or `name:` slug; code spans are masked first |
+| Dangling link | `[[target]]` (alias form `[[target\|alias]]` stripped) or same-store `](file.md)` resolves to no memory by filename stem or `name:` slug (`-` and `_` count as the same); code spans are masked first |
 | Orphan | an indexed memory has no links in or out |
 | Index drift | `MEMORY.md` points at a missing file, or a file has no pointer and is not `[[link]]`-reachable from an indexed one |
 | Load budget | `MEMORY.md` at 80% or more of 200 lines / 25 KB; once over the cap, trailing entries never load |
-| Too deep | more topics sit past 2 hops from `MEMORY.md` than the baseline file holds. A plain run writes or tightens the baseline unless a dangling-link, unindexed, stale-pointer, duplicate-slug or missing-index finding stands; `--json` and `--auto-archive` never write it |
+| Separator collision | two files' stems or slugs differ only in `-` vs `_`; a link to that name resolves to neither |
+| Too deep | more topics sit past 2 hops from `MEMORY.md` than the baseline file holds. A plain run writes or tightens the baseline unless a dangling-link, unindexed, stale-pointer, duplicate-slug, separator-collision or missing-index finding stands; `--json` and `--auto-archive` never write it |
 
 ## Authoring rules the checks assume
 
-- **Link by `name:` slug or filename stem**; both resolve. Leave a working link as it is; a duplicated slug is
-  flagged as DUPLICATE SLUG.
+- **Link by `name:` slug or filename stem**; both resolve, and `-` and `_` count as the same. Leave a working link
+  as it is; a duplicated slug is flagged as DUPLICATE SLUG, and two files whose names match once `-` and `_` are
+  folded as SEPARATOR COLLISION.
 - `[[ ]]` is memory-to-memory only. Name a skill, doctrine file or ADR in backticked prose.
 - One fact per file with `name:` and `description:` frontmatter, body with `**Why:**` and
   `**How to apply:**`; dedupe before writing; archive under `_archive/`, never delete.
