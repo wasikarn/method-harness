@@ -38,6 +38,7 @@ Return ONLY one JSON object, nothing before the `{` or after the `}`:
 - Exactly these keys at every level; severity goes in `summary` as a [P1]-style prefix.
 - Every `evidence`, in findings and checked alike, holds a `path:line` or a backticked command,
   then what it showed. A web page is a backticked `curl -sL <url>`. Prose alone is rejected.
+  Wrong: `x.py (NAME)`, `plan :688`. Right: `skills/x.py:71` (full path, `:line` attached).
 - Cite a file in the reviewed repo by its path from the repo root, any other file by its absolute
   or `~/` path; never shorten a path with `...`.
 - `checked` lists only what you verified; leave out what you did not check.

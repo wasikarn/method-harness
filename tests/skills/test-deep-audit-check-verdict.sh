@@ -49,6 +49,15 @@ assert_exit "non-citation checked.evidence rejected" 1 '{"contract_version": 1, 
 assert_exit "non-citation findings.evidence rejected" 1 '{"contract_version": 1, "pass": false, "findings": [{"summary": "s", "evidence": "looks wrong to me"}], "checked": '"$checked"', "scope_ok": true, "unexpected_files": []}'
 assert_exit "numeric ratio is not a citation" 1 '{"contract_version": 1, "pass": true, "findings": [], "checked": [{"claim": "c", "evidence": "ratio 2.5:1"}], "scope_ok": true, "unexpected_files": []}'
 
+two_bad='{"contract_version": 1, "pass": false, "findings": [{"summary": "s", "evidence": "x.py (NAME[0]) versus plan L535"}], "checked": [{"claim": "c", "evidence": "plan :688"}], "scope_ok": true, "unexpected_files": []}'
+err=$(python3 "$CHECK" <<<"$two_bad" 2>&1 >/dev/null); rc=$?
+if [[ $rc -eq 1 && $err == *"findings[0].evidence"* && $err == *"checked[0].evidence"* ]]; then
+  pass=$((pass + 1))
+else
+  fail=$((fail + 1))
+  echo "FAIL: two bad evidences not both reported (rc=$rc): $err"
+fi
+
 # #439: the acceptance paragraph must pipe its output through
 # check-verdict.py too, not accept on schema validity alone.
 accept_para=$(awk '/^\*\*Accept the result only if/{on=1} /^\*\*On any other outcome/{on=0} on' \

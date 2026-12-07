@@ -89,6 +89,7 @@ def validate(obj):
         return False, f"'scope_ok' is not a boolean: {obj['scope_ok']!r}"
     if not isinstance(obj["findings"], list):
         return False, "'findings' is not a list"
+    bad_cites = []
     for idx, f in enumerate(obj["findings"]):
         if not isinstance(f, dict) or set(f.keys()) != FINDING_KEYS:
             return False, f"findings[{idx}] is not exactly {{summary, evidence}}: {f!r}"
@@ -97,8 +98,8 @@ def validate(obj):
         if not f["summary"].strip() or not f["evidence"].strip():
             return False, f"findings[{idx}].summary/evidence must not be blank: {f!r}"
         if not CITATION_RE.search(f["evidence"]):
-            return False, (f"findings[{idx}].evidence has no citation shape "
-                           f"(backticked command, or path:line): {f!r}")
+            bad_cites.append(f"findings[{idx}].evidence has no citation shape "
+                             f"(backticked command, or path:line): {f!r}")
     if not isinstance(obj["checked"], list):
         return False, "'checked' is not a list"
     if len(obj["checked"]) == 0:
@@ -111,8 +112,11 @@ def validate(obj):
         if not c["claim"].strip() or not c["evidence"].strip():
             return False, f"checked[{idx}].claim/evidence must not be blank: {c!r}"
         if not CITATION_RE.search(c["evidence"]):
-            return False, (f"checked[{idx}].evidence has no citation shape "
-                           f"(backticked command, or path:line): {c!r}")
+            bad_cites.append(f"checked[{idx}].evidence has no citation shape "
+                             f"(backticked command, or path:line): {c!r}")
+    # Every bad citation in one run, so one re-emit fixes them all.
+    if bad_cites:
+        return False, "\n  ".join(bad_cites)
     if not isinstance(obj["unexpected_files"], list) or not all(
         isinstance(x, str) for x in obj["unexpected_files"]
     ):
@@ -300,6 +304,13 @@ def _selftest():
         obj[where][0]["evidence"] = bad_ev
         code, out, err = run(json.dumps(obj))
         assert code == 1 and "no citation shape" in err, (where, bad_ev, code, out, err)
+
+    # Two bad evidences (one finding, one checked) are both reported in one run.
+    obj = json.loads(with_finding)
+    obj["findings"][0]["evidence"] = "x.py (NAME[0]) versus plan L535"
+    obj["checked"][0]["evidence"] = "plan :688"
+    code, out, err = run(json.dumps(obj))
+    assert code == 1 and "findings[0].evidence" in err and "checked[0].evidence" in err, (code, out, err)
 
     # Decoy bypass: a fully schema-valid example quoted in narration ahead of
     # the agent's real, differently-valued verdict must be rejected as
