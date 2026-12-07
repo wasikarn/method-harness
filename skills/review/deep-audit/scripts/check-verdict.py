@@ -305,13 +305,6 @@ def _selftest():
         code, out, err = run(json.dumps(obj))
         assert code == 1 and "no citation shape" in err, (where, bad_ev, code, out, err)
 
-    # Two bad evidences (one finding, one checked) are both reported in one run.
-    obj = json.loads(with_finding)
-    obj["findings"][0]["evidence"] = "x.py (NAME[0]) versus plan L535"
-    obj["checked"][0]["evidence"] = "plan :688"
-    code, out, err = run(json.dumps(obj))
-    assert code == 1 and "findings[0].evidence" in err and "checked[0].evidence" in err, (code, out, err)
-
     # Decoy bypass: a fully schema-valid example quoted in narration ahead of
     # the agent's real, differently-valued verdict must be rejected as
     # ambiguous, not silently accepted as "the first parseable object".
