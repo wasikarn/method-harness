@@ -14,7 +14,8 @@ Usage:
 Detector checks (default mode):
   - dangling links       — [[wikilink]] or same-store markdown [text](file.md) target
                             resolves to no memory (by filename stem or name: slug);
-                            suggests a close-name match (difflib, cutoff 0.6) if one exists.
+                            suggests a close-name match (difflib, cutoff 0.6, on names with
+                            separators, type prefix and trailing date stripped) if one exists.
                             Code-span-masked first (backtick prose quoting link syntax as
                             an example isn't a real cross-reference); a markdown target
                             containing "/" is treated as an external-repo citation, not a
@@ -135,6 +136,11 @@ def link_target(raw):
     # Strip Obsidian alias "[[target|display]]" and a trailing .md.
     t = raw.split("|", 1)[0].strip()
     return t[:-3] if t.endswith(".md") else t
+
+
+def _hint_norm(name):
+    n = re.sub(r"^(?:feedback|project|reference|user)-", "", name.replace("_", "-"))
+    return re.sub(r"-\d{4}-\d{2}-\d{2}$", "", n)
 
 
 def strip_code_spans(text):
@@ -371,17 +377,19 @@ def detector_findings(state):
     idx_path = state["index_path"]
 
     # 1. dangling links
-    candidates = state["stems"] | state["slug_set"]
     # Match on stems and slugs (a typo is often closest to the slug) but print the stem: both
     # resolve, and a stem stays unambiguous even if a slug is later duplicated.
     slug_stem = {s: f[:-3] for f, s in slugs.items() if s and s not in state["dup_slugs"]}
+    # Compare with separators, the type prefix and a trailing date stripped: on raw names a shared
+    # `project_` prefix and date alone cleared the 0.6 cutoff and hinted an unrelated memory.
+    hint_key = {}
+    for c in sorted(state["stems"]) + sorted(state["slug_set"]):
+        hint_key.setdefault(_hint_norm(c), c if c in state["stems"] else slug_stem.get(c, c))
     for f, targets in links_out.items():
         for t in targets:
             if t not in state["stems"] and t not in state["slug_set"]:
-                match = difflib.get_close_matches(t, candidates, n=1, cutoff=0.6)
-                if match and match[0] not in state["stems"]:
-                    match = [slug_stem.get(match[0], match[0])]
-                hint = f" — did you mean [[{match[0]}]]?" if match else ""
+                match = difflib.get_close_matches(_hint_norm(t), hint_key, n=1, cutoff=0.6)
+                hint = f" — did you mean [[{hint_key[match[0]]}]]?" if match else ""
                 findings.append(f"DANGLING: {f} → {t} (no such memory){hint}")
 
     # 1b. duplicate slugs -- a name: value shared by 2+ files makes every [[slug]] link to it

@@ -76,6 +76,23 @@ def test_unrelated_dangling_link_gets_no_suggestion():
         assert "did you mean" not in dangling[0], f"expected no suggestion, got: {dangling[0]}"
 
 
+def test_shared_prefix_and_date_alone_give_no_hint():
+    # Real dotfiles store: [[project_read_deny_unenforced_2026_05_25]] (no such file anywhere) was
+    # hinted to the unrelated project_global_only_config_2026_05_25 on prefix + date alone.
+    with tempfile.TemporaryDirectory() as d:
+        with open(os.path.join(d, "project_global_only_config_2026_05_25.md"), "w") as f:
+            f.write("---\nname: project_global_only_config_2026_05_25\n---\nx\n")
+        with open(os.path.join(d, "reference_orca_computer_use_blind_spots.md"), "w") as f:
+            f.write("---\nname: reference-orca-computer-use-blind-spots\n---\nx\n")
+        with open(os.path.join(d, "baz.md"), "w") as f:
+            f.write("---\nname: baz\n---\n[[project_read_deny_unenforced_2026_05_25]] [[orca-computer-use-blind-spots]]\n")
+        findings, _, _ = memory_lint.detector_findings(memory_lint.collect_state(d))
+        dangling = sorted(f for f in findings if "DANGLING" in f)
+        assert len(dangling) == 2, dangling
+        assert "did you mean [[reference_orca_computer_use_blind_spots]]?" in dangling[0], dangling
+        assert "did you mean" not in dangling[1], dangling
+
+
 def test_markdown_style_dangling_link_is_detected():
     # Regression test for the 2026-08-07 gap: DANGLING used to only scan
     # [[wikilinks]], so a same-store markdown-style [text](file.md) link to a
@@ -2572,6 +2589,7 @@ if __name__ == "__main__":
     test_typo_link_gets_suggestion()
     test_hint_names_the_stem_when_the_closest_match_is_a_slug()
     test_unrelated_dangling_link_gets_no_suggestion()
+    test_shared_prefix_and_date_alone_give_no_hint()
     test_markdown_style_dangling_link_is_detected()
     test_markdown_style_link_in_backticks_is_not_a_real_reference()
     test_markdown_style_link_with_path_is_treated_as_external_not_dangling()
