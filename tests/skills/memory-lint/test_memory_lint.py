@@ -2602,6 +2602,22 @@ def test_action_mode_does_not_call_a_store_over_its_depth_baseline_clean():
         assert "store is clean" not in r.stdout, r.stdout
 
 
+def test_near_duplicate_lines_are_one_group_of_three():
+    # Fixture shape from a real bot MEMORY.md: one decision re-appended by 3 chats, plus 2 distinct facts.
+    with tempfile.TemporaryDirectory() as d:
+        with open(os.path.join(d, "MEMORY.md"), "w") as f:
+            f.write("# Memory\n"
+                    "- 2026-12-10 (owner decision, item 738) Bot chat model/effort follows role: Opus/high for QA.\n"
+                    "- Deploys go out on Tuesdays only.\n"
+                    "- 2026-12-10 (owner decision, item 738) Bot chat model/effort follows role; Sonnet/low for clerks.\n"
+                    "- 2026-12-10 (owner decision, item 738) Bot chat model/effort: set per bot with `orca bot set`.\n"
+                    "- The staging database is reset every Sunday night.\n")
+        findings, _, _ = memory_lint.detector_findings(memory_lint.collect_state(d))
+        dup = [x for x in findings if x.startswith("NEAR-DUPLICATE")]
+        assert len(dup) == 1, dup
+        assert "lines 2, 4, 5" in dup[0] and "orca bot memory forget --fact" in dup[0], dup[0]
+
+
 if __name__ == "__main__":
     test_class_a_never_stubs_a_line_carrying_a_chapter_pointer_in_second_position()
     test_store_with_index_but_no_topic_files_lints_clean()
@@ -2729,4 +2745,5 @@ if __name__ == "__main__":
     test_depth_ratchet_key_differs_for_a_store_under_another_config_dir()
     test_depth_ratchet_key_is_shared_by_every_spelling_of_a_projects_store()
     test_action_mode_does_not_call_a_store_over_its_depth_baseline_clean()
+    test_near_duplicate_lines_are_one_group_of_three()
     print("OK")

@@ -24,6 +24,8 @@ Detector checks (default mode):
   - orphans               — a memory with no outbound and no inbound links (either syntax)
   - index drift           — MEMORY.md pointer ↔ file, both directions; UNINDEXED only
                             fires for a file that is also unreachable via [[links]]
+  - near-duplicates       — bullet lines of MEMORY.md with the same date + `item <n>` tag or difflib
+                            ratio >= 0.8; one NEAR-DUPLICATE finding per group, report only
   - load budget           — 200-line / 25KB cap on MEMORY.md
   - depth ratchet         — TOO DEEP when more reachable topics sit past MAX_HOPS than the
                             baseline in $HOME/.claude/state/memory-lint-depth-baseline-<key>.
@@ -377,6 +379,39 @@ def collect_state(d):
     }
 
 
+DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+ITEM_RE = re.compile(r"\bitem (\d+)\b")
+NEAR_DUPLICATE_RATIO = 0.8
+
+
+def near_duplicate_groups(idx):
+    """Groups of 2+ bullet lines (1-based numbers, text) that look like one fact written again: same date
+    and same `item <n>` tag, or difflib ratio >= NEAR_DUPLICATE_RATIO. Report only."""
+    bullets = [(n, raw[2:]) for n, raw in enumerate(idx.split("\n"), 1) if raw.startswith("- ")]
+    parent = list(range(len(bullets)))
+
+    def root(i):
+        while parent[i] != i:
+            i = parent[i]
+        return i
+
+    def tag(text):
+        d, it = DATE_RE.search(text), ITEM_RE.search(text)
+        return (d.group(), it.group(1)) if d and it else None
+
+    for i, (_, a) in enumerate(bullets):
+        for j in range(i + 1, len(bullets)):
+            b = bullets[j][1]
+            sm = difflib.SequenceMatcher(None, a, b)
+            if (tag(a) and tag(a) == tag(b)) or (sm.real_quick_ratio() >= NEAR_DUPLICATE_RATIO
+                    and sm.quick_ratio() >= NEAR_DUPLICATE_RATIO and sm.ratio() >= NEAR_DUPLICATE_RATIO):
+                parent[root(j)] = root(i)
+    groups = {}
+    for i, b in enumerate(bullets):
+        groups.setdefault(root(i), []).append(b)
+    return [g for g in groups.values() if len(g) > 1]
+
+
 def detector_findings(state):
     findings = []
     files = state["files"]
@@ -415,6 +450,13 @@ def detector_findings(state):
     if not os.path.isfile(idx_path):
         findings.append("MISSING: MEMORY.md index not found")
     else:
+        # 1c. near-duplicate bullet lines (an Orca bot's MEMORY.md grows one appended copy per chat).
+        for g in near_duplicate_groups(idx):
+            findings.append(
+                f"NEAR-DUPLICATE: MEMORY.md lines {', '.join(str(n) for n, _ in g)} repeat one fact "
+                "-- keep the newest complete line; remove the rest with "
+                "`orca bot memory forget --fact '<whole line text without the leading \"- \">'` "
+                "(forget by text, never by line number: numbers shift after each removal)")
         # 2. orphans. A file whose own slug is duplicated can't be called ORPHAN off has_in
         # alone -- inbound now resolves ambiguous slug tokens to only ONE of the holders (Rule-4
         # validator catch, 2026-09-25), so the other holder could have a real inbound link that
