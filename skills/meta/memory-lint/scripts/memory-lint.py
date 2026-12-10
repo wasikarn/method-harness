@@ -24,7 +24,7 @@ Detector checks (default mode):
   - orphans               — a memory with no outbound and no inbound links (either syntax)
   - index drift           — MEMORY.md pointer ↔ file, both directions; UNINDEXED only
                             fires for a file that is also unreachable via [[links]]
-  - near-duplicates       — bullet lines of MEMORY.md with the same date + `item <n>` tag or difflib
+  - near-duplicates       — bullet lines of MEMORY.md with difflib
                             ratio >= 0.8; one NEAR-DUPLICATE finding per group, report only
   - load budget           — 200-line / 25KB cap on MEMORY.md
   - depth ratchet         — TOO DEEP when more reachable topics sit past MAX_HOPS than the
@@ -379,14 +379,12 @@ def collect_state(d):
     }
 
 
-DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
-ITEM_RE = re.compile(r"\bitem (\d+)\b")
 NEAR_DUPLICATE_RATIO = 0.8
 
 
 def near_duplicate_groups(idx):
     """Groups of 2+ bullet lines (1-based numbers, text) that look like one fact written again: same date
-    and same `item <n>` tag, or difflib ratio >= NEAR_DUPLICATE_RATIO. Report only."""
+    difflib ratio >= NEAR_DUPLICATE_RATIO. A shared date or `item <n>` tag is not enough: different facts share them. Report only."""
     bullets = [(n, raw[2:]) for n, raw in enumerate(idx.split("\n"), 1) if raw.startswith("- ")]
     parent = list(range(len(bullets)))
 
@@ -395,15 +393,11 @@ def near_duplicate_groups(idx):
             i = parent[i]
         return i
 
-    def tag(text):
-        d, it = DATE_RE.search(text), ITEM_RE.search(text)
-        return (d.group(), it.group(1)) if d and it else None
-
     for i, (_, a) in enumerate(bullets):
         for j in range(i + 1, len(bullets)):
             b = bullets[j][1]
             sm = difflib.SequenceMatcher(None, a, b)
-            if (tag(a) and tag(a) == tag(b)) or (sm.real_quick_ratio() >= NEAR_DUPLICATE_RATIO
+            if (sm.real_quick_ratio() >= NEAR_DUPLICATE_RATIO
                     and sm.quick_ratio() >= NEAR_DUPLICATE_RATIO and sm.ratio() >= NEAR_DUPLICATE_RATIO):
                 parent[root(j)] = root(i)
     groups = {}

@@ -2610,12 +2610,22 @@ def test_near_duplicate_lines_are_one_group_of_three():
                     "- 2026-12-10 (owner decision, item 738) Bot chat model/effort follows role: Opus/high for QA.\n"
                     "- Deploys go out on Tuesdays only.\n"
                     "- 2026-12-10 (owner decision, item 738) Bot chat model/effort follows role; Sonnet/low for clerks.\n"
-                    "- 2026-12-10 (owner decision, item 738) Bot chat model/effort: set per bot with `orca bot set`.\n"
+                    "- 2026-12-10 (owner decision, item 738) Bot chat model/effort follows role; Opus/medium for leads.\n"
                     "- The staging database is reset every Sunday night.\n")
         findings, _, _ = memory_lint.detector_findings(memory_lint.collect_state(d))
         dup = [x for x in findings if x.startswith("NEAR-DUPLICATE")]
         assert len(dup) == 1, dup
         assert "lines 2, 4, 5" in dup[0] and "orca bot memory forget --fact" in dup[0], dup[0]
+
+
+def test_different_facts_sharing_a_date_and_item_tag_are_not_near_duplicates():
+    with tempfile.TemporaryDirectory() as d:
+        with open(os.path.join(d, "MEMORY.md"), "w") as f:
+            f.write("# Memory\n"
+                    "- 2026-12-10 (owner decision, item 731) Release notes are written in Thai for the team.\n"
+                    "- 2026-12-10 (owner decision, item 731) The staging database resets every Sunday night.\n")
+        findings, _, _ = memory_lint.detector_findings(memory_lint.collect_state(d))
+        assert not [x for x in findings if x.startswith("NEAR-DUPLICATE")], findings
 
 
 if __name__ == "__main__":
@@ -2746,4 +2756,5 @@ if __name__ == "__main__":
     test_depth_ratchet_key_is_shared_by_every_spelling_of_a_projects_store()
     test_action_mode_does_not_call_a_store_over_its_depth_baseline_clean()
     test_near_duplicate_lines_are_one_group_of_three()
+    test_different_facts_sharing_a_date_and_item_tag_are_not_near_duplicates()
     print("OK")

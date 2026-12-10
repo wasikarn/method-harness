@@ -1,6 +1,6 @@
 ---
 name: memory-lint
-description: "Lints the Claude Code auto-memory store (~/.claude/projects/<project>/memory): dangling [[links]], orphans, index drift; --auto-archive trims. Use after editing memories or near the cap. Not for an Orca bot's MEMORY.md, semantic or harness review."
+description: "Lints the Claude Code auto-memory store (~/.claude/projects/<project>/memory): dangling [[links]], orphans, index drift; --auto-archive trims. Use after editing memories or near the cap. Also flags near-duplicate lines in an Orca bot's MEMORY.md. Not for semantic or harness review."
 model: inherit
 effort: medium
 ---
@@ -47,7 +47,7 @@ store is still Claude Code's (`~/.claude/projects/<project>/memory`).
 | Index drift | `MEMORY.md` points at a missing file, or a file has no pointer and is not `[[link]]`-reachable from an indexed one |
 | Load budget | `MEMORY.md` at 80% or more of 200 lines / 25 KB; once over the cap, trailing entries never load |
 | Separator collision | two files' stems or slugs differ only in `-` vs `_`; a link to that name resolves to neither |
-| Near-duplicate | two or more `MEMORY.md` bullet lines share a date and `item <n>` tag, or match at difflib ratio 0.8 or more; one finding per group, report only (works on an Orca bot's `MEMORY.md` too); fix: keep the newest complete line, remove the rest with `orca bot memory forget --fact '<whole line text>'`, never by line number |
+| Near-duplicate | two or more `MEMORY.md` bullet lines match at difflib ratio 0.8 or more; one finding per group, report only (works on an Orca bot's `MEMORY.md` too); fix: keep the newest complete line, remove the rest with `orca bot memory forget --fact '<whole line text>'`, never by line number |
 | Too deep | more topics sit past 2 hops from `MEMORY.md` than the baseline file holds. A plain run writes or tightens the baseline unless a dangling-link, unindexed, stale-pointer, duplicate-slug, separator-collision or missing-index finding stands; `--json` and `--auto-archive` never write it |
 
 ## Authoring rules the checks assume
