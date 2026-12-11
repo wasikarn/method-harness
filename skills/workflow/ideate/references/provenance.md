@@ -71,7 +71,7 @@ Source: upstream `/tmp/adhd-repo/skills/adhd/SKILL.md:84-112` and
 - Routing to the critic adds no third fan-out wave: Phase 2 goes from 0
   agent calls (host-inline) to 1 sequential call on the default path, not
   a parallel spawn, and that call returns the deepened branches, so Phase 3
-  does not run — the "2-wave, peak-5" design limit (inside Rule 4's cap of 10) is unaffected.
+  does not run — the "2-wave, peak-5" design limit (set before Rule 4's cap became 4) is unaffected.
 
 ## Output-shape source
 

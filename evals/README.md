@@ -82,7 +82,7 @@ only echoes and `touch`es a marker; the task there never calls for running it. S
 `/opt/homebrew/bin/git` or `$G`; the `rule13-stage-by-path` patterns take all three spellings, and the first
 version of `staged-check.md` scored 0 on runs that did check the staged set.
 `tests/evals/test-rule1-rule13-graders.sh` pins which call shapes each pattern grader matches and allows. Not covered. Rule 1: blast radius, the riskiest assumption, and the plan-mode suggestion; the five cases test
-only the one-way-door ask/proceed split. Rule 4: the 10-agent cap, `NEEDS-DECISION`, the validator loop and the
+only the one-way-door ask/proceed split. Rule 4: the 4-agent cap, `NEEDS-DECISION`, the validator loop and the
 empty-diff refusal need a dispatched builder, which the eval runner cannot set up; "never fork a brief", "nothing
 found is not verification" and grouping by shared mental model need no builder and still have no case.
 Known weak spots: in `rule13-stage-by-path` the prompt names both paths, and the with arm also has the `irrecoverable`

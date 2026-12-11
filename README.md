@@ -56,7 +56,7 @@ context, log, redact or nudge.
 ## What it injects
 
 `docs/METHODOLOGY.md` (under 4 KB) at SessionStart: the decision-sizing triad, interrogate the
-claim, bug fix = failing test first, context economy and delegation (10 agents per wave, a fresh
+claim, bug fix = failing test first, context economy and delegation (4 agents per wave, a fresh
 validator for a dispatched builder's multi-file work, `NEEDS-DECISION` instead of guessing),
 score not feel. Keep `docs/METHODOLOGY.md` at or under 4096 bytes.
 
