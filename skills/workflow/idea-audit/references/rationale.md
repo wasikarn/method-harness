@@ -123,7 +123,7 @@ citations landing in `docs/research/`.
 Moved from `SKILL.md` § Bundled resources unchanged.
 
 No new agent `.md` files. `general-purpose` ×2 (Phase 1), `general-purpose` ×1
-(Phase 2) — 3 agents per wave, well under Rule 4's cap of 4.
+(Phase 2) — 3 agents per wave, within Rule 4's cap of 4.
 
 ## Failure modes
 

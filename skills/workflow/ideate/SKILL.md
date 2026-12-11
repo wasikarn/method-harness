@@ -44,12 +44,12 @@ Done when: the brief names either the three YES answers or the explicit trigger.
 
 ## Wave structure (load-bearing)
 
-- **Phase 1 Diverge:** 5 parallel Agent calls, peak 5.
+- **Phase 1 Diverge:** 5 Agent calls in 2 waves (4 in one message, then the 5th), peak 4.
 - **Phase 2 Focus:** one sequential critic call, which also deepens and so replaces Phase 3;
   on the opt-in host path, score and cluster on the host, no fan-out.
 - **Phase 3 Deepen (opt-in host path only):** 3 parallel Agent calls, peak 3.
 
-Peak concurrency 5 is this skill's own design limit (Rule 4 caps at 10). Phase 1 completes before Phase 2 starts; never
+Peak concurrency 4 is Rule 4's per-wave cap; a 5th parallel call is refused, not queued. Phase 1 completes before Phase 2 starts; never
 collapse Diverge and Deepen into one wave of 8. History of the 44-to-105-agent failure this
 guards against: `references/provenance.md`.
 
@@ -58,7 +58,8 @@ guards against: `references/provenance.md`.
 1. **Pick 5 frames** from `references/frames.md`. Code-shaped problem: 4 tagged `code` or
    `design` plus 1 tagged `wild`; product or strategy problem: a mix across all tags. Name
    the five in the brief. A re-run on the same problem swaps at least two.
-2. **Dispatch 5 parallel Agent calls** (`subagent_type: general-purpose`), one per frame. Each
+2. **Dispatch 5 Agent calls in 2 waves** (`subagent_type: general-purpose`), one per frame: 4 in
+   one message, then the 5th after those return. Each
    prompt is the DIVERGENT block followed by the payload from `references/algorithm-detail.md`,
    Phase 1, copied verbatim. The Agent tool has no separate system prompt; the block goes at
    the top of the prompt. A prompt carries only the problem, optional context, and its own

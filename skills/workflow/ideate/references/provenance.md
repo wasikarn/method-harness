@@ -25,9 +25,9 @@ layer (operator memory store, `bounded-agent-spawning` and
 `whole-repo-dig-2026-06-16`; not in this repo). `evals/ideate-run/`
 bounds Agent calls per run (6) but cannot see wave shape; what Rule 4
 provides is narrower than a fixture would claim: its hard cap is injected prose, no hook, that
-tells the lead to clamp any single wave's work-list to ≤10 before spawning (≤5 until 2026-10-05;
-this skill keeps its own 5-agent design limit). This command's Phase 1 (5)
-and Phase 3 (3) sizes are written to sit inside that per-wave
+tells the lead to clamp any single wave's work-list to ≤4 before spawning (≤5 until 2026-10-05,
+≤10 until 2026-12-11, when the owner set 4 to match the engine's 4-subagent limit). This
+command's Phase 1 (5 frames, sent as 4 then 1) and Phase 3 (3) sizes sit inside that per-wave
 clamp. The "exactly 2 waves, not 3+" shape is this skill's own
 design contract (Phase 1 through Phase 3 in `SKILL.md`), not
 something Rule 4 polices — Rule 4 caps how big a wave can get, not
@@ -71,7 +71,7 @@ Source: upstream `/tmp/adhd-repo/skills/adhd/SKILL.md:84-112` and
 - Routing to the critic adds no third fan-out wave: Phase 2 goes from 0
   agent calls (host-inline) to 1 sequential call on the default path, not
   a parallel spawn, and that call returns the deepened branches, so Phase 3
-  does not run — the "2-wave, peak-5" design limit (set before Rule 4's cap became 4) is unaffected.
+  does not run; peak concurrency stays 4 (Phase 1 sends its 5 frames in 2 waves, 4 then 1).
 
 ## Output-shape source
 
@@ -109,10 +109,10 @@ before any of these is cited again.
 - **Why this exists** — `kbg-vs-adhd.md` (read via Bash: `cat "<skill folder>/../../../docs/research/kbg-vs-adhd.md"`, where `<skill folder>` holds SKILL.md)
   records the port decisions, the eval-rigor limitation (n=1
   upstream), and the things explicitly rejected.
-- **5-agent design limit (load-bearing)** — this skill's 2-wave
-  structure is engineered around 5 agents per wave. That was METHODOLOGY Rule 4's
-  peak-concurrent cap when the skill was designed (raised to 10 on 2026-10-05); the lead
-  applies it by clamping the work-list before spawning, and the skill keeps 5 as its own limit.
+- **Per-wave limit (load-bearing)** — this skill's 2-wave
+  structure was engineered around 5 agents per wave, METHODOLOGY Rule 4's
+  peak-concurrent cap when the skill was designed (10 from 2026-10-05, 4 from 2026-12-11); the lead
+  applies it by clamping the work-list before spawning, so Phase 1 now sends its 5 frames as 4 then 1.
 - **Fresh-context critic pattern** —
   `agents/ideate-critic.md` (repo root, `../../../` from the skill folder)
   is the kbg-native critic used for the same-model-critic-circularity
