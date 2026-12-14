@@ -72,7 +72,7 @@ return `NEEDS-DECISION <question>` instead of guessing; a ruling made within you
 (no separate log — the orchestrator reads it from your return value); cite one checkable fact per
 claim — illegible evidence is unverified, not absent; before returning, stop every background
 job or wait loop you started (a finished validator once left an `until ... sleep` loop running);
-in method-harness, merge a PR with `gh pr merge <n> --merge` after its checks and only after the owner approves that PR (a worker asks through `orchestration ask`, the main session through `AskUserQuestion`, each time),
+in method-harness, merge a PR with `gh pr merge <n> --merge` after its checks and only after the owner approves that PR (the main session asks through `AskUserQuestion`, each time; a worker sends `orchestration ask` to its coordinator naming the PR link and `worker <its ORCA_TERMINAL_HANDLE>`, the coordinator asks the owner with that text in the question, and the worker merges after the owner picks Merge),
 and bump `.claude-plugin/plugin.json`'s version in a PR that changes shipped files (`branching-model.md`, "Merging").
 A subagent cannot start a nested `claude` session (`-p`, a prompt, piped input, `--agent`, `--bg`, `--worktree`),
 so a job that needs one prepares the run (script and inputs), returns the exact
