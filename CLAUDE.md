@@ -35,7 +35,7 @@ Search configured `qmd` collections first (`qmd status`), then `context7` for li
 
 ## Branching and architecture
 
-Merging a PR (`gh pr merge`, or any merge into a PR's base) needs the owner's approval every time: ask with `AskUserQuestion` (options: Merge (Recommended) / Don't merge, with the PR link, checks and what it changes in the question), and merge only after the owner picks Merge. No standing approval: ask again for each merge. In Codex or where the tool is unavailable, ask in plain text and wait; an Orca worker asks through `orchestration ask` and waits for the answer. Use `gh pr merge <n> --merge` after its checks.
+Merging a PR (`gh pr merge`, or any merge into a PR's base) needs the owner's approval every time: ask with `AskUserQuestion` (options: Merge (Recommended) / Don't merge, with the PR link, checks and what it changes in the question), and merge only after the owner picks Merge. No standing approval: ask again for each merge. In Codex or where the tool is unavailable, ask in plain text and wait; an Orca worker sends `orchestration ask` to its coordinator naming the PR link and `worker <its ORCA_TERMINAL_HANDLE>`, then waits; the coordinator asks the owner with that `worker <handle>` text in the question, and the worker merges after the owner picks Merge (claude-config's `hooks/pr-merge-gate.py` denies any merge without that pick). Use `gh pr merge <n> --merge` after its checks.
 A PR that changes shipped files bumps `.claude-plugin/plugin.json`'s `version` itself.
 Worktrees, the shared memory store, and the merge flow: `docs/reference/branching-model.md`.
 Ships as `mh@wasikarn` from the plugin cache; design: `docs/reference/operating-model.md`; env
