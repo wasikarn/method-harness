@@ -12,7 +12,7 @@ the change can break something.
 
 ## Merging
 
-Merge a PR with `gh pr merge <n> --merge` after its checks; there is no merge gate.
+Merging a PR (`gh pr merge`, or any merge into a PR's base) needs the owner's approval every time: ask with `AskUserQuestion` (options: Merge (Recommended) / Don't merge, with the PR link, checks and what it changes in the question), and merge only after the owner picks Merge. No standing approval: ask again for each merge. In Codex or where the tool is unavailable, ask in plain text and wait; an Orca worker asks through `orchestration ask` and waits for the answer. Use `gh pr merge <n> --merge` after its checks.
 
 A PR that changes shipped files bumps `.claude-plugin/plugin.json`'s `version` itself: `claude plugin
 update` copies nothing until the version changes.

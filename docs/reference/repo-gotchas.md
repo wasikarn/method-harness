@@ -6,7 +6,7 @@
 
 `claude plugin validate . --strict` checks the manifest. `scripts/run-gauntlet.sh` runs three
 layers in parallel: plugin-validate, lint (shell, Python, JSON, whole-tree home-path ban), and
-every test under `tests/`. Nothing runs it for you: there are no git hooks, no CI and no merge gate
+every test under `tests/`. Nothing runs it for you: there are no git hooks, no CI and no merge hook (each PR merge waits for the owner's approval)
 (owner order, 2026-11-30). Run it on a clean tree before merging a change that can break something.
 
 Gauntlet levels (GH #749): `low` lints the changed files; `medium` adds validate and

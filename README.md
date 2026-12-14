@@ -50,7 +50,7 @@ above. Evidence: `docs/research/mh-cloud-probe-2026-11-06/probe-results.md`.
 ## No gates
 
 mh ships no deny or ask gates (owner order, 2026-11-30): no PreToolUse guards, no SubagentStop
-verdict check, no git hooks and no merge gate. `hooks/hooks.json` holds only hooks that add
+verdict check, no git hooks and no merge hook (each PR merge waits for the owner's approval). `hooks/hooks.json` holds only hooks that add
 context, log, redact or nudge.
 
 ## What it injects

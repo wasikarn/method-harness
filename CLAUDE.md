@@ -10,7 +10,7 @@ bash scripts/run-gauntlet.sh                       # plugin-validate, lint, ever
 ```
 
 There are no gates (owner order, 2026-11-30): no git hooks, no PreToolUse guards, no CI, no
-required status check and no merge gate. Run the gauntlet when a change can break something.
+required status check and no merge hook (each merge still waits for the owner's approval: "Branching and architecture"). Run the gauntlet when a change can break something.
 Detail: `docs/reference/repo-gotchas.md`.
 
 ## Composer-not-creator
@@ -35,7 +35,7 @@ Search configured `qmd` collections first (`qmd status`), then `context7` for li
 
 ## Branching and architecture
 
-Merge a PR with `gh pr merge <n> --merge` after its checks; there is no merge gate.
+Merging a PR (`gh pr merge`, or any merge into a PR's base) needs the owner's approval every time: ask with `AskUserQuestion` (options: Merge (Recommended) / Don't merge, with the PR link, checks and what it changes in the question), and merge only after the owner picks Merge. No standing approval: ask again for each merge. In Codex or where the tool is unavailable, ask in plain text and wait; an Orca worker asks through `orchestration ask` and waits for the answer. Use `gh pr merge <n> --merge` after its checks.
 A PR that changes shipped files bumps `.claude-plugin/plugin.json`'s `version` itself.
 Worktrees, the shared memory store, and the merge flow: `docs/reference/branching-model.md`.
 Ships as `mh@wasikarn` from the plugin cache; design: `docs/reference/operating-model.md`; env

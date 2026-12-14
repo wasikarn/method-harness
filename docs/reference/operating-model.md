@@ -5,7 +5,7 @@ Three ideas hold the plugin up. Everything else is a consequence.
 ## 1. Advice, not gates
 
 mh ships no deny or ask gates (owner order, 2026-11-30): no `PreToolUse` guards, no
-`SubagentStop` verdict check, no git hooks and no merge gate. Every rule is advice:
+`SubagentStop` verdict check, no git hooks and no merge hook (each PR merge waits for the owner's approval). Every rule is advice:
 METHODOLOGY.md text, skill prose, agent guardrails. Advice is honest about being advice; no doc
 claims a check enforces a rule.
 
