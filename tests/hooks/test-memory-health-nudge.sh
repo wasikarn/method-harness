@@ -119,7 +119,7 @@ see [[topic-a]]
 EOF
 printf '%s\n' \
   "- [topic-a](topic-a.md) — a fully indexed topic" \
-  "- [topic-b](topic-b.md) — another fully indexed topic" > "$MEMDIR/MEMORY.md"
+  "- [topic-b](topic-b.md) — staging deploy checklist" > "$MEMDIR/MEMORY.md"
 OUT=$(run_hook)
 assert_not_contains "clean store stays fully silent" "[memory-lint]" "$OUT"
 
@@ -204,7 +204,7 @@ see [[topic-a]]
 EOF
 printf '%s\n' \
   "- [topic-a](topic-a.md) — a fully indexed topic" \
-  "- [topic-b](topic-b.md) — another fully indexed topic" > "$MEMDIR/MEMORY.md"
+  "- [topic-b](topic-b.md) — staging deploy checklist" > "$MEMDIR/MEMORY.md"
 run_hook_no_cache_clear >/dev/null
 CACHE_FILE=$(find "$FAKE_HOME/.claude/state" -name 'memory-lint-cache-*' 2>/dev/null | head -1)
 if [ -n "$CACHE_FILE" ] && [ -f "$CACHE_FILE" ]; then
@@ -371,7 +371,7 @@ REAL_STORE="$TMP/vault-store"
 tmp_delete "$REAL_STORE"; mkdir -p "$REAL_STORE"
 printf -- '---\nname: topic-a\ndescription: "a"\nmetadata:\n  type: project\n---\nsee [[topic-b]]\n' > "$REAL_STORE/topic-a.md"
 printf -- '---\nname: topic-b\ndescription: "b"\nmetadata:\n  type: project\n---\nsee [[topic-a]]\n' > "$REAL_STORE/topic-b.md"
-printf '%s\n' "- [topic-a](topic-a.md) — a" "- [topic-b](topic-b.md) — b" > "$REAL_STORE/MEMORY.md"
+printf '%s\n' "- [topic-a](topic-a.md) — billing retry rules" "- [topic-b](topic-b.md) — staging deploy checklist" > "$REAL_STORE/MEMORY.md"
 tmp_delete "$MEMDIR"
 ln -s "$REAL_STORE" "$MEMDIR"
 OUT=$(run_hook)
@@ -389,7 +389,7 @@ mkdir -p "$MEMDIR/_archive/2026-01-01"
 printf -- '---\nname: topic-a\ndescription: "a"\nmetadata:\n  type: project\n---\nsee [[topic-b]]\n' > "$MEMDIR/topic-a.md"
 printf -- '---\nname: topic-b\ndescription: "b"\nmetadata:\n  type: project\n---\nsee [[topic-a]]\n' > "$MEMDIR/topic-b.md"
 printf -- '---\nname: old\n---\nn/a\n' > "$MEMDIR/_archive/2026-01-01/old.md"
-printf '%s\n' "- [topic-a](topic-a.md) — a" "- [topic-b](topic-b.md) — b" "- [old](_archive/2026-01-01/old.md) — archived" > "$MEMDIR/MEMORY.md"
+printf '%s\n' "- [topic-a](topic-a.md) — billing retry rules" "- [topic-b](topic-b.md) — staging deploy checklist" "- [old](_archive/2026-01-01/old.md) — archived" > "$MEMDIR/MEMORY.md"
 OUT=$(run_hook)
 assert_not_contains "store with a live archive stub is clean and caches" "[memory-lint]" "$OUT"
 sleep 1
@@ -403,7 +403,7 @@ echo "--- a deleted top-level topic invalidates the clean cache (deep-audit 2026
 init_memdir
 printf -- '---\nname: topic-a\ndescription: "a"\nmetadata:\n  type: project\n---\nsee [[topic-b]]\n' > "$MEMDIR/topic-a.md"
 printf -- '---\nname: topic-b\ndescription: "b"\nmetadata:\n  type: project\n---\nsee [[topic-a]]\n' > "$MEMDIR/topic-b.md"
-printf '%s\n' "- [topic-a](topic-a.md) — a" "- [topic-b](topic-b.md) — b" > "$MEMDIR/MEMORY.md"
+printf '%s\n' "- [topic-a](topic-a.md) — billing retry rules" "- [topic-b](topic-b.md) — staging deploy checklist" > "$MEMDIR/MEMORY.md"
 OUT=$(run_hook)
 assert_not_contains "two-topic store is clean and caches" "[memory-lint]" "$OUT"
 sleep 1
@@ -447,7 +447,7 @@ echo "--- a store outside the default config dir keeps its own cache file ---"
 OTHER_STORE="$TMP/other-config/projects/$ENC/memory"
 for S in "$OTHER_STORE" "$MEMDIR"; do
   tmp_delete "$S"; mkdir -p "$S"
-  printf '%s\n' "- [topic-a](topic-a.md) — a" "- [topic-b](topic-b.md) — b" > "$S/MEMORY.md"
+  printf '%s\n' "- [topic-a](topic-a.md) — billing retry rules" "- [topic-b](topic-b.md) — staging deploy checklist" > "$S/MEMORY.md"
   printf -- '---\nname: topic-a\ndescription: "a"\nmetadata:\n  type: project\n---\nsee [[topic-b]]\n' > "$S/topic-a.md"
   printf -- '---\nname: topic-b\ndescription: "b"\nmetadata:\n  type: project\n---\nsee [[topic-a]]\n' > "$S/topic-b.md"
 done
