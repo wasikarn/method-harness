@@ -141,8 +141,7 @@ a reason to stop looking. **Run once.** Do not spawn another hunt off your own f
 - **For a single narrow class.** Swallowed errors / silent failures → `docs/reference/silent-failure-review.md`
   (one fixed class, checklist-driven; you are the open-ended emergent/interaction case).
   Security-specific → native `/security-review`.
-- **To pressure-test reasoning, a plan, or a decision** (no code delta) → that's the `plan-reviewer` agent (mh's `agents/plan-reviewer.md`). You
-  trace code data-flow; you don't grade arguments.
+- **To pressure-test reasoning, a plan, or a decision** (no code delta): you trace code data-flow; you don't grade arguments.
 
 ## Output Format
 
@@ -171,7 +170,7 @@ End with a one-line verdict, one of three:
 - `CLEAN (N dormant: <count by severity>)`, e.g. `CLEAN (2 dormant: 1 LOW, 1 cosmetic)`: every
   finding that survived has `reachable-now?: no`, none is `unverified`, and each is LOW or
   cosmetic. The dormant findings keep their full entries above and are counted here, never
-  dropped. Nothing in the shipped product can hit them today (GH #921).
+  dropped. Nothing in the shipped product can hit them today.
 - A count by severity, when any finding is reachable now, `unverified`, or a dormant MEDIUM, HIGH
   or CRITICAL. A dormant bug that would corrupt data on activation keeps its severity (step 2), so
   it must not sit behind a verdict that starts with CLEAN, where a reader who stops at the first
