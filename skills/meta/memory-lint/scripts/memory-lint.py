@@ -380,11 +380,15 @@ def collect_state(d):
 
 
 NEAR_DUPLICATE_RATIO = 0.8
+# A rewrite that keeps a long opening and adds a longer ending scores under the ratio (0.787 seen).
+SHARED_PREFIX_MIN_CHARS = 200
+SHARED_PREFIX_MIN_SHARE = 0.6  # of the shorter line
 
 
 def near_duplicate_groups(idx):
     """Groups of 2+ bullet lines (1-based numbers, text) that look like one fact written again: same date
-    difflib ratio >= NEAR_DUPLICATE_RATIO. A shared date or `item <n>` tag is not enough: different facts share them. Report only."""
+    difflib ratio >= NEAR_DUPLICATE_RATIO, or a common prefix of at least SHARED_PREFIX_MIN_CHARS
+    characters and SHARED_PREFIX_MIN_SHARE of the shorter line. A shared date or `item <n>` tag is not enough: different facts share them. Report only."""
     bullets = [(n, raw[2:]) for n, raw in enumerate(idx.split("\n"), 1) if raw.startswith("- ")]
     parent = list(range(len(bullets)))
 
@@ -396,6 +400,10 @@ def near_duplicate_groups(idx):
     for i, (_, a) in enumerate(bullets):
         for j in range(i + 1, len(bullets)):
             b = bullets[j][1]
+            prefix = next((k for k, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+            if prefix >= SHARED_PREFIX_MIN_CHARS and prefix >= SHARED_PREFIX_MIN_SHARE * min(len(a), len(b)):
+                parent[root(j)] = root(i)
+                continue
             sm = difflib.SequenceMatcher(None, a, b)
             if (sm.real_quick_ratio() >= NEAR_DUPLICATE_RATIO
                     and sm.quick_ratio() >= NEAR_DUPLICATE_RATIO and sm.ratio() >= NEAR_DUPLICATE_RATIO):

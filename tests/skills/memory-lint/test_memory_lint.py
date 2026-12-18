@@ -6,6 +6,7 @@ import copy
 import importlib.util
 import io
 import json
+import difflib
 import os
 import random
 import re
@@ -2628,6 +2629,36 @@ def test_different_facts_sharing_a_date_and_item_tag_are_not_near_duplicates():
         assert not [x for x in findings if x.startswith("NEAR-DUPLICATE")], findings
 
 
+def _near_duplicates(lines):
+    with tempfile.TemporaryDirectory() as d:
+        with open(os.path.join(d, "MEMORY.md"), "w") as f:
+            f.write("# Memory\n" + "".join("- " + x + "\n" for x in lines))
+        findings, _, _ = memory_lint.detector_findings(memory_lint.collect_state(d))
+    return [x for x in findings if x.startswith("NEAR-DUPLICATE")]
+
+
+def test_rewrite_keeping_a_long_opening_with_a_longer_ending_is_a_near_duplicate():
+    opening = "2026-12-18 (owner decision, item 1433) " + " ".join(f"rule{n} applies to batch{n}." for n in range(50))
+    old = opening + " The nightly report goes to the leads channel only."
+    new = opening + " " + " ".join(f"Later note {n}: the report moved to the archive queue {n}." for n in range(12))
+    assert difflib.SequenceMatcher(None, old, new).ratio() < 0.8
+    dup = _near_duplicates([old, "Deploys go out on Tuesdays only.", new])
+    assert len(dup) == 1 and "lines 2, 4" in dup[0], dup
+
+
+def test_lines_sharing_only_a_short_tag_opening_are_not_near_duplicates():
+    tag = "2026-12-18 (owner decision, item 1433) "
+    assert not _near_duplicates([tag + "Release notes are written in Thai for the whole team every sprint.",
+                                 tag + "The staging database resets every Sunday night after the backup job."])
+
+
+def test_short_lines_under_the_ratio_are_not_caught_by_the_prefix_rule():
+    a = "Cache keys expire after one hour; warm the cache on deploy."
+    b = "Cache keys expire after one day, and the CDN purges them on every release."
+    assert difflib.SequenceMatcher(None, a, b).ratio() < 0.8
+    assert not _near_duplicates([a, b])
+
+
 if __name__ == "__main__":
     test_class_a_never_stubs_a_line_carrying_a_chapter_pointer_in_second_position()
     test_store_with_index_but_no_topic_files_lints_clean()
@@ -2757,4 +2788,7 @@ if __name__ == "__main__":
     test_action_mode_does_not_call_a_store_over_its_depth_baseline_clean()
     test_near_duplicate_lines_are_one_group_of_three()
     test_different_facts_sharing_a_date_and_item_tag_are_not_near_duplicates()
+    test_rewrite_keeping_a_long_opening_with_a_longer_ending_is_a_near_duplicate()
+    test_lines_sharing_only_a_short_tag_opening_are_not_near_duplicates()
+    test_short_lines_under_the_ratio_are_not_caught_by_the_prefix_rule()
     print("OK")
