@@ -33,6 +33,36 @@ memory_lint = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(memory_lint)
 
 
+def _bot_home(d, index):
+    os.makedirs(os.path.join(d, "memory", "journal"))
+    for name, text in {"SOUL.md": "Read memory/from-soul.md first.\n", "AGENTS.md": "x\n", "MEMORY.md": index,
+                       "memory/from-soul.md": "x\n", "memory/direct.md": "details in chained.md and [[wiki]]\n",
+                       "memory/chained.md": "x\n", "memory/wiki.md": "x\n", "memory/mistakes.md": "log\n", "memory/archive.md": "old\n",
+                       "memory/a-spec.md": "x\n", "memory/lost.md": "names lost.md itself\n",
+                       "memory/sub-direct.md": "x\n", "memory/journal/2026-12.md": "x\n"}.items():
+        with open(os.path.join(d, name), "w") as f:
+            f.write(text)
+
+
+def test_bot_home_reports_stale_and_unpointed_topics_only():
+    with tempfile.TemporaryDirectory() as d:
+        _bot_home(d, "- [Direct](memory/direct.md) — x\n- old specs: memory/*-spec.md\n- [Gone](memory/gone.md) — y\n"
+                     "- other bot: ~/.orca/bots/x/memory/other.md\n<!-- memory/lost.md -->\n")
+        findings, n = memory_lint.bot_findings(d)
+        assert n == 9, n
+        assert [f.split(" is named")[0].split(" but")[0] for f in findings] == [
+            "STALE POINTER: MEMORY.md → (memory/gone.md)", "UNPOINTED: memory/lost.md", "UNPOINTED: memory/sub-direct.md"], findings
+
+
+def test_bot_home_refuses_auto_archive():
+    with tempfile.TemporaryDirectory() as d:
+        _bot_home(d, "- x\n")
+        before = sorted(os.listdir(d))
+        r = subprocess.run(["python3", memory_lint.__file__, d, "--auto-archive", "--yes"], capture_output=True, text=True)
+        assert r.returncode == 1 and "FATAL: --auto-archive" in r.stderr, r
+        assert sorted(os.listdir(d)) == before
+
+
 def test_typo_link_gets_suggestion():
     with tempfile.TemporaryDirectory() as d:
         with open(os.path.join(d, "foo_bar.md"), "w") as f:
@@ -2791,4 +2821,6 @@ if __name__ == "__main__":
     test_rewrite_keeping_a_long_opening_with_a_longer_ending_is_a_near_duplicate()
     test_lines_sharing_only_a_short_tag_opening_are_not_near_duplicates()
     test_short_lines_under_the_ratio_are_not_caught_by_the_prefix_rule()
+    test_bot_home_reports_stale_and_unpointed_topics_only()
+    test_bot_home_refuses_auto_archive()
     print("OK")

@@ -21,6 +21,7 @@ store is still Claude Code's (`~/.claude/projects/<project>/memory`).
    ```bash
    python3 "${CLAUDE_SKILL_DIR}/scripts/memory-lint.py"              # store derived from the git root: ~/.claude/projects/<root with / as ->/memory
    python3 "${CLAUDE_SKILL_DIR}/scripts/memory-lint.py" /path/to/memory
+   python3 "${CLAUDE_SKILL_DIR}/scripts/memory-lint.py" ~/.orca/bots/<bot>   # an Orca bot's home: SOUL.md beside MEMORY.md, topics in memory/
    python3 "${CLAUDE_SKILL_DIR}/scripts/memory-lint.py" --json         # findings array instead of the summary line
    ```
    Done when: the summary line (`memories: … | findings: N`) or `--json` array, and the exit code, are read, not assumed.
@@ -31,6 +32,8 @@ store is still Claude Code's (`~/.claude/projects/<project>/memory`).
    with. Too deep: link the listed topics from a chapter index (`index-*.md`) that `MEMORY.md` points to,
    so each sits within 2 hops; the ratchet only blocks growth, and a deliberate increase is accepted by
    deleting `$HOME/.claude/state/memory-lint-depth-baseline-<key>` (`<key>` is the `projects/<enc>` name for a store under `~/.claude`, else the store path with non-alphanumerics as `-`; the next plain run writes the new baseline once no dangling-link, duplicate-slug, separator-collision, missing-index, unindexed or stale-pointer finding stands). Near or over budget: step 3.
+   Unpointed (Orca bot): add a `MEMORY.md` line naming `memory/<topic>.md`, or one line with a pattern such as
+   `memory/*-spec.md` for a group of closed files; change an existing bot line with `orca bot memory forget` first, then add.
    Done when: every finding has a named edit and no memory file was deleted.
 3. **Trim only through action mode.** `--auto-archive --dry-run` first, read the plan, then
    `--auto-archive --yes`. Rubric, classes A–D and thresholds: `references/action-mode.md`.
@@ -45,6 +48,7 @@ store is still Claude Code's (`~/.claude/projects/<project>/memory`).
 | Dangling link | `[[target]]` (alias form `[[target\|alias]]` stripped) or same-store `](file.md)` resolves to no memory by filename stem or `name:` slug (`-` and `_` count as the same); code spans are masked first |
 | Orphan | an indexed memory has no links in or out |
 | Index drift | `MEMORY.md` points at a missing file, or a file has no pointer and is not `[[link]]`-reachable from an indexed one |
+| Unpointed | in an Orca bot's home, a `memory/<topic>.md` that `MEMORY.md`, `SOUL.md` and the topics they point to never name (path, file name, `[[topic]]` or pattern); `mistakes.md`, `archive.md` and subfolders are exempt. Stale pointers, near-duplicates and load budget run there too; the other checks do not, and `--auto-archive` is refused |
 | Load budget | `MEMORY.md` at 80% or more of 200 lines / 25 KB; once over the cap, trailing entries never load |
 | Separator collision | two files' stems or slugs differ only in `-` vs `_`; a link to that name resolves to neither |
 | Near-duplicate | two or more `MEMORY.md` bullet lines match at difflib ratio 0.8 or more, or share an opening of at least 200 characters and 60% of the shorter line; one finding per group, report only (works on an Orca bot's `MEMORY.md` too); fix: keep the newest complete line, remove the rest with `orca bot memory forget --fact '<whole line text>'`, never by line number |

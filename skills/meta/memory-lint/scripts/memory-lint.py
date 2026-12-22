@@ -35,6 +35,8 @@ Detector checks (default mode):
                             reads it. --auto-archive plans no depth fix and writes no baseline;
                             it only stops calling the store clean while N is over it.
                             Delete the file to accept an increase.
+An Orca bot's home (SOUL.md beside MEMORY.md) gets its own checks: STALE POINTER and UNPOINTED for memory/<topic>.md,
+near-duplicates and load budget; --auto-archive is refused there.
 Exit code = finding count (0 = clean). Fails loud if MEMORY_DIR is missing.
 
 Action mode (--auto-archive) — applies the A3 trim rubric (memory/project_memory_trim_session_2026_06_04.md):
@@ -55,6 +57,7 @@ default; --yes skips confirm.
 """
 import argparse
 import difflib
+import fnmatch
 import hashlib
 import importlib.util
 import json
@@ -414,6 +417,74 @@ def near_duplicate_groups(idx):
     return [g for g in groups.values() if len(g) > 1]
 
 
+def near_duplicate_findings(idx):
+    findings = []
+    # 1c. near-duplicate bullet lines (an Orca bot's MEMORY.md grows one appended copy per chat).
+    for g in near_duplicate_groups(idx):
+        findings.append(
+            f"NEAR-DUPLICATE: MEMORY.md lines {', '.join(str(n) for n, _ in g)} repeat one fact "
+            "-- keep the newest complete line; remove the rest with "
+            "`orca bot memory forget --fact '<whole line text without the leading \"- \">'` "
+            "(forget by text, never by line number: numbers shift after each removal)")
+    return findings
+
+
+def budget_findings(idx):
+    findings = []
+    # 4. load budget
+    idx_bytes, idx_lines = measured_index(idx)
+    pct = int(max(idx_lines / LINE_CAP, idx_bytes / BYTE_CAP) * 100)
+    if idx_lines > LINE_CAP or idx_bytes > BYTE_CAP:
+        findings.append(f"OVER-BUDGET: MEMORY.md {idx_lines}L/{idx_bytes}B exceeds the 200-line/25KB load cap — trailing index entries WON'T load; fold closed entries into a topic-file/ledger + archive (only MEMORY.md loads — splitting into multiple indexes won't help)")
+    elif pct >= 80:
+        findings.append(f"NEAR-BUDGET: MEMORY.md at {pct}% of the 200-line/25KB load cap ({idx_lines}L, {idx_bytes}B) — trim verbose pointers, or fold closed entries into a topic-file/ledger + archive (only MEMORY.md loads — don't split into multiple indexes)")
+    return findings
+
+
+BOT_POINTER_RE = re.compile(r"(?<![\w/~.-])memory/[\w.*-]+\.md")
+
+
+def is_bot_home(d):
+    """An Orca bot's home: SOUL.md beside MEMORY.md, topics in memory/ and not flat as in a Claude Code store."""
+    return all(os.path.isfile(os.path.join(d, f)) for f in ("SOUL.md", "MEMORY.md"))
+
+
+def bot_findings(d):
+    """(findings, topic count) for a bot home. A pointer is a topic's memory/<topic>.md path, its file
+    name, [[topic]], or a group such as memory/*-spec.md; it counts from MEMORY.md, SOUL.md or a topic already pointed to. Subfolders (journal/) are logs."""
+    idx = read_file(d, "MEMORY.md")
+    live = HTML_COMMENT_RE.sub("", idx)
+    topic_dir = os.path.join(d, "memory")
+    topics = {f for f in (os.listdir(topic_dir) if os.path.isdir(topic_dir) else []) if f.endswith(".md")}
+    findings = near_duplicate_findings(idx)
+    for ref in sorted(set(BOT_POINTER_RE.findall(live))):
+        if not fnmatch.filter(topics, ref[len("memory/"):]):
+            findings.append(f"STALE POINTER: MEMORY.md → ({ref}) but file missing")
+    # No pointer needed: mistakes.md is the log every bot's shared rules write to, archive.md holds replaced lines.
+    unseen, texts = topics - {"mistakes.md", "archive.md"}, [live + read_file(d, "SOUL.md")]
+    while texts:
+        text = texts.pop()
+        globs = [g[len("memory/"):] for g in BOT_POINTER_RE.findall(text) if "*" in g]
+        hit = {f for f in unseen if f"[[{f[:-3]}" in text or re.search(r"(?<![\w.-])" + re.escape(f), text)
+               or any(fnmatch.fnmatch(f, g) for g in globs)}
+        unseen -= hit
+        texts += [read_file(topic_dir, f) for f in hit]
+    findings += [f"UNPOINTED: memory/{f} is named nowhere from MEMORY.md or SOUL.md, so the bot never opens it"
+                 for f in sorted(unseen)]
+    return findings + budget_findings(idx), len(topics)
+
+
+def run_bot_detector(d, as_json):
+    findings, n = bot_findings(d)
+    if as_json:
+        print(json.dumps({"mode": "bot-detector", "memory_dir": d, "files": n, "findings": findings}, indent=2))
+    else:
+        print(f"=== memory-lint: {d} (Orca bot) ===\nmemories: {n} | findings: {len(findings)}\n")
+        print("\n".join(f"  {x}" for x in findings) or "  clean — every pointer resolves and every topic has one")
+        print(f"\nExit: {len(findings)}")
+    sys.exit(len(findings))
+
+
 def detector_findings(state):
     findings = []
     files = state["files"]
@@ -452,13 +523,7 @@ def detector_findings(state):
     if not os.path.isfile(idx_path):
         findings.append("MISSING: MEMORY.md index not found")
     else:
-        # 1c. near-duplicate bullet lines (an Orca bot's MEMORY.md grows one appended copy per chat).
-        for g in near_duplicate_groups(idx):
-            findings.append(
-                f"NEAR-DUPLICATE: MEMORY.md lines {', '.join(str(n) for n, _ in g)} repeat one fact "
-                "-- keep the newest complete line; remove the rest with "
-                "`orca bot memory forget --fact '<whole line text without the leading \"- \">'` "
-                "(forget by text, never by line number: numbers shift after each removal)")
+        findings += near_duplicate_findings(idx)
         # 2. orphans. A file whose own slug is duplicated can't be called ORPHAN off has_in
         # alone -- inbound now resolves ambiguous slug tokens to only ONE of the holders (Rule-4
         # validator catch, 2026-09-25), so the other holder could have a real inbound link that
@@ -485,13 +550,7 @@ def detector_findings(state):
             if ref not in files:
                 findings.append(f"STALE POINTER: MEMORY.md → ({ref}) but file missing")
 
-        # 4. load budget
-        idx_bytes, idx_lines = measured_index(idx)
-        pct = int(max(idx_lines / LINE_CAP, idx_bytes / BYTE_CAP) * 100)
-        if idx_lines > LINE_CAP or idx_bytes > BYTE_CAP:
-            findings.append(f"OVER-BUDGET: MEMORY.md {idx_lines}L/{idx_bytes}B exceeds the 200-line/25KB load cap — trailing index entries WON'T load; fold closed entries into a topic-file/ledger + archive (only MEMORY.md loads — splitting into multiple indexes won't help)")
-        elif pct >= 80:
-            findings.append(f"NEAR-BUDGET: MEMORY.md at {pct}% of the 200-line/25KB load cap ({idx_lines}L, {idx_bytes}B) — trim verbose pointers, or fold closed entries into a topic-file/ledger + archive (only MEMORY.md loads — don't split into multiple indexes)")
+        findings += budget_findings(idx)
 
     total_links = sum(len(v) for v in links_out.values())
     linked_count = len([f for f in files
@@ -1240,6 +1299,10 @@ def main():
     d = memory_dir(args.memory_dir)
     if not os.path.isdir(d):
         sys.exit(f"FATAL: memory dir not found: {d}")
+    if is_bot_home(d):
+        if args.auto_archive:
+            sys.exit("FATAL: --auto-archive is for a flat Claude Code store; in an Orca bot's home it would move SOUL.md or AGENTS.md")
+        run_bot_detector(d, args.json)
     state = collect_state(d)
 
     if args.auto_archive:
