@@ -1,0 +1,27 @@
+# Throwaway: exists only on the temporary branch smoke-revert-base-1-4-320.
+name: smoke-revert
+on:
+  pull_request:
+    branches: [smoke-revert-base-1-4-320]
+  push:
+    branches: [smoke-revert-base-1-4-320]
+permissions:
+  contents: read
+jobs:
+  smoke-revert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check the items
+        env:
+          TARBALL: https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          curl -fsSL --retry 3 "$TARBALL" -o head.tgz
+          mkdir head && tar xzf head.tgz -C head --strip-components=1
+          cd head/smoke_revert
+          sum=$(cat items/*.txt | awk '{s+=$1} END {print s}')
+          limit=$(cat limit.txt)
+          echo "sum=$sum limit=$limit"
+          if [ "$sum" -gt "$limit" ]; then echo "The sum of items/*.txt must not exceed limit.txt."; exit 1; fi
+          ls items | sed 's/\.txt$//' | sort > "$RUNNER_TEMP/have"
+          sort index.txt | diff "$RUNNER_TEMP/have" - || { echo "index.txt must list every item once."; exit 1; }
