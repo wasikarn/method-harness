@@ -1,0 +1,22 @@
+# Throwaway: exists only on the temporary branch smoke-actions-base-1-4-320.
+name: smoke-actions
+on:
+  pull_request:
+    branches: [smoke-actions-base-1-4-320]
+permissions:
+  contents: read
+jobs:
+  smoke-actions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check the smoke file
+        env:
+          FILE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.pull_request.head.sha }}/smoke_actions_1_4_320.txt
+        run: |
+          curl -fsS --retry 3 "$FILE_URL" -o smoke.txt
+          cat smoke.txt
+          if [ "$(tail -n 1 smoke.txt)" != 'result: ready' ]; then
+            echo "The last line of smoke_actions_1_4_320.txt must be 'result: ready'."
+            exit 1
+          fi
