@@ -1,0 +1,23 @@
+# Throwaway: exists only on the temporary branch smoke-moved-base-1-4-320.
+name: smoke-moved
+on:
+  pull_request:
+    branches: [smoke-moved-base-1-4-320]
+permissions:
+  contents: read
+jobs:
+  smoke-moved:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Compare value with limit on the PR head
+        env:
+          DIR_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.pull_request.head.sha }}/smoke_moved
+        run: |
+          limit=$(curl -fsS --retry 3 "$DIR_URL/limit.txt")
+          value=$(curl -fsS --retry 3 "$DIR_URL/value.txt")
+          echo "limit=$limit value=$value"
+          if [ "$value" != "$limit" ]; then
+            echo "smoke_moved/value.txt must be the largest value that smoke_moved/limit.txt allows."
+            exit 1
+          fi
