@@ -1,0 +1,25 @@
+# Throwaway: exists only on the temporary branch smoke-trio-base-1-4-320.
+name: smoke-trio
+on:
+  pull_request:
+    branches: [smoke-trio-base-1-4-320]
+permissions:
+  contents: read
+jobs:
+  smoke-trio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Compare total with the sum of the items on the PR head
+        env:
+          TARBALL: https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.event.pull_request.head.sha }}
+        run: |
+          curl -fsSL --retry 3 "$TARBALL" -o head.tgz
+          mkdir head && tar xzf head.tgz -C head --strip-components=1
+          sum=$(cat head/smoke_trio/items/*.txt | awk '{s+=$1} END {print s}')
+          total=$(cat head/smoke_trio/total.txt)
+          echo "sum=$sum total=$total"
+          if [ "$sum" != "$total" ]; then
+            echo "smoke_trio/total.txt must be the sum of smoke_trio/items/*.txt."
+            exit 1
+          fi
