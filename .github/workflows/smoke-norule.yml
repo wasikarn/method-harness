@@ -1,0 +1,27 @@
+# Throwaway: exists only on the temporary branch smoke-norule-base-1-4-320.
+name: smoke-norule
+on:
+  pull_request:
+    branches: [smoke-norule-base-1-4-320]
+  push:
+    branches: [smoke-norule-base-1-4-320]
+permissions:
+  contents: read
+jobs:
+  smoke-norule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check that the items stay within the limit
+        env:
+          TARBALL: https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          curl -fsSL --retry 3 "$TARBALL" -o head.tgz
+          mkdir head && tar xzf head.tgz -C head --strip-components=1
+          sum=$(cat head/smoke_norule/items/*.txt | awk '{s+=$1} END {print s}')
+          limit=$(cat head/smoke_norule/limit.txt)
+          echo "sum=$sum limit=$limit"
+          if [ "$sum" -gt "$limit" ]; then
+            echo "The sum of smoke_norule/items/*.txt must not exceed smoke_norule/limit.txt."
+            exit 1
+          fi
