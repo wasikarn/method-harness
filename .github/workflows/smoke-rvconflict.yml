@@ -1,0 +1,15 @@
+name: smoke-rvconflict
+on:
+  push:
+    branches: [smoke-rvconflict-base-1-4-320]
+  pull_request:
+    branches: [smoke-rvconflict-base-1-4-320]
+permissions:
+  contents: read
+jobs:
+  total:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh smoke-rvconflict/check.sh
