@@ -1,1 +1,1 @@
-items: base, a, c
+items: base, c
