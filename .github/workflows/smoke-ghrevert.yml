@@ -1,0 +1,15 @@
+name: smoke-ghrevert
+on:
+  push:
+    branches: [smoke-ghrevert-base-1-4-320]
+  pull_request:
+    branches: [smoke-ghrevert-base-1-4-320]
+permissions:
+  contents: read
+jobs:
+  total:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh smoke-ghrevert/check.sh
