@@ -224,7 +224,7 @@ echo "n/a" > "$MEMDIR/timeout-case.md"
 sleep 30 & HOLDER_PID=$!
 mkdir -p "$LOCKDIR"
 printf '%s\n' "$HOLDER_PID" > "$LOCKDIR/pid"
-LC_ALL=C TZ=UTC0 ps -o lstart= -p "$HOLDER_PID" > "$LOCKDIR/start"
+LC_ALL=C TZ=UTC0 ps -o lstart= -p "$HOLDER_PID" > "$LOCKDIR/start-utc"
 START_T=$(date +%s)
 run_hook_env MH_MEMORY_LOCK_WAIT_MAX=1 MH_MEMORY_LOCK_POLL_INTERVAL=0.2
 END_T=$(date +%s)
@@ -249,7 +249,7 @@ bash -c 'exit 0' & DEAD_PID=$!
 wait "$DEAD_PID" 2>/dev/null   # now guaranteed not running
 mkdir -p "$LOCKDIR"
 printf '%s\n' "$DEAD_PID" > "$LOCKDIR/pid"
-printf 'stale-start-marker\n' > "$LOCKDIR/start"
+printf 'stale-start-marker\n' > "$LOCKDIR/start-utc"
 START_T=$(date +%s)
 run_hook_env MH_MEMORY_LOCK_WAIT_MAX=5 MH_MEMORY_LOCK_POLL_INTERVAL=0.2
 END_T=$(date +%s)
@@ -268,7 +268,7 @@ echo "n/a" > "$MEMDIR/live-holder-case.md"
 sleep 30 & HOLDER_PID=$!
 mkdir -p "$LOCKDIR"
 printf '%s\n' "$HOLDER_PID" > "$LOCKDIR/pid"
-LC_ALL=C TZ=UTC0 ps -o lstart= -p "$HOLDER_PID" > "$LOCKDIR/start"
+LC_ALL=C TZ=UTC0 ps -o lstart= -p "$HOLDER_PID" > "$LOCKDIR/start-utc"
 # Age the lock dir's own mtime far past the stale-metadata threshold, to
 # prove age alone (with valid, live, identity-matching metadata) never
 # triggers reclaim.
@@ -296,7 +296,7 @@ identity_case() { # $1 = description, $2 = the waiter's ps, $3 = holder pid, $4 
   echo "n/a" > "$MEMDIR/identity-case.md"
   mkdir -p "$LOCKDIR"
   printf '%s\n' "$3" > "$LOCKDIR/pid"
-  printf '%s\n' "$4" > "$LOCKDIR/start"
+  printf '%s\n' "$4" > "$LOCKDIR/start-utc"
   run_hook_env PATH="$TMP/$2:$PATH" MH_MEMORY_LOCK_WAIT_MAX=1 MH_MEMORY_LOCK_POLL_INTERVAL=0.2
   local got=reclaimed ok=1
   [ "$(cat "$LOCKDIR/pid" 2>/dev/null)" = "$3" ] && got=kept
@@ -315,6 +315,24 @@ chmod +x "$TMP/ps-tz/ps"
 export TZ=Asia/Tokyo
 identity_case "waiter in another time zone than the holder: lock kept" ps-tz "$HOLDER_PID" "$START" kept
 unset TZ
+# Before 1.2.34 the hook wrote local time to "start"; a session still on it may hold the lock during an upgrade.
+init_memdir
+clear_state
+echo "n/a" > "$MEMDIR/upgrade-case.md"
+mkdir -p "$LOCKDIR"
+echo "$HOLDER_PID" > "$LOCKDIR/pid"
+echo "Fri Dec 25 17:00:00 2026" > "$LOCKDIR/start"
+run_hook_env PATH="$TMP/ps-ok:$PATH" MH_MEMORY_LOCK_WAIT_MAX=1
+ok=1; [ "$(cat "$LOCKDIR/pid" 2>/dev/null)" = "$HOLDER_PID" ] && ok=0
+check "live holder on an older hook that recorded local time: lock kept" "$ok"
+# The other direction rests on what the hook writes: no "start" file, so an older waiter cannot misread it.
+mkdir -p "$TMP/git-ls"
+printf '#!/bin/sh\n[ "$3" = status ] && ls "%s" > "%s"\nexec "%s" "$@"\n' "$LOCKDIR" "$TMP/held" "$(command -v git)" > "$TMP/git-ls/git"
+chmod +x "$TMP/git-ls/git"
+clear_state
+run_hook_env PATH="$TMP/git-ls:$PATH"
+ok=1; [ "$(tr '\n' ' ' < "$TMP/held")" = "pid start-utc " ] && ok=0
+check "a held lock records pid and start-utc, never start" "$ok"
 identity_case "signal and ps both denied, no recorded start (a real sandbox): lock kept" ps-denied 1 "" kept
 ok=1; [ "$(marker_count)" -eq 1 ] && ok=0
 check "a waiter that keeps the lock leaves its timeout marker" "$ok"
@@ -330,7 +348,7 @@ echo "--- empty pid file: reclaimed once old, like a missing one ---"
 init_memdir
 clear_state
 echo "n/a" > "$MEMDIR/empty-pid.md"
-mkdir -p "$LOCKDIR"; : > "$LOCKDIR/pid"; : > "$LOCKDIR/start"
+mkdir -p "$LOCKDIR"; : > "$LOCKDIR/pid"; : > "$LOCKDIR/start-utc"
 touch -t 202001010000 "$LOCKDIR"
 run_hook_env MH_MEMORY_LOCK_WAIT_MAX=1
 ok=1; [ -z "$(git -C "$MEMDIR" status --porcelain)" ] && ok=0
@@ -343,7 +361,7 @@ REAL_RM="$(command -v rm)"; REAL_GIT="$(command -v git)"; REAL_CAT="$(command -v
 ( : ) & RACE_DEAD=$!
 wait "$RACE_DEAD" 2>/dev/null
 sleep 60 & RACE_LIVE=$!
-dead_lock() { mkdir -p "$LOCKDIR"; echo "$RACE_DEAD" > "$LOCKDIR/pid"; echo "Mon Jan  1 00:00:00 2024" > "$LOCKDIR/start"; }
+dead_lock() { mkdir -p "$LOCKDIR"; echo "$RACE_DEAD" > "$LOCKDIR/pid"; echo "Mon Jan  1 00:00:00 2024" > "$LOCKDIR/start-utc"; }
 race_hook() { # $1 = PATH prefix, rest = env
   local path="$1"; shift
   ( cd "$PROJECT_DIR" && env HOME="$FAKE_HOME" CLAUDE_PLUGIN_ROOT="$ROOT" MH_MEMORY_LOCK_WAIT_MAX=15 "$@" PATH="$path:$PATH" bash "$HOOK" )
@@ -385,7 +403,7 @@ cat > "$RACE/cat/cat" <<SHIM
 #!/bin/bash
 "$REAL_CAT" "\$@"; rc=\$?
 if [ "\$1" = "$LOCKDIR/pid" ] && mkdir "$RACE/swapped" 2>/dev/null; then
-  echo "$RACE_LIVE" > "$LOCKDIR/pid"; : > "$LOCKDIR/start"
+  echo "$RACE_LIVE" > "$LOCKDIR/pid"; : > "$LOCKDIR/start-utc"
 fi
 exit \$rc
 SHIM

@@ -86,7 +86,9 @@ LOCK_STALE_METADATA_SEC="${MH_MEMORY_LOCK_STALE_METADATA_SEC:-300}"  # only for 
 # `ps -o lstart=` is available on both macOS and Linux; used to detect PID
 # reuse below (a bare PID can be recycled by the OS after its owner exits).
 # Fixed zone and locale: ps prints local time, so two sessions with different
-# TZ would read the same live holder as two processes.
+# TZ would read the same live holder as two processes. The file is named
+# start-utc because older hooks wrote local time to "start": a lock
+# from the other version then has no readable start and is judged by age.
 _my_start="$(LC_ALL=C TZ=UTC0 ps -o lstart= -p $$ 2>/dev/null)"
 
 _holder_is_alive() {
@@ -149,7 +151,7 @@ _reclaim_if_stale() {
   # confirmed holder just because it's been running a while -- a real git
   # commit can legitimately take longer than any fixed threshold on a large
   # repo or a loaded disk.
-  local pidfile="$LOCKDIR/pid" startfile="$LOCKDIR/start" pid start
+  local pidfile="$LOCKDIR/pid" startfile="$LOCKDIR/start-utc" pid start
   if [ ! -s "$pidfile" ] || [ ! -r "$startfile" ]; then
     # Corrupted/incomplete lock metadata -- only reclaim once it's old
     # enough that a normal acquire-then-populate race is implausible.
@@ -189,7 +191,7 @@ _waited=0
 while true; do
   if mkdir "$LOCKDIR" 2>/dev/null; then
     printf '%s\n' "$$" > "$LOCKDIR/pid" 2>/dev/null
-    printf '%s\n' "$_my_start" > "$LOCKDIR/start" 2>/dev/null
+    printf '%s\n' "$_my_start" > "$LOCKDIR/start-utc" 2>/dev/null
     LOCK_HELD=1
     break
   fi
