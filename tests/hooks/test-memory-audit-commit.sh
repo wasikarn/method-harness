@@ -224,7 +224,7 @@ echo "n/a" > "$MEMDIR/timeout-case.md"
 sleep 30 & HOLDER_PID=$!
 mkdir -p "$LOCKDIR"
 printf '%s\n' "$HOLDER_PID" > "$LOCKDIR/pid"
-ps -o lstart= -p "$HOLDER_PID" > "$LOCKDIR/start"
+LC_ALL=C TZ=UTC0 ps -o lstart= -p "$HOLDER_PID" > "$LOCKDIR/start"
 START_T=$(date +%s)
 run_hook_env MH_MEMORY_LOCK_WAIT_MAX=1 MH_MEMORY_LOCK_POLL_INTERVAL=0.2
 END_T=$(date +%s)
@@ -268,7 +268,7 @@ echo "n/a" > "$MEMDIR/live-holder-case.md"
 sleep 30 & HOLDER_PID=$!
 mkdir -p "$LOCKDIR"
 printf '%s\n' "$HOLDER_PID" > "$LOCKDIR/pid"
-ps -o lstart= -p "$HOLDER_PID" > "$LOCKDIR/start"
+LC_ALL=C TZ=UTC0 ps -o lstart= -p "$HOLDER_PID" > "$LOCKDIR/start"
 # Age the lock dir's own mtime far past the stale-metadata threshold, to
 # prove age alone (with valid, live, identity-matching metadata) never
 # triggers reclaim.
@@ -308,6 +308,13 @@ identity_case "waiter cannot run ps: lock kept" ps-denied "$HOLDER_PID" "$START"
 identity_case "holder could not record its start: lock kept" ps-ok "$HOLDER_PID" "" kept
 identity_case "holder exists but may not be signalled (pid 1): lock kept" ps-ok 1 "$START" kept
 identity_case "both starts known and different (reused pid): lock reclaimed" ps-ok "$HOLDER_PID" "Mon Jan  1 00:00:00 2024" reclaimed
+# A ps that renders one instant in the caller's zone, as the real one does; the holder ran in another zone.
+mkdir -p "$TMP/ps-tz"
+printf '#!/bin/sh\n[ "$TZ" = UTC0 ] && [ "$LC_ALL" = C ] && echo "%s" || echo "rendered in $TZ"\n' "$START" > "$TMP/ps-tz/ps"
+chmod +x "$TMP/ps-tz/ps"
+export TZ=Asia/Tokyo
+identity_case "waiter in another time zone than the holder: lock kept" ps-tz "$HOLDER_PID" "$START" kept
+unset TZ
 identity_case "signal and ps both denied, no recorded start (a real sandbox): lock kept" ps-denied 1 "" kept
 ok=1; [ "$(marker_count)" -eq 1 ] && ok=0
 check "a waiter that keeps the lock leaves its timeout marker" "$ok"

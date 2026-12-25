@@ -85,7 +85,9 @@ LOCK_STALE_METADATA_SEC="${MH_MEMORY_LOCK_STALE_METADATA_SEC:-300}"  # only for 
 # Read this process's own start time once, for the lock-ownership record.
 # `ps -o lstart=` is available on both macOS and Linux; used to detect PID
 # reuse below (a bare PID can be recycled by the OS after its owner exits).
-_my_start="$(ps -o lstart= -p $$ 2>/dev/null)"
+# Fixed zone and locale: ps prints local time, so two sessions with different
+# TZ would read the same live holder as two processes.
+_my_start="$(LC_ALL=C TZ=UTC0 ps -o lstart= -p $$ 2>/dev/null)"
 
 _holder_is_alive() {
   # $1 = PID recorded in the lock, $2 = start-time recorded in the lock.
@@ -98,7 +100,7 @@ _holder_is_alive() {
   if ! err="$(LC_ALL=C kill -0 "$pid" 2>&1)"; then
     [[ "$err" == *"not permitted"* ]] || return 1
   fi
-  current_start="$(ps -o lstart= -p "$pid" 2>/dev/null)"
+  current_start="$(LC_ALL=C TZ=UTC0 ps -o lstart= -p "$pid" 2>/dev/null)"
   [ -z "$current_start" ] || [ -z "$recorded_start" ] || [ "$current_start" = "$recorded_start" ]
 }
 
@@ -119,7 +121,7 @@ _try_reclaim_stale_lock() {
   # No lock to reclaim: mkdir failed for another reason (unwritable dir, full disk).
   [ -d "$LOCKDIR" ] || return 1
   if ! mkdir "$RECLAIMDIR" 2>/dev/null; then
-    # shortcut: a guard orphaned by SIGKILL is expired by age, so two waiters expiring it in the same
+    # shortcut: a guard orphaned by a kill is expired by age, so two waiters expiring it in the same
     # instant could both get in; use a kernel lock if that is ever seen.
     local guard_age
     guard_age="$(_dir_age "$RECLAIMDIR")" && [ "$guard_age" -ge "$LOCK_STALE_METADATA_SEC" ] \
