@@ -23,7 +23,7 @@ person" here means no `I`/`we`/`you`-class pronoun (check 77's actual test) — 
 clause like "Use when …" is not a violation and is what check 05 requires. A
 `disable-model-invocation: true` skill is the exception: the model never sees its description, so
 check 05 skips it and the description is a one-line human summary with no trigger clause
-(writing-for-agents' `SKILL-MECHANICS.md`).
+(`mattpocock-skills:writing-for-agents`'s `SKILL-MECHANICS.md`).
 
 **No-op test, the backstop for every size-driven trim:** delete the line; does agent behaviour
 change on a real branch of the skill's own worked examples? If not, prunable regardless of char

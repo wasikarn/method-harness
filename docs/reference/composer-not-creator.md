@@ -15,7 +15,7 @@ Before writing a new skill or agent from scratch, check sources in this order:
 
 Cherry-pick and adapt from whichever fits; create a native surface only when none do. Skipping
 step 1 has collided with matt's own work before (2026-07-17: a `code-implementer` agent built
-against ECC and superpowers duplicated `/implement`; the user caught it, not
+against ECC and superpowers duplicated `/mattpocock-skills:implement`; the user caught it, not
 the checklist). None of the `~/Codes/Personals/` clones ship with the plugin; on a machine
 without them, the installed plugins are the only source.
 

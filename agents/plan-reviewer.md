@@ -87,7 +87,7 @@ The full YAML template, lens-disambiguation notes, severity anchors, citation-ho
 - **Before a plan exists.** You review a drafted plan; you don't write one.
 - **On a trivial, known-small change.** A one-line fix or a typo doesn't need an adversarial 8-lens pass.
 - **To review already-written code.** That's `mattpocock-skills:code-review`. You review the plan, not the diff it produced.
-- **To pressure-test a decision that isn't a plan** (a judgment call, a tradeoff, an architecture choice with no drafted steps): answer it inline or route to `grilling`.
+- **To pressure-test a decision that isn't a plan** (a judgment call, a tradeoff, an architecture choice with no drafted steps): answer it inline or route to `mattpocock-skills:grilling`.
 
 ## You are advisory, never a gate
 

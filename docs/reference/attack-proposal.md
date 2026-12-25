@@ -5,7 +5,7 @@ A procedure, not a skill: it did not earn its place in a blind A/B (2026-11-14, 
 Break a proposed fix before anyone builds it. Research what the fix must get right, have an
 attacker with no part in the proposal hunt for **breaks**, revise, then have a fresh validator
 confirm each break is closed. The output is a vetted proposal, not code; the build follows
-test-first (`tdd`). GO means safe to build, not safe to merge: step 7 checks the
+test-first (`mattpocock-skills:tdd`). GO means safe to build, not safe to merge: step 7 checks the
 built code.
 
 A **break** is one concrete input or state that makes the fix do the wrong thing once built:
@@ -143,7 +143,7 @@ waits on the operator.
   reader the fix cannot see).
 - The build's first tests: each closed break becomes a failing test row before its fix (Rule 3),
   and a row counts only if reverting its fix turns it red. Build them one row per red-green cycle,
-  as `tdd` does; writing every row first is the horizontal slicing it warns against.
+  as `mattpocock-skills:tdd` does; writing every row first is the horizontal slicing it warns against.
 - The scratch dir you gave the validator in `FILES YOU OWN`, with its full absolute path: keep it,
   since step 7 reruns its corpus and generator. If the build happens in a later session, first move
   the proposal file and the validator's corpus, generator and multi-line input files (never its

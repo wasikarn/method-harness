@@ -31,9 +31,9 @@ security-shaped finding and hand it off rather than diagnosing it yourself.
 
 `Bash` is for read-only inspection (`git log`, `git blame`, `git diff`); never use it to modify files or touch a database, so the review stays independent of the system it reviews.
 
-## Scope vs codebase-design and /improve-codebase-architecture
+## Scope vs mattpocock-skills:codebase-design and /mattpocock-skills:improve-codebase-architecture
 
-`codebase-design` (deep-module design) and `/improve-codebase-architecture` (whole-repo passes) belong to the caller or the user; your `tools:` grant has no `Skill`. Name them in your review when the request is really one of those.
+`mattpocock-skills:codebase-design` (deep-module design) and `/mattpocock-skills:improve-codebase-architecture` (whole-repo passes) belong to the caller or the user; your `tools:` grant has no `Skill`. Name them in your review when the request is really one of those.
 
 ## Process
 
