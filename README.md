@@ -70,7 +70,7 @@ score not feel. Keep `docs/METHODOLOGY.md` at or under 4096 bytes.
   fixtures a plain prompt matched them, see `evals/README.md`; history in `NOTICE`, both were
   adapted from Anthropic's `pr-review-toolkit`). requirement-analyst was measured in the same
   run and kept: a plain prompt missed its clean case in 3 of 3 runs. Generic TS review and security review go to
-  `matt-code-review` and native `/security-review` instead — reviewers here are
+  `mattpocock-skills:code-review` and native `/security-review` instead — reviewers here are
   read-only and never grant `Agent`.
 - **Evals:** `evals/` holds cases in `claude plugin eval`'s native layout: a planted case and a
   clean control for each of the three review agents (`plan-reviewer`, `blind-spot-hunter`, `requirement-analyst`) and for `memory-lint` and `deep-audit`; a run and an abort case for `ideate`.
