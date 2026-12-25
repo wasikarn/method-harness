@@ -89,15 +89,17 @@ _my_start="$(ps -o lstart= -p $$ 2>/dev/null)"
 
 _holder_is_alive() {
   # $1 = PID recorded in the lock, $2 = start-time recorded in the lock.
-  # Returns 0 (alive, do NOT reclaim) only when a process with that PID
-  # exists AND its current start time matches the recorded one -- a mismatch
-  # means the PID was reused by an unrelated process, i.e. the original
-  # holder is actually gone.
-  local pid="$1" recorded_start="$2" current_start
-  kill -0 "$pid" 2>/dev/null || return 1
+  # Returns 1 (gone, reclaim) only when no process has that PID, or when both
+  # start times are known and differ (the PID was reused by an unrelated
+  # process). A sandbox denies ps and signals to other sessions: "not
+  # permitted" still means the process exists, and an empty start time on
+  # either side means identity unknown, so the lock is kept.
+  local pid="$1" recorded_start="$2" current_start err
+  if ! err="$(LC_ALL=C kill -0 "$pid" 2>&1)"; then
+    [[ "$err" == *"not permitted"* ]] || return 1
+  fi
   current_start="$(ps -o lstart= -p "$pid" 2>/dev/null)"
-  # No ps output (a sandbox denies ps): identity unknown, so keep the lock, never steal it.
-  [ -z "$current_start" ] || [ "$current_start" = "$recorded_start" ]
+  [ -z "$current_start" ] || [ -z "$recorded_start" ] || [ "$current_start" = "$recorded_start" ]
 }
 
 _try_reclaim_stale_lock() {

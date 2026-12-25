@@ -283,6 +283,35 @@ rm -rf "$LOCKDIR" 2>/dev/null
 clear_state
 
 echo ""
+echo "--- identity-unknown: a denied ps or signal never makes a live holder look dead ---"
+# Fake ps on PATH, so these run the same in and out of a sandbox (which denies the real one).
+START="Fri Dec 25 10:00:00 2026"
+mkdir -p "$TMP/ps-ok" "$TMP/ps-denied"
+printf '#!/bin/sh\necho "%s"\n' "$START" > "$TMP/ps-ok/ps"
+printf '#!/bin/sh\nexit 1\n' > "$TMP/ps-denied/ps"
+chmod +x "$TMP/ps-ok/ps" "$TMP/ps-denied/ps"
+identity_case() { # $1 = description, $2 = the waiter's ps, $3 = holder pid, $4 = recorded start, $5 = kept|reclaimed
+  init_memdir
+  clear_state
+  echo "n/a" > "$MEMDIR/identity-case.md"
+  mkdir -p "$LOCKDIR"
+  printf '%s\n' "$3" > "$LOCKDIR/pid"
+  printf '%s\n' "$4" > "$LOCKDIR/start"
+  run_hook_env PATH="$TMP/$2:$PATH" MH_MEMORY_LOCK_WAIT_MAX=1 MH_MEMORY_LOCK_POLL_INTERVAL=0.2
+  local got=reclaimed ok=1
+  [ "$(cat "$LOCKDIR/pid" 2>/dev/null)" = "$3" ] && got=kept
+  [ "$got" = "$5" ] && ok=0
+  check "$1 ($got)" "$ok"
+}
+sleep 30 & HOLDER_PID=$!
+identity_case "waiter cannot run ps: lock kept" ps-denied "$HOLDER_PID" "$START" kept
+identity_case "holder could not record its start: lock kept" ps-ok "$HOLDER_PID" "" kept
+identity_case "holder exists but may not be signalled (pid 1): lock kept" ps-ok 1 "$START" kept
+identity_case "both starts known and different (reused pid): lock reclaimed" ps-ok "$HOLDER_PID" "Mon Jan  1 00:00:00 2024" reclaimed
+kill "$HOLDER_PID" 2>/dev/null; wait "$HOLDER_PID" 2>/dev/null
+clear_state
+
+echo ""
 echo "--- (2026-09-21) unset / relative HOME: skip silently, never crash under set -u or write into cwd ---"
 init_memdir
 clear_state
