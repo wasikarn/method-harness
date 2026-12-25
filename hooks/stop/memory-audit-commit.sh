@@ -110,14 +110,16 @@ _try_reclaim_stale_lock() {
   # commit can legitimately take longer than any fixed threshold on a large
   # repo or a loaded disk.
   local pidfile="$LOCKDIR/pid" startfile="$LOCKDIR/start" pid start
-  if [ ! -r "$pidfile" ] || [ ! -r "$startfile" ]; then
+  # No lock to reclaim: mkdir failed for another reason (unwritable dir, full disk).
+  [ -d "$LOCKDIR" ] || return 1
+  if [ ! -s "$pidfile" ] || [ ! -r "$startfile" ]; then
     # Corrupted/incomplete lock metadata -- only reclaim once it's old
     # enough that a normal acquire-then-populate race is implausible.
     local age
     age=$(( $(date +%s) - $(stat -f%m "$LOCKDIR" 2>/dev/null || stat -c%Y "$LOCKDIR" 2>/dev/null || echo 0) ))
     if [ "$age" -ge "$LOCK_STALE_METADATA_SEC" ]; then
       rmdir "$LOCKDIR" 2>/dev/null || rm -rf "$LOCKDIR" 2>/dev/null
-      return 0
+      [ ! -d "$LOCKDIR" ]; return
     fi
     return 1
   fi
@@ -128,7 +130,7 @@ _try_reclaim_stale_lock() {
     return 1   # live, identity-confirmed holder -- never reclaim
   fi
   rm -rf "$LOCKDIR" 2>/dev/null
-  return 0
+  [ ! -d "$LOCKDIR" ]
 }
 
 LOCK_HELD=0
@@ -138,7 +140,9 @@ _release_lock() {
     LOCK_HELD=0
   fi
 }
-trap _release_lock EXIT INT TERM
+trap _release_lock EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 _waited=0
 while true; do
@@ -150,7 +154,7 @@ while true; do
   fi
   _try_reclaim_stale_lock && continue
   awk -v w="$_waited" -v m="$LOCK_WAIT_MAX" 'BEGIN{exit !(w>=m)}' && {
-    write_marker "lock wait timed out after ${LOCK_WAIT_MAX}s (another session held $LOCKDIR) -- this session's memory changes were not committed this turn; will retry next Stop."
+    write_marker "lock wait timed out after ${LOCK_WAIT_MAX}s (could not take $LOCKDIR, recorded pid $(cat "$LOCKDIR/pid" 2>/dev/null || echo none); if no session is using it, delete that folder) -- this session's memory changes were not committed this turn; will retry next Stop."
     exit 0
   }
   sleep "$LOCK_POLL_INTERVAL"

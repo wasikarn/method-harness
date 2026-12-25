@@ -308,7 +308,41 @@ identity_case "waiter cannot run ps: lock kept" ps-denied "$HOLDER_PID" "$START"
 identity_case "holder could not record its start: lock kept" ps-ok "$HOLDER_PID" "" kept
 identity_case "holder exists but may not be signalled (pid 1): lock kept" ps-ok 1 "$START" kept
 identity_case "both starts known and different (reused pid): lock reclaimed" ps-ok "$HOLDER_PID" "Mon Jan  1 00:00:00 2024" reclaimed
+identity_case "signal and ps both denied, no recorded start (a real sandbox): lock kept" ps-denied 1 "" kept
+ok=1; [ "$(marker_count)" -eq 1 ] && ok=0
+check "a waiter that keeps the lock leaves its timeout marker" "$ok"
+identity_case "waiter cannot run ps, holder still alive: lock kept" ps-denied "$HOLDER_PID" "" kept
 kill "$HOLDER_PID" 2>/dev/null; wait "$HOLDER_PID" 2>/dev/null
+run_hook_env PATH="$TMP/ps-denied:$PATH" MH_MEMORY_LOCK_WAIT_MAX=1
+ok=1; [ -z "$(git -C "$MEMDIR" status --porcelain)" ] && [ ! -d "$LOCKDIR" ] && ok=0
+check "once that holder dies, the next run reclaims the lock and commits" "$ok"
+clear_state
+
+echo ""
+echo "--- empty pid file: reclaimed once old, like a missing one ---"
+init_memdir
+clear_state
+echo "n/a" > "$MEMDIR/empty-pid.md"
+mkdir -p "$LOCKDIR"; : > "$LOCKDIR/pid"; : > "$LOCKDIR/start"
+touch -t 202001010000 "$LOCKDIR"
+run_hook_env MH_MEMORY_LOCK_WAIT_MAX=1
+ok=1; [ -z "$(git -C "$MEMDIR" status --porcelain)" ] && ok=0
+check "an old lock with an empty pid file is reclaimed and the file committed" "$ok"
+
+echo ""
+echo "--- unwritable state dir: gives up within the bounded wait, never spins ---"
+init_memdir
+clear_state
+echo "n/a" > "$MEMDIR/unwritable.md"
+chmod 555 "$FAKE_HOME/.claude/state"
+# exec: SPIN_PID is the hook itself, so a failing run can kill it and leaves no looping process behind.
+( cd "$PROJECT_DIR" && exec env HOME="$FAKE_HOME" CLAUDE_PLUGIN_ROOT="$ROOT" MH_MEMORY_LOCK_WAIT_MAX=1 bash "$HOOK" ) & SPIN_PID=$!
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do kill -0 "$SPIN_PID" 2>/dev/null || break; sleep 0.5; done
+ok=0; kill -0 "$SPIN_PID" 2>/dev/null && ok=1
+check "the hook exits on its own when the lock dir cannot be created" "$ok"
+[ "$ok" -eq 0 ] || kill -9 "$SPIN_PID" 2>/dev/null
+wait "$SPIN_PID" 2>/dev/null
+chmod 755 "$FAKE_HOME/.claude/state"
 clear_state
 
 echo ""
