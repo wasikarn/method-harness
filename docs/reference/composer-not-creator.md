@@ -2,8 +2,9 @@
 
 Before writing a new skill or agent from scratch, check sources in this order:
 
-1. **`mattpocock/skills` first.** What is installed as plain-named user skills in
-   `~/.claude/skills/<name>` (cited by the plain `<name>`), plus the local clone
+1. **`mattpocock/skills` first.** What the `mattpocock-skills@mattpocock` plugin installs
+   (cited as `mattpocock-skills:<name>`, files in
+   `~/.claude/plugins/marketplaces/mattpocock/skills/`), plus the local clone
    at `~/Codes/Personals/mattpocock-skills` if this machine has it, for what is upstream but not
    yet installed. This is a Matt-Pocock-first harness; checking ECC or superpowers before
    matt's own repo gets the priority backwards. If the clone exists, `git fetch` it before
