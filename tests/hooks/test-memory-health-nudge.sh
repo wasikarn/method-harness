@@ -263,6 +263,10 @@ assert_contains "commit-failure marker surfaces its own line" \
   "[memory-lint] the memory store's auto-commit failed" "$OUT"
 assert_contains "the captured git stderr is included verbatim" \
   "unable to auto-detect email address" "$OUT"
+# A lock timeout is no git problem: the marker names its own fix, so the closing line must not send the reader to git.
+printf 'acquisition_ts=0\nlock wait timed out after 10s (delete that folder)\n' > "$FAILMARKER"
+OUT=$(run_hook)
+assert_not_contains "a lock-timeout marker is not called a git issue" "git issue" "$OUT"
 
 rm -f "$FAILMARKER"
 OUT=$(run_hook)

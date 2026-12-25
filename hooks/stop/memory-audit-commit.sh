@@ -102,7 +102,45 @@ _holder_is_alive() {
   [ -z "$current_start" ] || [ -z "$recorded_start" ] || [ "$current_start" = "$recorded_start" ]
 }
 
+# $1 = lock directory; prints its age in seconds, fails when it cannot be read
+# (its owner may have just released it, so "unknown" must not count as old).
+_dir_age() {
+  local mtime
+  mtime="$(stat -f%m "$1" 2>/dev/null || stat -c%Y "$1" 2>/dev/null)"
+  [[ "$mtime" =~ ^[0-9]+$ ]] || return 1
+  echo $(( $(date +%s) - mtime ))
+}
+
+# One waiter at a time may judge and delete a stale lock: with two, the slower
+# one deleted the lock the faster one had just reclaimed and taken.
+RECLAIMDIR="$LOCKDIR.reclaim"
+RECLAIM_HELD=0
 _try_reclaim_stale_lock() {
+  # No lock to reclaim: mkdir failed for another reason (unwritable dir, full disk).
+  [ -d "$LOCKDIR" ] || return 1
+  if ! mkdir "$RECLAIMDIR" 2>/dev/null; then
+    # shortcut: a guard orphaned by SIGKILL is expired by age, so two waiters expiring it in the same
+    # instant could both get in; use a kernel lock if that is ever seen.
+    local guard_age
+    guard_age="$(_dir_age "$RECLAIMDIR")" && [ "$guard_age" -ge "$LOCK_STALE_METADATA_SEC" ] \
+      && rmdir "$RECLAIMDIR" 2>/dev/null
+    return 1
+  fi
+  RECLAIM_HELD=1
+  local rc=0
+  _reclaim_if_stale || rc=1
+  _release_reclaim
+  return "$rc"
+}
+
+_release_reclaim() {
+  if [ "$RECLAIM_HELD" -eq 1 ]; then
+    rmdir "$RECLAIMDIR" 2>/dev/null
+    RECLAIM_HELD=0
+  fi
+}
+
+_reclaim_if_stale() {
   # Reclaim only on a POSITIVE confirmation the original owner is gone:
   # missing/unreadable metadata past a conservative age (corrupted lock), or
   # a PID that's dead or was reused. Never reclaims a live, identity-
@@ -110,13 +148,11 @@ _try_reclaim_stale_lock() {
   # commit can legitimately take longer than any fixed threshold on a large
   # repo or a loaded disk.
   local pidfile="$LOCKDIR/pid" startfile="$LOCKDIR/start" pid start
-  # No lock to reclaim: mkdir failed for another reason (unwritable dir, full disk).
-  [ -d "$LOCKDIR" ] || return 1
   if [ ! -s "$pidfile" ] || [ ! -r "$startfile" ]; then
     # Corrupted/incomplete lock metadata -- only reclaim once it's old
     # enough that a normal acquire-then-populate race is implausible.
     local age
-    age=$(( $(date +%s) - $(stat -f%m "$LOCKDIR" 2>/dev/null || stat -c%Y "$LOCKDIR" 2>/dev/null || echo 0) ))
+    age="$(_dir_age "$LOCKDIR")" || return 1
     if [ "$age" -ge "$LOCK_STALE_METADATA_SEC" ]; then
       rmdir "$LOCKDIR" 2>/dev/null || rm -rf "$LOCKDIR" 2>/dev/null
       [ ! -d "$LOCKDIR" ]; return
@@ -129,6 +165,9 @@ _try_reclaim_stale_lock() {
   if _holder_is_alive "$pid" "$start"; then
     return 1   # live, identity-confirmed holder -- never reclaim
   fi
+  # The owner may have released the lock and exited after its pid was read, and
+  # another session taken it: delete only the lock that was judged.
+  [ "$(cat "$pidfile" 2>/dev/null)" = "$pid" ] || return 1
   rm -rf "$LOCKDIR" 2>/dev/null
   [ ! -d "$LOCKDIR" ]
 }
@@ -140,7 +179,7 @@ _release_lock() {
     LOCK_HELD=0
   fi
 }
-trap _release_lock EXIT
+trap '_release_reclaim; _release_lock' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 

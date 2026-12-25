@@ -75,7 +75,7 @@ if [ "${#FAILMARKERS[@]}" -gt 0 ]; then
       [[ "$_line" == acquisition_ts=* ]] || printf '%s\n' "$_line"
     done 2>/dev/null < "$_m"
   done
-  printf '%s\n' "Fix the underlying git issue in the memory store, then it will resolve on the next successful commit."
+  printf '%s\n' "Fix the cause shown above; this notice clears on the next successful commit."
 fi
 
 [ -n "$ENC" ] || exit 0

@@ -42,7 +42,7 @@ init_memdir() {
 }
 
 clear_state() {
-  rm -rf "$LOCKDIR" 2>/dev/null
+  rm -rf "$LOCKDIR" "$LOCKDIR.reclaim" 2>/dev/null
   shopt -s nullglob
   rm -f "$MARKER_GLOB"* 2>/dev/null
   shopt -u nullglob
@@ -328,6 +328,87 @@ touch -t 202001010000 "$LOCKDIR"
 run_hook_env MH_MEMORY_LOCK_WAIT_MAX=1
 ok=1; [ -z "$(git -C "$MEMDIR" status --porcelain)" ] && ok=0
 check "an old lock with an empty pid file is reclaimed and the file committed" "$ok"
+
+echo ""
+echo "--- reclaim races: a waiter never deletes a lock that changed hands after it judged the old one ---"
+RACE="$TMP/race"; mkdir -p "$RACE/rm" "$RACE/git" "$RACE/cat" "$RACE/stat"
+REAL_RM="$(command -v rm)"; REAL_GIT="$(command -v git)"; REAL_CAT="$(command -v cat)"
+( : ) & RACE_DEAD=$!
+wait "$RACE_DEAD" 2>/dev/null
+sleep 60 & RACE_LIVE=$!
+dead_lock() { mkdir -p "$LOCKDIR"; echo "$RACE_DEAD" > "$LOCKDIR/pid"; echo "Mon Jan  1 00:00:00 2024" > "$LOCKDIR/start"; }
+race_hook() { # $1 = PATH prefix, rest = env
+  local path="$1"; shift
+  ( cd "$PROJECT_DIR" && env HOME="$FAKE_HOME" CLAUDE_PLUGIN_ROOT="$ROOT" MH_MEMORY_LOCK_WAIT_MAX=15 "$@" PATH="$path:$PATH" bash "$HOOK" )
+}
+# The first waiter stops just before its first rm of the lock, long enough for the second to reclaim and hold it.
+cat > "$RACE/rm/rm" <<SHIM
+#!/bin/bash
+if [ "\${!#}" = "$LOCKDIR" ] && mkdir "$RACE/paused" 2>/dev/null; then
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do [ -e "$RACE/inside" ] && break; sleep 0.1; done
+fi
+exec "$REAL_RM" "\$@"
+SHIM
+# git status runs only while the lock is held: two at once means two holders.
+cat > "$RACE/git/git" <<SHIM
+#!/bin/bash
+if [ "\$3" = status ]; then
+  mkdir "$RACE/inside" 2>/dev/null || : > "$RACE/overlap"
+  sleep 1
+  rmdir "$RACE/inside" 2>/dev/null
+fi
+exec "$REAL_GIT" "\$@"
+SHIM
+chmod +x "$RACE/rm/rm" "$RACE/git/git"
+init_memdir
+clear_state
+echo "n/a" > "$MEMDIR/race.md"
+dead_lock
+race_hook "$RACE/rm:$RACE/git" & RACE_A=$!
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do [ -d "$RACE/paused" ] && break; sleep 0.1; done
+ok=1; [ -d "$RACE/paused" ] && ok=0
+check "fixture: the first waiter reached its rm" "$ok"
+race_hook "$RACE/git" & RACE_B=$!
+wait "$RACE_A" "$RACE_B"
+ok=1; [ ! -e "$RACE/overlap" ] && [ -z "$(git -C "$MEMDIR" status --porcelain)" ] && [ ! -d "$LOCKDIR" ] && [ ! -d "$LOCKDIR.reclaim" ] && ok=0
+check "two waiters reclaiming one dead lock never hold it together, and leave nothing behind" "$ok"
+
+# The recorded owner releases and exits right after its pid was read; a live process takes the lock.
+cat > "$RACE/cat/cat" <<SHIM
+#!/bin/bash
+"$REAL_CAT" "\$@"; rc=\$?
+if [ "\$1" = "$LOCKDIR/pid" ] && mkdir "$RACE/swapped" 2>/dev/null; then
+  echo "$RACE_LIVE" > "$LOCKDIR/pid"; : > "$LOCKDIR/start"
+fi
+exit \$rc
+SHIM
+chmod +x "$RACE/cat/cat"
+clear_state
+echo "n/a" > "$MEMDIR/race2.md"
+dead_lock
+race_hook "$RACE/cat" MH_MEMORY_LOCK_WAIT_MAX=1
+ok=1; [ -d "$RACE/swapped" ] && [ "$(cat "$LOCKDIR/pid" 2>/dev/null)" = "$RACE_LIVE" ] && ok=0
+check "a lock taken over while its old pid was being judged is kept" "$ok"
+
+# stat finds no lock (its owner just released it): unknown age, not an infinitely old lock.
+printf '#!/bin/sh\nexit 1\n' > "$RACE/stat/stat"; chmod +x "$RACE/stat/stat"
+clear_state
+mkdir -p "$LOCKDIR"
+race_hook "$RACE/stat" MH_MEMORY_LOCK_WAIT_MAX=1
+ok=1; [ -d "$LOCKDIR" ] && ok=0
+check "a lock whose age cannot be read is kept" "$ok"
+
+clear_state
+dead_lock; mkdir "$LOCKDIR.reclaim"
+race_hook "$RACE/none" MH_MEMORY_LOCK_WAIT_MAX=1
+ok=1; [ -d "$LOCKDIR" ] && [ -d "$LOCKDIR.reclaim" ] && ok=0
+check "while another waiter is reclaiming, the dead lock is left to it" "$ok"
+touch -t 202001010000 "$LOCKDIR.reclaim"
+race_hook "$RACE/none" MH_MEMORY_LOCK_WAIT_MAX=1
+ok=1; [ -z "$(git -C "$MEMDIR" status --porcelain)" ] && [ ! -d "$LOCKDIR.reclaim" ] && ok=0
+check "a reclaim guard left by a killed waiter expires, and the file is committed" "$ok"
+kill "$RACE_LIVE" 2>/dev/null; wait "$RACE_LIVE" 2>/dev/null
+clear_state
 
 echo ""
 echo "--- unwritable state dir: gives up within the bounded wait, never spins ---"
