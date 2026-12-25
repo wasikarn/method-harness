@@ -96,7 +96,8 @@ _holder_is_alive() {
   local pid="$1" recorded_start="$2" current_start
   kill -0 "$pid" 2>/dev/null || return 1
   current_start="$(ps -o lstart= -p "$pid" 2>/dev/null)"
-  [ -n "$current_start" ] && [ "$current_start" = "$recorded_start" ]
+  # No ps output (a sandbox denies ps): identity unknown, so keep the lock, never steal it.
+  [ -z "$current_start" ] || [ "$current_start" = "$recorded_start" ]
 }
 
 _try_reclaim_stale_lock() {
