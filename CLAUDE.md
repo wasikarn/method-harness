@@ -56,3 +56,17 @@ committed rule here or in `docs/reference/`, since memory is per-operator and ca
 Better, a check: an audit check, gauntlet test, or lint (never a PreToolUse gate,
 `docs/reference/operating-model.md` §1) that fails on the real past mistake, fails only when a
 change adds more of the pattern (a ratchet), and replaces the prose rule once it covers it.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues (`wasikarn/method-harness`, via `gh`). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary, no overrides. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
