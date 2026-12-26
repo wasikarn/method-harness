@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deep-audit's SKILL.md, playbook.md and runbook.md cite each other's sections and files; a cite that
+# deep-audit's SKILL.md and references cite each other's sections and files; a cite that
 # resolves nowhere sends the auditor to a step that does not exist. Checks a broken copy too, so the scan bites.
 # Run standalone: bash tests/skills/test-deep-audit-guides.sh
 set -uo pipefail
@@ -17,7 +17,7 @@ def problems(text, refs, exists):
     skill, playbook, runbook = (text[n] for n in NAMES)
     out = []
     sections = set(re.findall(r"^## (R\d+)\.", runbook, re.M))
-    for name in NAMES:
+    for name in text:
         for r in sorted(set(re.findall(r"\bR\d+\b", text[name])) - sections):
             out.append("%s cites %s, which the runbook does not have" % (name, r))
     for r in sorted(sections - set(re.findall(r"\bR\d+\b", skill + playbook))):
@@ -27,8 +27,8 @@ def problems(text, refs, exists):
     for c in sorted(set(cited) - chapters):
         out.append("Playbook § %s does not exist" % c)
     body = "\n".join(text.values())
-    for ref in refs:
-        if ref not in body:
+    for ref in refs:  # a file's own text does not count as naming it
+        if ref not in "\n".join(v for n, v in text.items() if n != "references/" + ref):
             out.append("references/%s is named nowhere" % ref)
     # backticked, optionally under references/: a bare name of a file that lives elsewhere is not a cite of ours
     for m in sorted(set(re.findall(r"`references/([\w-]+\.md)`", body)) - set(refs)):
@@ -40,8 +40,8 @@ def problems(text, refs, exists):
     return out
 
 
-text = {n: open(os.path.join(SKILL, n), encoding="utf-8").read() for n in NAMES}
 refs = [os.path.basename(p) for p in glob.glob(os.path.join(SKILL, "references/*.md"))]
+text = {n: open(os.path.join(SKILL, n), encoding="utf-8").read() for n in ["SKILL.md"] + ["references/" + r for r in refs]}
 exists = lambda p: os.path.exists(os.path.join(ROOT, p))
 found = problems(text, refs, exists)
 for f in found:
@@ -54,6 +54,7 @@ for desc, name, old, new in (
     ("a section nobody cites", rb, "## R9. ", "## R99. x\n\n## R9. "),
     ("a removed playbook chapter", pb, "## 6. ", "## Six. "),
     ("a wrong script path", rb, "check-verdict.py", "check-verdicts.py"),
+    ("a wrong section in another reference", "references/claude-checker.md", "R3, item 7", "R30, item 7"),
     ("a deleted reference", "SKILL.md", "references/codex.md", "references/codex-gone.md"),
 ):
     broken = dict(text, **{name: text[name].replace(old, new)})

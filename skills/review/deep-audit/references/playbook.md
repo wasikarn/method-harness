@@ -17,7 +17,7 @@ has a better tool.
 | The question | Use instead |
 |---|---|
 | Is this diff good, before anyone claims it is done? | `/code-review`, or `ponytail:ponytail-review` for a quick all-round read |
-| Is a plan or idea sound, with no diff yet? | `mh:idea-audit`, `mattpocock-skills:grilling` |
+| Is a plan or idea sound, with no diff yet? | `/idea-audit` (the user types it), or `mattpocock-skills:grilling` |
 | What is wrong across a whole repo? | `ponytail:ponytail-audit` |
 | Should the merged change come out? | the **undo-merged-work** skill |
 
@@ -42,8 +42,8 @@ rows whose **Open when** is true, up to the depth's limit. No row true: run none
 
 | Question | Lens | Open when | Skip when |
 |---|---|---|---|
-| Can someone break it? | pstack `interrogate` | high-risk | the scope is prose only |
 | What breaks outside the diff? | pstack `blast-radius` | a small diff changes something shared: a return value, a schema, an exit code, a config key | the callers all sit in the diff |
+| Can someone break it? | pstack `interrogate` | high-risk | the scope is prose only |
 | Is it what was asked? | `mattpocock-skills:code-review` | a written spec, issue or plan exists and has 3 or more requirements | the request is one line: trace it yourself in step 1 |
 | Does the code have ordinary bugs? | built-in `/code-review` | code changed and no review of this range is on record | a review at the same head exists: reuse it (§ 4) |
 | Does the page look and act as claimed? | the `playwright` tools, then `web-design-guidelines` | a claim is about UI | the claim is about code the page only imports |
@@ -76,7 +76,7 @@ and the installed source, which wins when the two disagree.
 |---|---|
 | Wrong behaviour with a cheap test seam | `mattpocock-skills:tdd` rules: red, then green |
 | Wrong behaviour, cause unknown or flaky | `mattpocock-skills:diagnosing-bugs` first |
-| Dead or duplicate code, a removed tool with consumers left | the **simplify-codebase** skill, limited to this scope |
+| Dead or duplicate code, a removed tool with consumers left | the **simplify-codebase** skill where the listing has it, limited to this scope and told not to push; otherwise search for every consumer and delete by hand |
 | A doc, skill or rule an agent reads disagrees with the code | edit it; `mattpocock-skills:writing-for-agents` for a rewrite |
 | The merged work itself should come out | report it: that is the owner's decision |
 
@@ -103,7 +103,7 @@ fixes, ends the run: report the loop.
 | Plugin or skill | Why it has no row |
 |---|---|
 | `ponytail:ponytail-debt`, `ponytail:ponytail-audit` | they read the whole repo; R1 greps the `shortcut:` comments this range added |
-| `sonarqube` agents and fix skills | a second fixer in the same tree; findings go through step 4 |
+| `sonarqube:sonarqube-reviewer`, `sonarqube:sonar-fix-issue` | the reviewer reads the diff again, which the checker already does; the fix skill is a second fixer in the same tree |
 | `codex:rescue` | it can write; R4 has a read-only Codex call |
 | pstack `arena`, `swarm`, `poteto-mode` | they build or explore; `interrogate` already uses the part an audit needs |
 | `figma`, `miro`, `atlassian-kit` | read one only when the spec lives there, as the spec for step 1 |

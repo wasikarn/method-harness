@@ -16,7 +16,7 @@ Placeholders, filled in once at R1 and then written out in full, since shell var
 - `<skill>`: the folder that holds `SKILL.md`.
 - `<mh>`: the method-harness root, printed by `cd -P "<skill>/../../.." && pwd`.
 - `<work>`: a new folder outside the repo, printed by `mktemp -d`.
-- `<repo>`: the audited repo's root. `<first-sha>`: the first commit of the pass.
+- `<repo>`: the audited repo's root, absolute. `<first-sha>`: the first commit of the pass. `<base>`: the state before it (R1).
 
 **Tested** is the date the section's commands last ran on Claude Code. A part marked **Not run** was only read.
 
@@ -24,21 +24,27 @@ Placeholders, filled in once at R1 and then written out in full, since shell var
 
 1. Fill in the placeholders above.
 2. Find the first commit: `git -C <repo> log --oneline --since='<session start>'`, or `git -C <repo> reflog --date=iso`.
-3. List the paths, committed and uncommitted, deletions and both sides of a rename included:
+3. Set `<base>`, the state before the pass. Take the first line that fits:
+   - uncommitted work only: `HEAD`;
+   - `<first-sha>` is the repo's root commit: the SHA that `git -C <repo> commit-tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -m base` prints, an empty commit on no branch;
+   - otherwise: `<first-sha>^`.
+4. List the paths: both sides of a rename, deletions, and a file committed and then restored on disk included:
    ```
-   git -C <repo> diff --name-only --no-renames <first-sha>^ > <work>/paths.txt
-   git -C <repo> ls-files --others --exclude-standard >> <work>/paths.txt
+   git -C <repo> -c core.quotePath=false diff --name-only --no-renames <base> > <work>/raw.txt
+   git -C <repo> -c core.quotePath=false diff --name-only --no-renames <base> HEAD >> <work>/raw.txt
+   git -C <repo> -c core.quotePath=false ls-files --others --exclude-standard >> <work>/raw.txt
+   sort -u <work>/raw.txt > <work>/paths.txt
+   sed 's|^|<repo>/|' <work>/paths.txt > <work>/scope.txt
    ```
-   When `<first-sha>` is the root commit, use `4b825dc642cb6eb9a060e54bf8d69288fbee4904` (git's empty tree) for `<first-sha>^`.
-   Uncommitted work only: use `HEAD`.
-4. Add by hand each file the pass changed outside git (memory store, settings), and each sibling repo's list.
-5. Collect the claims: commit messages (`git -C <repo> log --format='%h %s%n%b' <first-sha>^..HEAD`), docs, replies, and the request itself.
-6. List the shortcuts the pass added: `git -C <repo> diff <first-sha>^ | grep -nE '^\+.*(shortcut|ponytail):'`. No output is fine.
+   `paths.txt` is relative to the repo, for the citation check. `scope.txt` is absolute, for the fingerprint.
+5. Append to `scope.txt`, as absolute paths (no `~`), each file the pass changed outside git (memory store, settings) and each sibling repo's changed files.
+6. Collect the claims: commit messages (`git -C <repo> log --format='%h %s%n%b' <base>..HEAD`), docs, replies, and the request itself.
+7. List the shortcuts the pass added: `git -C <repo> diff <base> | grep -nE '^\+.*(#|//|--|\*) *(shortcut|ponytail):'`. Search the untracked files for the same comment. No output is fine.
 
-- **Expect:** `paths.txt` holds every path of `git diff --stat` plus the untracked files.
+- **Expect:** `paths.txt` holds every path of `git diff --stat <base>` plus the untracked files.
 - **Check:** search tracked files for each renamed or removed name: `git -C <repo> grep -n '<old name>'`. A hit outside `paths.txt` is a candidate finding.
 - **If it fails:** no session start time: take the commit before the first one that serves the request, and say which.
-- **Tested:** 2026-12-26.
+- **Tested:** 2026-12-26, on a root-commit range, an uncommitted range and a Thai file name.
 
 ## R2. Score
 
@@ -68,9 +74,9 @@ python3 <mh>/scripts/_lib/weighted-score.py < <work>/scores.json
 1. **Write the brief** from `claude-checker.md`: the scope list and the range, its output block pasted as written. Leave out your claims, notes, scores and any lens report.
 2. **Third-party tool in scope:** name its authoritative source in the brief, the installed files of the version the work names, over its web pages. Ask for a cite into that source for each claim about the tool. A claim the source is silent on goes in `checked[]`, marked web-only, with a backticked fetch as evidence.
 3. **Priming:** you may name a concrete claim for the checker to test when direct evidence points at it. Then require one `findings[]` entry per named item, its `summary` starting `CONFIRMED:` or `DISPUTED:`.
-4. **Snapshot the scope:** `python3 <skill>/scripts/scope-fingerprint.py snapshot <work>/manifest < <work>/paths.txt`, run from `<repo>` because the paths are relative to it.
+4. **Snapshot the scope:** `python3 <skill>/scripts/scope-fingerprint.py snapshot <work>/manifest < <work>/scope.txt`.
 5. **Dispatch** `Agent` with `subagent_type: "general-purpose"`, `model: "sonnet"`, `effort: "high"`. Codex: `codex.md`.
-6. **Compare:** `python3 <skill>/scripts/scope-fingerprint.py compare <work>/manifest`, from `<repo>` again.
+6. **Compare:** `python3 <skill>/scripts/scope-fingerprint.py compare <work>/manifest`.
 7. **Validate:** write the agent's final message to `<work>/checker.txt` exactly as it came, fences included, then
    `python3 <skill>/scripts/check-verdict.py < <work>/checker.txt > <work>/verdict.json`.
 8. **Look up the citations** (report-only):
@@ -82,7 +88,7 @@ python3 <mh>/scripts/_lib/weighted-score.py < <work>/scores.json
   - Item 6, exit 1 (it lists `changed:`, `appeared:`, `disappeared:`) or exit 2 (no usable manifest): rebuild the scope from git and run the checker once more.
   - Item 7, exit 1 on a finished review: send the stderr line to the same agent (`SendMessage`) and ask for the same verdict, corrected, with no new investigation. An unreachable agent, an empty message, no JSON or a refusal: one fresh dispatch.
   - Item 7, exit 2: the checker returned `NEEDS-DECISION`. Report the question as open.
-  - Item 8, a `missing` cite: open it yourself and recheck that finding. It is not proof of fabrication. `ambiguous-or-outside` usually means a `--root` is absent. Exit 2 is a usage error: note it and go on. This item never changes `pass` and never drops a finding.
+  - Item 8, a `missing` cite: open it yourself and recheck that finding. The printed `(line N)` is the Nth string value of the verdict, not a line of the file, so search `verdict.json` for the cite. It is not proof of fabrication. `ambiguous-or-outside` usually means a `--root` is absent. Exit 2 is a usage error: note it and go on. This item never changes `pass` and never drops a finding.
 - **Tested:** 2026-12-26.
 
 ## R4. Lenses
@@ -93,9 +99,9 @@ or fewer. Pick from Playbook § 3, then:
 | Lens | Call | Good result |
 |---|---|---|
 | pstack `interrogate`, `blast-radius` | typed-only, so the Skill tool refuses them. Read `<pstack>/docs/harness/claude-code.md` once, then `<pstack>/skills/<name>/SKILL.md`, and follow it on the range | interrogate: findings that each show a command and its output. blast-radius: the one safety fact, proven or marked unproven |
-| Spec and standards | Skill `mattpocock-skills:code-review`, args: `<first-sha>^`, the spec's path, and "do not ask; with no issue tracker, skip it" | `## Standards` and `## Spec` |
-| Bugs | Skill `code-review`, args: `medium <first-sha>^..HEAD`; no target for uncommitted work. Never `--fix`: step 4 fixes | findings, most severe first |
-| UI | ToolSearch `select:mcp__playwright__browser_navigate,mcp__playwright__browser_snapshot,mcp__playwright__browser_take_screenshot,mcp__playwright__browser_close`; open the page, do what the claim says, look at the image. Then Skill `web-design-guidelines` with the changed UI files | the claimed state on screen; `file:line` findings |
+| Spec and standards | Skill `mattpocock-skills:code-review`, args: `<base>`, the spec's path, and "do not ask; with no issue tracker, skip it". Root-commit range: add "use `git diff <base>`, without `--merge-base`" | `## Standards` and `## Spec` |
+| Bugs | Skill `code-review`, args: `medium <base>..HEAD`; no target for uncommitted work. Never `--fix`: step 4 fixes | findings, most severe first |
+| UI | ToolSearch `select:mcp__playwright__browser_navigate,mcp__playwright__browser_snapshot,mcp__playwright__browser_click,mcp__playwright__browser_type,mcp__playwright__browser_take_screenshot,mcp__playwright__browser_close`; open the page, do what the claim says, look at the image. Then Skill `web-design-guidelines` with the changed UI files | the claimed state on screen; `file:line` findings |
 | SonarQube | `sonar auth status`, then Skill `sonarqube:sonar-quality-gate` with the project key | pass or fail for each condition |
 | Codex | `codex exec -s read-only -C <repo> -o <work>/codex.md '<brief>'`, or the machine's sandbox wrapper for it | the report in `codex.md` |
 
@@ -103,7 +109,7 @@ or fewer. Pick from Playbook § 3, then:
 
 - **Check:** the name is in the session's skill listing (pstack: the file exists). Afterwards run R3 item 6 again: a lens must not change the scope.
 - **If it fails:** a missing plugin, login, key or quota means that lens did not run. Take the next open row once, or go on without it, and write the lens and the reason under Remaining risks. Never report it as clean.
-- **Tested:** see the table at the end of this file.
+- **Tested:** 2026-12-26: `code-review` inside a full audit; the `playwright` tools on a blank page; Codex through a sandbox wrapper; `sonar auth status`. **Not run:** the pstack lenses, `mattpocock-skills:code-review`, `web-design-guidelines` and `sonarqube:sonar-quality-gate`; their calls were read from the installed files.
 
 ## R5. Sort and fix
 
@@ -126,14 +132,14 @@ or fewer. Pick from Playbook § 3, then:
 5. A fixed hook or installed skill: say whether the running copy has it, or only the repo.
 
 - **Expect:** exit codes, and the number of tests that ran. A suite that skipped everything also exits 0.
-- **If it fails:** a check was red before the pass too: show it at `<first-sha>^` in a separate worktree, and report it as old.
+- **If it fails:** a check was red before the pass too: show it at `<base>` in a separate worktree, and report it as old.
 - **Tested:** 2026-12-26, item 1. **Not run:** item 3.
 
 ## R7. Whole picture
 
 **Trigger.** Run it when step 4 fixed 2 or more defects, or exactly 1 whose change touched a function, early-exit path,
 return value or emitted string that other code, a test or an outside consumer reads. Count defects, not edits: a fix
-and the test that pins it are one. That test is not a reader. Skip on 0 fixes, or on 1 that nothing else reads.
+and the test that pins it are one. A test of the very behaviour the fix changes, new or already there, is not a reader: R6 re-runs it. Skip on 0 fixes, or on 1 that nothing else reads.
 
 **Dispatch** `Agent` with `subagent_type: "blind-spot-hunter"` (as a plugin: `mh:blind-spot-hunter`) and
 `effort: "high"`, on step 1's scope plus every fix commit. The brief:
@@ -143,17 +149,17 @@ and the test that pins it are one. That test is not a reader. Skip on 0 fixes, o
 - asks what a fix-by-fix check cannot see: how the fixes act on each other, whether each fix's design is sound, and whether step 5's evidence runs the fixes together or only one at a time;
 - says not to reopen what step 3 confirmed or refuted, unless new evidence turns up.
 
-- **Expect:** findings with a trace and a severity, a "Cleared decoys" list, and a last verdict line: `CLEAN`, `CLEAN (N dormant: ...)`, or a count by severity.
+- **Expect:** findings with a trace and a severity, a "Cleared decoys" list, then a verdict line (`CLEAN`, `CLEAN (N dormant: ...)`, or a count by severity) and one line on what it did not check.
 - **Then:** findings follow step 4, and a fix made here goes back through R6. It gets no second whole-picture pass: when one seems needed, stop and report the loop. A clean result counts as a result. Dormant findings are reported as deferred, each with what would make it live.
 - **If it fails:** an error, an empty reply, a spawn-depth limit, or a reply in another format means the pass **did not run**. Say so under Remaining risks. It is neither "clean" nor "skipped by trigger".
-- **Tested:** see the table at the end of this file.
+- **Tested:** 2026-12-26, in 2 full audits of small repos, as `mh:blind-spot-hunter`.
 
 ## R8. Report
 
 1. Score again (R2) with evidence from after the fixes only.
 2. Check your own report before sending it: re-run the command behind each number and each "fixed". Where a claim checker is installed (`~/Codes/Personals/claude-config/scripts/claim-check <file>`), write one `claim:` and `run:` block per claim and one `not-checked:` block, and paste its output.
 3. Write the report in the shape of `../SKILL.md` § Final output.
-4. Commit and push by the repo's rules, then confirm: `git -C <repo> status -sb` shows nothing ahead.
+4. Push only when the request or the repo's rules say so. Then confirm the remote has it: `git -C <repo> fetch`, and `git -C <repo> rev-parse HEAD '@{upstream}'` prints one SHA twice.
 5. Delete `<work>` and any worktree this run made.
 
 - **Expect:** `<n> of <n> claims hold`, exit 0.
