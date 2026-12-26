@@ -2,6 +2,7 @@
 # scope-paths.py must list every changed path: a dropped one silently leaves the audit's scope.
 # Run standalone: bash tests/skills/test-deep-audit-scope-paths.sh
 set -uo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR GIT_NAMESPACE
 ROOT="$(cd -P "$(dirname "$0")/../.." && pwd)"
 S="$ROOT/skills/review/deep-audit/scripts"
 . "$ROOT/scripts/_lib/tmp-delete.sh"

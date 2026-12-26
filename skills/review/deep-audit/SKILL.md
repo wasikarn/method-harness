@@ -67,8 +67,9 @@ verify the work, not that the work is wrong.
 **Check the citations exist (report-only)** with `scripts/_lib/citation_exists.py`. Report "citations exist: N of M"
 (never "verified") under Final output item 4. It never changes `pass` and never drops a finding.
 
-**Lens.** Run the lenses the depth allows and whose question is still open (Playbook § 3). A lens
-that could not run is a remaining risk; it never replaces the checker or changes the hard-fail rule.
+**Lens.** Run every lens the table in Playbook § 3 picks, up to the depth's limit; the checker's own
+trace does not close a row. Name the picked rows in the report. A lens that could not run is a
+remaining risk; it never replaces the checker or changes the hard-fail rule.
 
 Reconcile every report with your own findings: keep only those with a concrete trigger (drop "consider X"), rank
 by severity, impact, likelihood, confidence, effort. Zero survivors is valid when evidence shows it.
@@ -86,7 +87,8 @@ change that only moves the score is left out. Zero fixes: skip to step 7, baseli
 - Re-run the tests and checks the fixes touch, plus the repo gate (`scripts/run-gauntlet.sh` or equivalent).
 - Check each fix's mechanism for a new regression before calling its dimension resolved (a test that only
   documents the new behaviour hides one); close a cheap self-inflicted one in the same pass.
-- When any fix touched 2+ files or a test, re-run step 3's checker once over the union of all fixes (Rule 4).
+- When any fix touched 2+ files or a test, re-run step 3's checker once over the union of all fixes (Rule 4), and once
+  more only if step 6 leads to a fix.
 - A hook or installed skill fix is a repo claim; say whether evidence also covers the running copy.
 
 ## 6. Whole-picture adversarial challenge, when step 4's fixes can interact (R7)

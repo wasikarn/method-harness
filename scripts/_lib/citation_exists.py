@@ -53,7 +53,9 @@ LABELS = (RESOLVED, MISSING, OUTSIDE)
 # Linear: one greedy run of path characters, then ":N"; the letter and "./" rules run in extract().
 # A backslash before the run (a Windows path) rejects it, so no basename is cut out of it.
 # A leading ~/ stays part of the path (resolve_path expands it), so it never reads as an absolute /<rest>.
-PATH_RE = re.compile(r"(?<![\w./@+\\~-])((?:~/)?[\w./@+-]+):(\d+)(?:-(\d+))?")
+# A (group) before a "/" and an [id] or [[...slug]] before "/" or "." are Next.js route names, so part of the path.
+# {1,4096}: inside such a name the lookbehind lets a new match start, and the bound keeps a long run of them linear.
+PATH_RE = re.compile(r"(?<![\w./@+\\~-])((?:~/)?(?:[\w./@+-]|\([\w.-]{1,64}\)(?=/)|\[{1,2}[\w.-]{1,64}\]{1,2}(?=[/.])){1,4096}):(\d+)(?:-(\d+))?")
 HAS_LETTER = re.compile(r"[A-Za-z]")
 SHA_RE = re.compile(r"(?<![\w./@+-])(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w@+-])")
 SKIP_DIRS = {".git", "node_modules"}

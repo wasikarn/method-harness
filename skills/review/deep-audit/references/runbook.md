@@ -55,6 +55,7 @@ python3 <mh>/scripts/_lib/weighted-score.py < <work>/scores.json
 ```
 
 - **Expect:** JSON with `total`, `pass`, `belowFloor` and `sensitivity`. `pass` is `total >= 7.0` with no scored dimension under 50% of its max. Report `belowFloor` and every insufficient dimension either way.
+- **Claim accuracy after the fixes:** a claim that was false when made stays false; a fix does not raise this row. When that alone keeps the verdict at fail, say so in the verdict line: the claims failed, and what state the fixed code is in.
 - **Insufficient:** the dimension leaves both sides of the average (why: `rationale.md`). It is not a zero.
 - **Fragile:** `sensitivity.verdictStable: false` means moving a weight by 20% can flip `pass`. Put the clause after the word: "pass (7.3/10, confidence high; fragile: range [6.9, 7.6] under ±20% weight perturbation)".
 - **If it fails:** a non-zero exit (a missing field, a non-number, every dimension insufficient) is a hard `fail`. Never add up the total by hand.
@@ -68,7 +69,7 @@ python3 <mh>/scripts/_lib/weighted-score.py < <work>/scores.json
 4. **Snapshot the scope:** `python3 <skill>/scripts/scope-fingerprint.py snapshot <work>/manifest < <work>/scope.txt`.
 5. **Dispatch** `Agent` with `subagent_type: "general-purpose"`, `model: "sonnet"`, `effort: "high"`. Codex: `codex.md`.
 6. **Compare:** `python3 <skill>/scripts/scope-fingerprint.py compare <work>/manifest`.
-7. **Validate:** write the agent's final message to `<work>/checker.txt` exactly as it came, fences included, then
+7. **Validate:** write the agent's final message to `<work>/checker.txt` exactly as it came, fences included (when it reaches you with `&lt;` for `<`, take the raw text from the agent's output file), then
    `python3 <skill>/scripts/check-verdict.py < <work>/checker.txt > <work>/verdict.json`.
 8. **Look up the citations** (report-only):
    `python3 <mh>/scripts/_lib/citation_exists.py --root <repo> --diff-paths <work>/paths.txt <work>/verdict.json`.
@@ -78,8 +79,9 @@ python3 <mh>/scripts/_lib/weighted-score.py < <work>/scores.json
 - **If it fails:**
   - Item 6, exit 1 (it lists `changed:`, `appeared:`, `disappeared:`) or exit 2 (no usable manifest): list the scope again (R1 item 5), snapshot, and run the checker once more.
   - Item 7, exit 1 on a finished review: send the stderr line to the same agent (`SendMessage`) and ask for the same verdict, corrected, with no new investigation. An unreachable agent, an empty message, no JSON or a refusal: one fresh dispatch.
+  - Item 7, `scope_ok: false` while item 6 exits 0: open its `unexpected_files`. A gitignored build output is a note, anything else is a finding.
   - Item 7, exit 2: the checker returned `NEEDS-DECISION`. Report the question as open.
-  - Item 8, a `missing` cite: open it yourself and recheck that finding. The printed `(line N)` is the Nth string value of the verdict, not a line of the file, so search `verdict.json` for the cite. It is not proof of fabrication. `ambiguous-or-outside` means a `--root` is absent, or the file name has a space or a non-Latin letter, which the script cannot read. Exit 2 is a usage error: note it and go on. This item never changes `pass` and never drops a finding.
+  - Item 8, a `missing` cite: open it yourself and recheck that finding. The printed `(line N)` is the Nth string value of the verdict, not a line of the file, so search `verdict.json` for the cite. It is not proof of fabrication. `ambiguous-or-outside` means a `--root` is absent, or the path has a space or a non-Latin letter, which the script cannot read. Exit 2 is a usage error: note it and go on. This item never changes `pass` and never drops a finding.
 - **Tested:** 2026-12-26.
 
 ## R4. Lenses
@@ -89,18 +91,20 @@ or fewer. Pick from Playbook § 3, then:
 
 | Lens | Call | Good result |
 |---|---|---|
-| pstack `interrogate`, `blast-radius` | typed-only, so the Skill tool refuses them. Read `<pstack>/docs/harness/claude-code.md` once, then `<pstack>/skills/<name>/SKILL.md`, and follow it on the range | interrogate: findings that each show a command and its output. blast-radius: the one safety fact, proven or marked unproven |
+| pstack `interrogate`, `blast-radius` | typed-only, so the Skill tool refuses them. Read `<pstack>/docs/harness/claude-code.md` once, then `<pstack>/skills/<name>/SKILL.md`, and follow it on the range; `interrogate` also needs `<pstack>/skills/arena/SKILL.md`, Phases A, B and F. Read each file in its own call, so that one denied read is easy to name | interrogate: findings that each show a command and its output. blast-radius: the one safety fact, proven or marked unproven |
 | Spec and standards | Skill `mattpocock-skills:code-review`, args: `<base>`, the spec's path, and "do not ask; with no issue tracker, skip it". Root-commit range: add "use `git diff <base>`, without `--merge-base`" | `## Standards` and `## Spec` |
 | Bugs | Skill `code-review`, args: `medium <base>..HEAD`; no target for uncommitted work. Never `--fix`: step 4 fixes | findings, most severe first |
-| UI | ToolSearch `select:mcp__playwright__browser_navigate,mcp__playwright__browser_snapshot,mcp__playwright__browser_click,mcp__playwright__browser_type,mcp__playwright__browser_take_screenshot,mcp__playwright__browser_close`; open the page, do what the claim says, look at the image. Then Skill `web-design-guidelines` with the changed UI files | the claimed state on screen; `file:line` findings |
-| SonarQube | `sonar auth status`, then Skill `sonarqube:sonar-quality-gate` with the project key | pass or fail for each condition |
+| UI | ToolSearch `select:mcp__playwright__browser_navigate,mcp__playwright__browser_snapshot,mcp__playwright__browser_click,mcp__playwright__browser_type,mcp__playwright__browser_press_key,mcp__playwright__browser_handle_dialog,mcp__playwright__browser_evaluate,mcp__playwright__browser_take_screenshot,mcp__playwright__browser_close`; open the page, do what the claim says, look at the image, and use only the keyboard for a keyboard claim. Then Skill `web-design-guidelines` with the changed UI files | the claimed state on screen; `file:line` findings |
+| SonarQube | `sonar auth status`, then Skill `sonarqube:sonar-quality-gate`, args: the project key, and "do not ask, and do not run sonar-integrate" | the gate `status`: `OK` or `ERROR`, with the failing conditions |
 | Codex | `codex exec -s read-only -C <repo> -o <work>/codex.md '<brief>'`, or the machine's sandbox wrapper for it | the report in `codex.md` |
 
 `<pstack>` is the `installPath` that `claude plugin list --json` gives for `pstack`.
 
+- **UI, serve the app:** from a copy, never the audited repo, with a scratch database. When `next dev` restarts in a loop on `EMFILE`, use `next build` and `next start`. Stop the servers at the end.
+- **SonarQube, read `status`, not the exit code:** `sonar quality-gate status` exits 1 for `NOT_COMPUTED` (no gate result yet) and for a wrong or missing project key too. Those mean the lens did not run, not that the gate failed.
 - **Check:** the name is in the session's skill listing (pstack: the file exists). Afterwards run R3 item 6 again: a lens must not change the scope.
 - **If it fails:** a missing plugin, login, key or quota means that lens did not run. Take the next open row once, or go on without it, and write the lens and the reason under Remaining risks. Never report it as clean.
-- **Tested:** 2026-12-26: `code-review` inside a full audit; the `playwright` tools on a blank page; Codex through a sandbox wrapper; `sonar auth status`. **Not run:** the pstack lenses, `mattpocock-skills:code-review`, `web-design-guidelines` and `sonarqube:sonar-quality-gate`; their calls were read from the installed files.
+- **Tested:** 2026-12-26, inside full audits: both pstack lenses, `mattpocock-skills:code-review`, `code-review`, the `playwright` tools and `web-design-guidelines`. In those runs `interrogate` and `playwright` found defects the checker missed; `web-design-guidelines` and `mattpocock-skills:code-review` only confirmed its findings. Outside an audit: `sonarqube:sonar-quality-gate`, with a project and without one, and the Codex call through a sandbox wrapper. **Not run:** the SonarQube row inside an audit, since no audited repo had a project.
 
 ## R5. Sort and fix
 
@@ -108,23 +112,23 @@ or fewer. Pick from Playbook § 3, then:
 2. For each kept finding, name the failure class, then pick the way to fix from Playbook § 6.
 3. Behaviour fix: write the test, run it and see it fail, fix, run it and see it pass. Keep both outputs.
    With `mattpocock-skills:tdd`, take the seam from the finding instead of asking for one.
-4. Commit each fix alone, by explicit path, by the repo's own commit rules. An order to leave work uncommitted wins. So does a file that held uncommitted work before the audit: fix it in place, leave it uncommitted, and say so.
+4. Commit each fix alone, by explicit path, by the repo's own commit rules. An order to leave work uncommitted wins. So does a file that held uncommitted work before the audit: fix it in place, leave it uncommitted, and say so. `Author identity unknown`: pass the repo's last author with `git -c user.name=... -c user.email=...` for each commit, and leave the config alone.
 
 - **Expect:** each fix has its failure class, its red and green output or another check, and a commit.
 - **If it fails:** the test passes before the fix: it does not test the finding. Rewrite it, or drop the finding with that proof.
-- **Tested:** 2026-12-26, `review-triage` and `mattpocock-skills:tdd` read. **Not run:** the other skills of Playbook § 6.
+- **Tested:** 2026-12-26, in 8 full audits, one of them with `review-triage`. **Not run:** the skills of Playbook § 6; each audit fixed by hand.
 
 ## R6. Re-verify
 
 1. Run the tests the fixes touch, then the repo's own full check (in method-harness: `bash scripts/run-gauntlet.sh`).
 2. For each fix, read its mechanism for a new regression: search the callers of what it changed.
 3. Code fixes: Skill `ponytail:ponytail-review` on the fix commits, as a quick read for an unneeded line or a missed caller. It is your own pass, not independent proof.
-4. A fix that touched 2 or more files, or a test: list the scope again (R1 item 5), then run R3 once more over all the fixes together.
+4. A fix that touched 2 or more files, or a test: list the scope again (R1 item 5), then run R3 once more, the brief naming `<last commit before the fixes>..HEAD` as the range, over all the fixes together.
 5. A fixed hook or installed skill: say whether the running copy has it, or only the repo.
 
 - **Expect:** exit codes, and the number of tests that ran. A suite that skipped everything also exits 0.
 - **If it fails:** a check was red before the pass too: show it at `<base>` in a separate worktree, and report it as old.
-- **Tested:** 2026-12-26, item 1. **Not run:** item 3.
+- **Tested:** 2026-12-26, in 8 full audits; item 3 in some of them.
 
 ## R7. Whole picture
 
@@ -141,9 +145,9 @@ and the test that pins it are one. A test of the very behaviour the fix changes,
 - says not to reopen what step 3 confirmed or refuted, unless new evidence turns up.
 
 - **Expect:** findings with a trace and a severity, a "Cleared decoys" list, then a verdict line (`CLEAN`, `CLEAN (N dormant: ...)`, or a count by severity) and one line on what it did not check.
-- **Then:** findings follow step 4, and a fix made here goes back through R6. It gets no second whole-picture pass: when one seems needed, stop and report the loop. A clean result counts as a result. Dormant findings are reported as deferred, each with what would make it live.
+- **Then:** findings follow step 4, and a fix made here goes back through R6, with one last checker run over all the fixes. It gets no second whole-picture pass: when one seems needed, stop and report the loop. A clean result counts as a result. Dormant findings are reported as deferred, each with what would make it live.
 - **If it fails:** an error, an empty reply, a spawn-depth limit, or a reply in another format means the pass **did not run**. Say so under Remaining risks. It is neither "clean" nor "skipped by trigger".
-- **Tested:** 2026-12-26, in 2 full audits of small repos, as `mh:blind-spot-hunter`.
+- **Tested:** 2026-12-26, in full audits, as `mh:blind-spot-hunter` and as `blind-spot-hunter`.
 
 ## R8. Report
 

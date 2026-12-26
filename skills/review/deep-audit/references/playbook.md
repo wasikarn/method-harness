@@ -23,14 +23,14 @@ has a better tool.
 
 ## 2. How deep
 
-Set the depth from risk first, then size. **High-risk** means guards, hooks, permission or sandbox rules, secrets,
+Set the depth from risk first, then size. **High-risk** means guards (code that blocks an action or controls access, not a zero check), hooks, permission or sandbox rules, secrets,
 deletion, migration, money, or concurrent writes. A one-line change there is still high-risk.
 
 | Depth | When | Checker (R3) | Lenses (R4) | Whole-picture (R7) |
 |---|---|---|---|---|
 | Base | low risk, and an earlier review of the same range is on record | always | none | by its trigger |
 | Normal | everything else | always | at most 1, the one whose question is open | by its trigger |
-| High-risk | any high-risk path in scope | always | at most 2: what it breaks elsewhere, then can someone break it | by its trigger |
+| High-risk | any high-risk path in scope | always | at most 2, in table order; with a UI claim, `interrogate` and the UI row | by its trigger |
 
 The checker is the floor, never a choice. It is the only pass that reads the whole scope without your claims, and the
 verdict fails without it. A lens is a second question, so it cannot stand in for the checker.
@@ -38,15 +38,16 @@ verdict fails without it. A lens is a second question, so it cannot stand in for
 ## 3. Pick a lens
 
 A **lens** is one installed skill that answers one question the checker does not. Go down the table and take the first
-rows whose **Open when** is true, up to the depth's limit. No row true: run none.
+rows whose **Open when** is true and whose **Skip when** is false, up to the depth's limit. No such row: run none.
+Run what the table picks. "The checker covered it" and "I looked myself" do not close a row: only **Skip when** does.
 
 | Question | Lens | Open when | Skip when |
 |---|---|---|---|
-| What breaks outside the diff? | pstack `blast-radius` | a small diff changes something shared: a return value, a schema, an exit code, a config key | the callers all sit in the diff |
+| What breaks outside the diff? | pstack `blast-radius` | a small diff changes something shared: a return value, a schema, an exit code, a config key, or a record or file others point to that can now disappear | the callers all sit in the diff |
 | Can someone break it? | pstack `interrogate` | high-risk | the scope is prose only |
-| Is it what was asked? | `mattpocock-skills:code-review` | a written spec, issue or plan exists and has 3 or more requirements | the request is one line: trace it yourself in step 1 |
-| Does the code have ordinary bugs? | built-in `/code-review` | code changed and no review of this range is on record | a review at the same head exists: reuse it (§ 4) |
+| Is it what was asked? | `mattpocock-skills:code-review` | a written spec, issue or plan exists and has 3 or more requirements | the request is one line, or only the session's own claims exist: trace them yourself in step 1 |
 | Does the page look and act as claimed? | the `playwright` tools, then `web-design-guidelines` | a claim is about UI | the claim is about code the page only imports |
+| Does the code have ordinary bugs? | built-in `/code-review` | code changed and no review of this range is on record | a review at the same head exists: reuse it (§ 4) |
 | Does the analysed project pass its gate? | `sonarqube:sonar-quality-gate` | the repo already has a SonarQube project | it has none: do not onboard one for an audit |
 | Would another vendor's model see more? | Codex, read-only | high-risk and pstack is missing, or the owner asked | Codex is the session you are in |
 
@@ -58,7 +59,7 @@ and the installed source, which wins when the two disagree.
 1. **One lead per question.** `interrogate` proves breaks with runs, `/code-review` reads for bugs, the checker tests claims. Two tools on one question cost twice and agree for the same reasons.
 2. **Reuse a review only with proof**: its report, and a head SHA equal to yours. "It was reviewed" is a claim to audit.
 3. **Keep the checker blind.** It gets the scope list only: no lens report, no notes, no scores. Lenses also start from the scope, not from the checker's findings.
-4. **One fan-out at a time.** `interrogate` starts 3 agents and `mattpocock-skills:code-review` starts 2. Run them one after the other, 4 agents at most in a wave.
+4. **One fan-out at a time.** `interrogate` starts 3 agents and `mattpocock-skills:code-review` starts 2. Run them one after the other, 4 agents at most in a wave; with fewer free places, start a lens's agents in turn.
 5. **A command beats a skill** when it answers the question: a test, a linter, `git diff`, `rg`.
 6. **Two or more reports go through `review-triage`** before any fix, so one defect found twice is one finding.
 

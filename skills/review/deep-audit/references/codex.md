@@ -13,5 +13,10 @@ that file's model pin or tool list, so the checkers are read-only by request, no
 enforcement. Without `spawn_agent`, run each checker pass yourself after the main pass, working
 from the brief alone, and list "checker not independent" under Remaining risks.
 
-**Lenses in Codex.** A skill is called as `$<name>`. pstack, the built-in `/code-review` and the Codex lens
+**Lenses in Codex.** A skill is listed as `$<name>`, and there is no Skill tool: open its `SKILL.md` and follow
+the text, with `spawn_agent` where it starts agents. pstack, the built-in `/code-review` and the Codex lens
 itself are not candidates; for high-risk work the checker brief also asks for the callers outside the diff.
+Codex's sandbox can refuse a local server (`listen EPERM`). For a UI claim, ask whoever started the run for a
+URL that is already served, and without one report that the browser part did not run.
+
+**Tested:** 2026-12-26 with 3 full audits: no lens, `mattpocock-skills:code-review`, and the UI row on a page served from outside.

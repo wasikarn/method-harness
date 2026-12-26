@@ -219,6 +219,20 @@ python3 "$SCRIPT" --root "$T/root" "$T/bigint.json" > "$T/b.out" 2>&1
 # A zero-padded line number is its value, not its digit count.
 [ "$(label_of 'src/app.py:0000000001')" = "resolved" ] && ok "zero-padded line number -> resolved" || bad "zero-padded line number -> '$(label_of 'src/app.py:0000000001')'"
 
+# Next.js route folders, (app) and [id], are part of the path; prose brackets around a cite are not.
+R="$T/routes"; mkdir -p "$R/src/app/(app)/jobs/[id]" "$R/docs/[[...slug]]"
+echo x > "$R/src/app/(app)/jobs/[id]/page.tsx"; echo x > "$R/docs/[[...slug]]/a.md"; echo x > "$R/src/[id].tsx"; echo x > "$R/src/a.py"
+route() { printf '%s\n' "$1" | python3 "$SCRIPT" --root "$R" 2>&1 | head -1; }
+for c in 'src/app/(app)/jobs/[id]/page.tsx:1' 'docs/[[...slug]]/a.md:1' 'src/[id].tsx:1' '(src/a.py:1)' '[src/a.py:1]' '[text](src/a.py:1)' 'see(src/a.py:1)'; do
+  [ "$(route "$c")" = "citations exist: 1 of 1 resolved" ] && ok "resolves $c" || bad "$c -> $(route "$c")"
+done
+[ "$(route 'src/app/(app)/jobs/[id]/gone.tsx:1')" = "citations exist: 0 of 1 resolved" ] && ok "a missing route file is one cite, not resolved" || bad "missing route file -> $(route 'src/app/(app)/jobs/[id]/gone.tsx:1')"
+python3 - "$T/many.txt" <<'PY'
+import sys
+open(sys.argv[1], "w").write("(a)/" * 20000)
+PY
+SECONDS=0; python3 "$SCRIPT" --root "$R" "$T/many.txt" > /dev/null 2>&1; [ "$SECONDS" -lt 20 ] && ok "20000 route folders in a row stay fast" || bad "20000 route folders took ${SECONDS}s"
+
 python3 "$SCRIPT" --selftest > /dev/null; rc=$?
 [ "$rc" -eq 0 ] && ok "--selftest passes" || bad "--selftest exit $rc"
 
