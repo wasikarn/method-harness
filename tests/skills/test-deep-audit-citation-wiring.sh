@@ -23,7 +23,7 @@ has 'references/runbook.md' && ok "SKILL.md points at the runbook" || bad "SKILL
 has 'scripts/_lib/citation_exists.py' && ok "SKILL.md names citation_exists.py" || bad "SKILL.md does not name scripts/_lib/citation_exists.py"
 [ -f "$ROOT/skills/review/deep-audit/../../../scripts/_lib/citation_exists.py" ] && ok "the script path resolves from the skill dir" || bad "scripts/_lib/citation_exists.py is not reachable from the skill dir"
 in_ref 'citation_exists.py --root <repo> --diff-paths <work>/paths.txt' && ok "the runbook passes --diff-paths (a file the diff deleted still counts)" || bad "the runbook does not pass --diff-paths <work>/paths.txt"
-in_ref 'diff --name-only --no-renames <base> > <work>/raw.txt' && ok "the diff list keeps both sides of a rename and uncommitted deletions" || bad "the runbook builds paths.txt without --no-renames and the working tree"
+in_ref 'scope-paths.py --repo <repo> --work <work>' && ok "paths.txt comes from scope-paths.py" || bad "the runbook does not build paths.txt with scope-paths.py"
 has 'Final output item 4' && ok "SKILL.md says where the count goes" || bad "SKILL.md does not say where the citation count is reported"
 
 # Report-only: it never decides pass/fail and never drops a finding.

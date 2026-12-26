@@ -1,11 +1,11 @@
 # deep-audit: step 3 Claude checker
 
-Load before dispatching step 3's Claude `general-purpose` agent (in Codex: the `spawn_agent` checker SKILL.md names).
+Load before dispatching step 3's Claude `general-purpose` agent (in Codex: the `spawn_agent` checker of `codex.md`).
 
 ## Brief
 
 Build the brief in the `docs/reference/spawn-brief.md` shape (under `<mh>`,
-`runbook.md` R1), with **only step 1's scope list**: the changed paths and the commit range or
+`runbook.md` R1), with **only step 1's scope list** (`<work>/scope.txt`): the changed paths and the commit range or
 diff to review. Task framing: assume the session is complacent; find what it missed across
 correctness, edge cases, failure modes, hidden assumptions, regressions, missing checks,
 consistency between files (doc versus code, two docs disagreeing), and drift between intent and

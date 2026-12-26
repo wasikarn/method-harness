@@ -23,15 +23,16 @@ def problems(text, refs, exists):
     for r in sorted(sections - set(re.findall(r"\bR\d+\b", skill + playbook))):
         out.append("runbook %s is cited by neither SKILL.md nor the playbook" % r)
     chapters = set(re.findall(r"^## (\d+)\.", playbook, re.M))
-    cited = re.findall(r"Playbook § (\d+)", skill + runbook) + re.findall(r"(?<!Playbook )§ (\d+)", playbook)
+    cited = re.findall(r"Playbook § (\d+)", "\n".join(text.values())) + re.findall(r"(?<!Playbook )§ (\d+)", playbook)
     for c in sorted(set(cited) - chapters):
         out.append("Playbook § %s does not exist" % c)
     body = "\n".join(text.values())
     for ref in refs:  # a file's own text does not count as naming it
         if ref not in "\n".join(v for n, v in text.items() if n != "references/" + ref):
             out.append("references/%s is named nowhere" % ref)
-    # backticked, optionally under references/: a bare name of a file that lives elsewhere is not a cite of ours
-    for m in sorted(set(re.findall(r"`references/([\w-]+\.md)`", body)) - set(refs)):
+    ours = r"`(?:references/)?(playbook|runbook|codex|claude-checker|rationale)\.md`"
+    cites = {m + ".md" for m in re.findall(ours, body)} | set(re.findall(r"`references/([\w-]+\.md)`", body))
+    for m in sorted(cites - set(refs)):
         out.append("references/%s is cited and missing" % m)
     for prefix, base in (("<mh>/", ""), ("<skill>/", "skills/review/deep-audit/")):
         for path in sorted(set(re.findall(re.escape(prefix) + r"([\w./-]+\.(?:py|sh|md))", body))):
@@ -49,12 +50,16 @@ for f in found:
 
 rb, pb = NAMES[2], NAMES[1]
 missed = 0
+if not any("rationale.md" in f for f in problems(text, [r for r in refs if r != "rationale.md"], exists)):
+    missed += 1
+    print("FAIL: planted break not caught: a reference cited by bare name is gone", file=sys.stderr)
 for desc, name, old, new in (
     ("a removed runbook section", rb, "## R5. ", "## Five. "),
     ("a section nobody cites", rb, "## R9. ", "## R99. x\n\n## R9. "),
     ("a removed playbook chapter", pb, "## 6. ", "## Six. "),
     ("a wrong script path", rb, "check-verdict.py", "check-verdicts.py"),
     ("a wrong section in another reference", "references/claude-checker.md", "R3, item 7", "R30, item 7"),
+    ("a wrong chapter in another reference", "references/codex.md", "**Lenses", "Playbook § 42 **Lenses"),
     ("a deleted reference", "SKILL.md", "references/codex.md", "references/codex-gone.md"),
 ):
     broken = dict(text, **{name: text[name].replace(old, new)})

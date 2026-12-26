@@ -24,27 +24,18 @@ Placeholders, filled in once at R1 and then written out in full, since shell var
 
 1. Fill in the placeholders above.
 2. Find the first commit: `git -C <repo> log --oneline --since='<session start>'`, or `git -C <repo> reflog --date=iso`.
-3. Set `<base>`, the state before the pass. Take the first line that fits:
-   - uncommitted work only: `HEAD`;
-   - `<first-sha>` is the repo's root commit: the SHA that `git -C <repo> commit-tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -m base` prints, an empty commit on no branch;
-   - otherwise: `<first-sha>^`.
-4. List the paths: both sides of a rename, deletions, and a file committed and then restored on disk included:
-   ```
-   git -C <repo> -c core.quotePath=false diff --name-only --no-renames <base> > <work>/raw.txt
-   git -C <repo> -c core.quotePath=false diff --name-only --no-renames <base> HEAD >> <work>/raw.txt
-   git -C <repo> -c core.quotePath=false ls-files --others --exclude-standard >> <work>/raw.txt
-   sort -u <work>/raw.txt > <work>/paths.txt
-   sed 's|^|<repo>/|' <work>/paths.txt > <work>/scope.txt
-   ```
-   `paths.txt` is relative to the repo, for the citation check. `scope.txt` is absolute, for the fingerprint.
-5. Append to `scope.txt`, as absolute paths (no `~`), each file the pass changed outside git (memory store, settings) and each sibling repo's changed files.
+3. List the changed paths:
+   `python3 <skill>/scripts/scope-paths.py --repo <repo> --work <work> --first <first-sha>`.
+   Only uncommitted work: `--uncommitted` in place of `--first <first-sha>`. Add `--also <path>` for each file the pass changed outside the repo: settings, memory store, a sibling repo's file.
+4. Write down the `<base>` it prints. It writes `<work>/paths.txt` (relative, for the citation check) and `<work>/scope.txt` (absolute, for the fingerprint).
+5. **To list the scope again** after drift or after fixes: the same command with `--base <base>` in place of `--first`, and the same `--also` paths.
 6. Collect the claims: commit messages (`git -C <repo> log --format='%h %s%n%b' <base>..HEAD`), docs, replies, and the request itself.
 7. List the shortcuts the pass added: `git -C <repo> diff <base> | grep -nE '^\+.*(#|//|--|\*) *(shortcut|ponytail):'`. Search the untracked files for the same comment. No output is fine.
 
-- **Expect:** `paths.txt` holds every path of `git diff --stat <base>` plus the untracked files.
+- **Expect:** exit 0 and a path count. Exit 1: nothing changed. Exit 2: a git or usage error, named on stderr.
 - **Check:** search tracked files for each renamed or removed name: `git -C <repo> grep -n '<old name>'`. A hit outside `paths.txt` is a candidate finding.
 - **If it fails:** no session start time: take the commit before the first one that serves the request, and say which.
-- **Tested:** 2026-12-26, on a root-commit range, an uncommitted range and a Thai file name.
+- **Tested:** 2026-12-26, on root-commit, uncommitted and normal ranges, with Thai file names (`tests/skills/test-deep-audit-scope-paths.sh`).
 
 ## R2. Score
 
@@ -85,10 +76,10 @@ python3 <mh>/scripts/_lib/weighted-score.py < <work>/scores.json
 
 - **Expect:** item 6 exits 0; item 7 exits 0 and `verdict.json` holds the verdict; item 8 prints `citations exist: N of M resolved`.
 - **If it fails:**
-  - Item 6, exit 1 (it lists `changed:`, `appeared:`, `disappeared:`) or exit 2 (no usable manifest): rebuild the scope from git and run the checker once more.
+  - Item 6, exit 1 (it lists `changed:`, `appeared:`, `disappeared:`) or exit 2 (no usable manifest): list the scope again (R1 item 5), snapshot, and run the checker once more.
   - Item 7, exit 1 on a finished review: send the stderr line to the same agent (`SendMessage`) and ask for the same verdict, corrected, with no new investigation. An unreachable agent, an empty message, no JSON or a refusal: one fresh dispatch.
   - Item 7, exit 2: the checker returned `NEEDS-DECISION`. Report the question as open.
-  - Item 8, a `missing` cite: open it yourself and recheck that finding. The printed `(line N)` is the Nth string value of the verdict, not a line of the file, so search `verdict.json` for the cite. It is not proof of fabrication. `ambiguous-or-outside` usually means a `--root` is absent. Exit 2 is a usage error: note it and go on. This item never changes `pass` and never drops a finding.
+  - Item 8, a `missing` cite: open it yourself and recheck that finding. The printed `(line N)` is the Nth string value of the verdict, not a line of the file, so search `verdict.json` for the cite. It is not proof of fabrication. `ambiguous-or-outside` means a `--root` is absent, or the file name has a space or a non-Latin letter, which the script cannot read. Exit 2 is a usage error: note it and go on. This item never changes `pass` and never drops a finding.
 - **Tested:** 2026-12-26.
 
 ## R4. Lenses
@@ -113,11 +104,11 @@ or fewer. Pick from Playbook § 3, then:
 
 ## R5. Sort and fix
 
-1. Two or more reports: Skill `review-triage` over all of them. One report: sort it yourself by Playbook § 5.
+1. Two or more reports: Skill `review-triage` over all of them. One report, or no such skill: sort them yourself by Playbook § 5.
 2. For each kept finding, name the failure class, then pick the way to fix from Playbook § 6.
 3. Behaviour fix: write the test, run it and see it fail, fix, run it and see it pass. Keep both outputs.
    With `mattpocock-skills:tdd`, take the seam from the finding instead of asking for one.
-4. Commit each fix alone, by explicit path, by the repo's own commit rules. An order to leave work uncommitted wins.
+4. Commit each fix alone, by explicit path, by the repo's own commit rules. An order to leave work uncommitted wins. So does a file that held uncommitted work before the audit: fix it in place, leave it uncommitted, and say so.
 
 - **Expect:** each fix has its failure class, its red and green output or another check, and a commit.
 - **If it fails:** the test passes before the fix: it does not test the finding. Rewrite it, or drop the finding with that proof.
@@ -128,7 +119,7 @@ or fewer. Pick from Playbook § 3, then:
 1. Run the tests the fixes touch, then the repo's own full check (in method-harness: `bash scripts/run-gauntlet.sh`).
 2. For each fix, read its mechanism for a new regression: search the callers of what it changed.
 3. Code fixes: Skill `ponytail:ponytail-review` on the fix commits, as a quick read for an unneeded line or a missed caller. It is your own pass, not independent proof.
-4. A fix that touched 2 or more files, or a test: run R3 again, once, over all the fixes together.
+4. A fix that touched 2 or more files, or a test: list the scope again (R1 item 5), then run R3 once more over all the fixes together.
 5. A fixed hook or installed skill: say whether the running copy has it, or only the repo.
 
 - **Expect:** exit codes, and the number of tests that ran. A suite that skipped everything also exits 0.
@@ -157,12 +148,12 @@ and the test that pins it are one. A test of the very behaviour the fix changes,
 ## R8. Report
 
 1. Score again (R2) with evidence from after the fixes only.
-2. Check your own report before sending it: re-run the command behind each number and each "fixed". Where a claim checker is installed (`~/Codes/Personals/claude-config/scripts/claim-check <file>`), write one `claim:` and `run:` block per claim and one `not-checked:` block, and paste its output.
+2. Check your own report before sending it: re-run the command behind each number and each "fixed". When this machine has a claim checker (its global instructions name it, such as `claim-check <file>`), run the claims through it and paste its output.
 3. Write the report in the shape of `../SKILL.md` § Final output.
 4. Push only when the request or the repo's rules say so. Then confirm the remote has it: `git -C <repo> fetch`, and `git -C <repo> rev-parse HEAD '@{upstream}'` prints one SHA twice.
 5. Delete `<work>` and any worktree this run made.
 
-- **Expect:** `<n> of <n> claims hold`, exit 0.
+- **Expect:** every re-run command prints what the report says.
 - **If it fails:** the claim is false: fix the work or drop the claim, and never soften the check.
 - **Tested:** 2026-12-26, `claim-check`.
 

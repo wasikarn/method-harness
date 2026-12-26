@@ -20,8 +20,8 @@ memory says so.
 ## 1. Reconstruct scope from the tree, not from memory (R1)
 
 Scope is what git shows, since a compacted session remembers a retelling, not the work. Find the
-session's first commit, then list every changed path: committed, uncommitted, and edited outside
-git (memory store, settings, sibling repos). A plan's file list is a claim: re-sweep tracked
+session's first commit, then list every changed path with `scripts/scope-paths.py`: committed, uncommitted, and
+edited outside git (memory store, settings, sibling repos). A plan's file list is a claim: re-sweep tracked
 files with a fresh grep for the changed names and paths. Trace the diff end to end, noting
 assumptions, implicit behaviour, and anything claimed but never run. Set the depth (Playbook § 2).
 Done when every changed file is listed with the session's claim and your own note.
