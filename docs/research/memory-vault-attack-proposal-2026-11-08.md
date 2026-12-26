@@ -8,7 +8,7 @@ Claude Code auto-memory is split over 22 non-empty stores in `~/.claude/projects
 
 ## The change
 
-1. Vault: `~/Memory/` (an Obsidian vault) holds `~/Memory/<project-slug>/` per project, each with `MEMORY.md` (hot), `index-*.md` chapter indexes and topic files (warm), and `_archive/` (cold). Work projects (tathep, entronica) sit under `~/Memory/_work/<project-slug>/`.
+1. Vault: `~/Memory/` (an Obsidian vault) holds `~/Memory/<project-slug>/` per project, each with `MEMORY.md` (hot), `index-*.md` chapter indexes and topic files (warm), and `_archive/` (cold). Work projects sit under `~/Memory/_work/<project-slug>/`.
 2. Mechanism: replace each `~/.claude/projects/<enc>/memory` directory with a symlink to its vault folder. A script `memory-vault-link.sh` does it per project: copy, verify file count and hashes, then swap, keeping the old directory under a dated name until the operator deletes it. The store's `.git` and its hooks move with the folder. No `autoMemoryDirectory` setting is used.
 3. Book contract, enforced by a new memory-lint check: `MEMORY.md` lists chapters (links to `index-*.md`) plus pinned entries and stays at or under 60% of both caps; every topic file is reachable within 2 hops of `MEMORY.md`; headings and one-line hooks are plain text written by the author, with no generated summaries.
 4. Layers: hot = `MEMORY.md`; warm = chapter indexes and topic files; cold = `_archive/` plus search (qmd BM25/vector and grep). Moving a file down to `_archive/` stays with the existing memory-lint action-mode classes A-D. No new usage-based eviction rule until a read log has about 4 weeks of data.
@@ -21,7 +21,7 @@ Claude Code auto-memory is split over 22 non-empty stores in `~/.claude/projects
 - Writes landing outside the vault after cutover (split-brain). Example: a new git worktree of a migrated project, or a session started with a different `CLAUDE_CONFIG_DIR`, writing to a real `memory/` directory that now sits beside or replaces the link.
 - Data loss in migration. Example: a live session in the same project saves a memory between the copy and the swap, and the new file exists only in the old directory; or the mh and tathep stores' git history is dropped by the move.
 - `MEMORY.md` crossing 200 lines or 25 KB so the tail is silently not loaded. Example: the book-style index adds chapter lines on top of 83 pointers and reaches 201 lines.
-- Work memory leaking: a tathep or entronica memory appearing in a personal-project qmd query, or the vault being pushed to a remote that mixes both.
+- Work memory leaking: a work-project memory appearing in a personal-project qmd query, or the vault being pushed to a remote that mixes both.
 - Memory becoming an agent-write path into `~/llm-wiki` (its rule: auto-memory is per-repo workflow meta, wiki writes are operator-driven).
 - `type: user` memory written into a project store because `user-memory-redirect.py` no longer matches the symlinked path.
 - A missing or unmounted vault making sessions start with no memory and no warning (dangling link).
