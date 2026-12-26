@@ -315,24 +315,51 @@ chmod +x "$TMP/ps-tz/ps"
 export TZ=Asia/Tokyo
 identity_case "waiter in another time zone than the holder: lock kept" ps-tz "$HOLDER_PID" "$START" kept
 unset TZ
-# Before 1.2.34 the hook wrote local time to "start"; a session still on it may hold the lock during an upgrade.
+# Before 1.2.34 the hook wrote "start", not "start-utc"; a session still on it may hold the lock during an upgrade.
+# The lock is aged: a holder past the stale-metadata limit (a commit waiting on a signing prompt) is still alive.
 init_memdir
 clear_state
 echo "n/a" > "$MEMDIR/upgrade-case.md"
 mkdir -p "$LOCKDIR"
 echo "$HOLDER_PID" > "$LOCKDIR/pid"
 echo "Fri Dec 25 17:00:00 2026" > "$LOCKDIR/start"
+touch -t 202001010000 "$LOCKDIR"
 run_hook_env PATH="$TMP/ps-ok:$PATH" MH_MEMORY_LOCK_WAIT_MAX=1
 ok=1; [ "$(cat "$LOCKDIR/pid" 2>/dev/null)" = "$HOLDER_PID" ] && ok=0
-check "live holder on an older hook that recorded local time: lock kept" "$ok"
-# The other direction rests on what the hook writes: no "start" file, so an older waiter cannot misread it.
+check "live holder on an older hook, lock older than the stale limit: lock kept" "$ok"
+echo "n/a" > "$MEMDIR/upgrade-reused.md"
+touch -t 202001010000 "$LOCKDIR/pid"   # the pid was recorded years before the process that has it now started
+run_hook_env PATH="$TMP/ps-ok:$PATH" MH_MEMORY_LOCK_WAIT_MAX=1
+ok=1; [ -z "$(git -C "$MEMDIR" status --porcelain)" ] && ok=0
+check "lock with no known start whose pid now belongs to a younger process: reclaimed" "$ok"
+( : ) & OLD_DEAD=$!
+wait "$OLD_DEAD" 2>/dev/null
+clear_state
+echo "n/a" > "$MEMDIR/upgrade-dead.md"
+mkdir -p "$LOCKDIR"; echo "$OLD_DEAD" > "$LOCKDIR/pid"; echo "Fri Dec 25 17:00:00 2026" > "$LOCKDIR/start"
+run_hook_env MH_MEMORY_LOCK_WAIT_MAX=1
+ok=1; [ -z "$(git -C "$MEMDIR" status --porcelain)" ] && ok=0
+check "dead holder on an older hook: its fresh lock is reclaimed at once" "$ok"
+# The other direction rests on what the hook writes: no "start" file, so an older waiter cannot misread it, and a
+# folder mtime far enough ahead that the older waiter, which then goes by age (300 s), waits out a 600 s hook.
 mkdir -p "$TMP/git-ls"
-printf '#!/bin/sh\n[ "$3" = status ] && ls "%s" > "%s"\nexec "%s" "$@"\n' "$LOCKDIR" "$TMP/held" "$(command -v git)" > "$TMP/git-ls/git"
+cat > "$TMP/git-ls/git" <<SHIM
+#!/bin/sh
+if [ "\$3" = status ]; then
+  ls "$LOCKDIR" > "$TMP/held"; cat "$LOCKDIR/start-utc" > "$TMP/held-start"
+  { stat -f%m "$LOCKDIR" 2>/dev/null || stat -c%Y "$LOCKDIR"; } > "$TMP/held-mtime"
+fi
+exec "$(command -v git)" "\$@"
+SHIM
 chmod +x "$TMP/git-ls/git"
 clear_state
-run_hook_env PATH="$TMP/git-ls:$PATH"
+run_hook_env TZ=Asia/Tokyo PATH="$TMP/git-ls:$TMP/ps-tz:$PATH"
 ok=1; [ "$(tr '\n' ' ' < "$TMP/held")" = "pid start-utc " ] && ok=0
 check "a held lock records pid and start-utc, never start" "$ok"
+ok=1; [ "$(cat "$TMP/held-start")" = "$START" ] && ok=0
+check "the holder records its start in the fixed zone and locale" "$ok"
+ok=1; [ $(( $(cat "$TMP/held-mtime") - $(date +%s) )) -ge 600 ] && ok=0
+check "an older waiter's age test cannot expire a held lock within a hook's 600 s" "$ok"
 identity_case "signal and ps both denied, no recorded start (a real sandbox): lock kept" ps-denied 1 "" kept
 ok=1; [ "$(marker_count)" -eq 1 ] && ok=0
 check "a waiter that keeps the lock leaves its timeout marker" "$ok"
@@ -353,6 +380,64 @@ touch -t 202001010000 "$LOCKDIR"
 run_hook_env MH_MEMORY_LOCK_WAIT_MAX=1
 ok=1; [ -z "$(git -C "$MEMDIR" status --porcelain)" ] && ok=0
 check "an old lock with an empty pid file is reclaimed and the file committed" "$ok"
+echo "n/a" > "$MEMDIR/blank-pid.md"
+mkdir -p "$LOCKDIR"; echo > "$LOCKDIR/pid"; : > "$LOCKDIR/start-utc"
+run_hook_env MH_MEMORY_LOCK_WAIT_MAX=1
+ok=1; command grep -q "recorded pid none" "$MARKER_GLOB"* 2>/dev/null && ok=0
+check "a fresh lock with a blank pid is kept, and the marker says pid none" "$ok"
+touch -t 202001010000 "$LOCKDIR"
+run_hook_env MH_MEMORY_LOCK_WAIT_MAX=1
+ok=1; [ -z "$(git -C "$MEMDIR" status --porcelain)" ] && ok=0
+check "an old lock whose pid file holds only a newline is reclaimed" "$ok"
+
+echo ""
+echo "--- release and signals: only our own lock is freed, and a signalled hook stops ---"
+sleep 60 & OTHER_PID=$!
+mkdir -p "$TMP/git-swap" "$TMP/git-term"
+printf '#!/bin/sh\n[ "$3" = status ] && echo %s > "%s/pid"\nexec "%s" "$@"\n' "$OTHER_PID" "$LOCKDIR" "$(command -v git)" > "$TMP/git-swap/git"
+printf '#!/bin/sh\n[ "$3" = status ] && kill -TERM "$(cat "%s/pid")"\nexec "%s" "$@"\n' "$LOCKDIR" "$(command -v git)" > "$TMP/git-term/git"
+chmod +x "$TMP/git-swap/git" "$TMP/git-term/git"
+clear_state
+run_hook_env PATH="$TMP/git-swap:$PATH"
+ok=1; [ "$(cat "$LOCKDIR/pid" 2>/dev/null)" = "$OTHER_PID" ] && ok=0
+check "a holder that lost its lock leaves the new holder's lock in place" "$ok"
+kill "$OTHER_PID" 2>/dev/null; wait "$OTHER_PID" 2>/dev/null
+clear_state
+printf '#!/bin/sh\n[ "$3" = status ] && : > "%s/pid"\nexec "%s" "$@"\n' "$LOCKDIR" "$(command -v git)" > "$TMP/git-swap/git"
+run_hook_env PATH="$TMP/git-swap:$PATH"
+ok=1; [ ! -d "$LOCKDIR" ] && ok=0
+check "a holder whose pid never reached the disk still frees its lock" "$ok"
+mkdir -p "$TMP/date-gone"
+printf '#!/bin/sh\ncase "$*" in *15*) rm -rf "%s" ;; esac\nexec "%s" "$@"\n' "$LOCKDIR" "$(command -v date)" > "$TMP/date-gone/date"
+printf '#!/bin/sh\n[ "$3" = status ] && { [ -e "%s" ] && echo file || echo none; } > "%s"\nexec "%s" "$@"\n' "$LOCKDIR" "$TMP/gone" "$(command -v git)" > "$TMP/date-gone/git"
+chmod +x "$TMP/date-gone/date" "$TMP/date-gone/git"
+run_hook_env PATH="$TMP/date-gone:$PATH"
+ok=1; [ "$(cat "$TMP/gone")" = none ] && ok=0
+check "a lock folder deleted during the acquire is not replaced by a plain file" "$ok"
+clear_state
+echo "n/a" > "$MEMDIR/term.md"
+run_hook_env PATH="$TMP/git-term:$PATH"; rc=$?
+ok=1; [ "$rc" -eq 143 ] && [ ! -d "$LOCKDIR" ] && [ -n "$(git -C "$MEMDIR" status --porcelain)" ] && ok=0
+check "SIGTERM while holding the lock: lock freed and no commit without it (rc=$rc)" "$ok"
+
+echo ""
+echo "--- a zero or invalid wait setting still ends the wait ---"
+sleep 60 & KNOB_PID=$!
+knob_case() { # $1 = NAME=value under test; the holder is alive, so only the bound can end the wait
+  clear_state
+  mkdir -p "$LOCKDIR"; echo "$KNOB_PID" > "$LOCKDIR/pid"; : > "$LOCKDIR/start-utc"
+  ( cd "$PROJECT_DIR" && exec env HOME="$FAKE_HOME" CLAUDE_PLUGIN_ROOT="$ROOT" MH_MEMORY_LOCK_WAIT_MAX=1 "$1" bash "$HOOK" 2>/dev/null ) & local p=$! ok=0
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do kill -0 "$p" 2>/dev/null || break; sleep 0.5; done
+  kill -0 "$p" 2>/dev/null && { ok=1; kill -9 "$p"; }
+  wait "$p" 2>/dev/null
+  [ "$(marker_count)" -eq 1 ] || ok=1
+  check "$1: gives up and leaves its marker" "$ok"
+}
+knob_case MH_MEMORY_LOCK_POLL_INTERVAL=0
+knob_case MH_MEMORY_LOCK_POLL_INTERVAL=abc
+knob_case MH_MEMORY_LOCK_WAIT_MAX=abc
+kill "$KNOB_PID" 2>/dev/null; wait "$KNOB_PID" 2>/dev/null
+clear_state
 
 echo ""
 echo "--- reclaim races: a waiter never deletes a lock that changed hands after it judged the old one ---"
@@ -434,6 +519,21 @@ ok=1; [ -z "$(git -C "$MEMDIR" status --porcelain)" ] && [ ! -d "$LOCKDIR.reclai
 check "a reclaim guard left by a killed waiter expires, and the file is committed" "$ok"
 kill "$RACE_LIVE" 2>/dev/null; wait "$RACE_LIVE" 2>/dev/null
 clear_state
+
+# The guard's name is longer than the lock's: at 223 to 230 characters of ENC only the lock's fits in 255.
+LONG_DIR="$PHYSPWD/$(printf '%*s' $(( 222 - ${#PHYSPWD} )) '' | tr ' ' x)"   # ENC is as long as the path: 223
+LONG_ENC="$(printf '%s' "$LONG_DIR" | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g')"
+LONG_MEMDIR="$FAKE_HOME/.claude/projects/$LONG_ENC/memory"
+LONG_LOCK="$FAKE_HOME/.claude/state/memory-audit-commit-lock-$LONG_ENC"
+mkdir -p "$LONG_DIR" "$LONG_MEMDIR" "$LONG_LOCK"
+( cd "$LONG_MEMDIR" && git init -q && git config user.email "t@example.com" && git config user.name "t" )
+echo "n/a" > "$LONG_MEMDIR/long.md"
+echo "$RACE_DEAD" > "$LONG_LOCK/pid"
+( cd "$LONG_DIR" && HOME="$FAKE_HOME" CLAUDE_PLUGIN_ROOT="$ROOT" MH_MEMORY_LOCK_WAIT_MAX=1 bash "$HOOK" )
+ok=1; [ "${#LONG_ENC}" -eq 223 ] && [ -z "$(git -C "$LONG_MEMDIR" status --porcelain)" ] && [ ! -d "$LONG_LOCK" ] && ok=0
+check "a dead lock is reclaimed when the project path leaves no room for the guard's longer name" "$ok"
+tmp_delete "$LONG_DIR" "$FAKE_HOME/.claude/projects/$LONG_ENC"
+rm -f "$FAKE_HOME/.claude/state/memory-audit-commit-fail-$LONG_ENC-"*
 
 echo ""
 echo "--- unwritable state dir: gives up within the bounded wait, never spins ---"

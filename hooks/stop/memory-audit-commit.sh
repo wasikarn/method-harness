@@ -23,8 +23,8 @@
 # (scripts/_lib/memory-dir.py), so two sessions ending at the same instant
 # race for real -- `.git/index.lock` contention, or one session's marker
 # overwritten by another's. Serialized via an atomic mkdir lock directory
-# (portable; `flock` is not reliably available on macOS). See ACQUIRE_LOCK
-# below for the full protocol and its rationale.
+# (portable; `flock` is not reliably available on macOS). The protocol and its
+# rationale are in the comments from LOCKDIR to the acquire loop below.
 set -uo pipefail
 
 # Unset/relative HOME: skip silently, same guard as hooks/stop/cost-tracker.sh
@@ -71,7 +71,7 @@ mkdir -p "$HOME/.claude/state" 2>/dev/null
 # "acquisition_ts=<epoch>" record (see the success-path sweep below); the
 # rest is the human-readable diagnostic. $$ is a fresh PID on every
 # invocation, so nothing but the timestamp-ordering sweep below can ever
-# reliably retire an old one — see ACQUIRE_LOCK's cleanup comment.
+# reliably retire an old one.
 MYMARKER="$HOME/.claude/state/memory-audit-commit-fail-$ENC-$$"
 write_marker() {
   { printf 'acquisition_ts=%s\n' "$ACQUIRE_TS"; printf '%s\n' "$1"; } > "$MYMARKER" 2>/dev/null
@@ -80,33 +80,41 @@ write_marker() {
 LOCKDIR="$HOME/.claude/state/memory-audit-commit-lock-$ENC"
 LOCK_WAIT_MAX="${MH_MEMORY_LOCK_WAIT_MAX:-10}"                  # seconds, bounded wait before giving up
 LOCK_POLL_INTERVAL="${MH_MEMORY_LOCK_POLL_INTERVAL:-0.2}"
-LOCK_STALE_METADATA_SEC="${MH_MEMORY_LOCK_STALE_METADATA_SEC:-300}"  # only for corrupted/unreadable lock metadata
+LOCK_STALE_METADATA_SEC="${MH_MEMORY_LOCK_STALE_METADATA_SEC:-300}"  # age limit for a lock without a usable pid and for an orphaned reclaim guard
 
 # Read this process's own start time once, for the lock-ownership record.
 # `ps -o lstart=` is available on both macOS and Linux; used to detect PID
 # reuse below (a bare PID can be recycled by the OS after its owner exits).
 # Fixed zone and locale: ps prints local time, so two sessions with different
 # TZ would read the same live holder as two processes. The file is named
-# start-utc because older hooks wrote local time to "start": a lock
-# from the other version then has no readable start and is judged by age.
+# start-utc because hooks before 1.2.34 wrote "start", mostly in local time:
+# here a lock of theirs has an unknown start, so it is kept while a
+# process old enough to have written it has its pid. They judge ours by its age: see the touch at the acquire below.
 _my_start="$(LC_ALL=C TZ=UTC0 ps -o lstart= -p $$ 2>/dev/null)"
 
 _holder_is_alive() {
   # $1 = PID recorded in the lock, $2 = start-time recorded in the lock.
-  # Returns 1 (gone, reclaim) only when no process has that PID, or when both
-  # start times are known and differ (the PID was reused by an unrelated
-  # process). A sandbox denies ps and signals to other sessions: "not
+  # Returns 1 (gone, reclaim) only when no process has that PID, or when it
+  # was reused by an unrelated process: both start times are known and differ,
+  # or the recorded one is unknown and the process is younger than the pid file. A sandbox denies ps and signals to other sessions: "not
   # permitted" still means the process exists, and an empty start time on
-  # either side means identity unknown, so the lock is kept.
-  local pid="$1" recorded_start="$2" current_start err
+  # either side means identity unknown, so the lock is otherwise kept.
+  local pid="$1" recorded_start="$2" current_start err started age
   if ! err="$(LC_ALL=C kill -0 "$pid" 2>&1)"; then
     [[ "$err" == *"not permitted"* ]] || return 1
   fi
   current_start="$(LC_ALL=C TZ=UTC0 ps -o lstart= -p "$pid" 2>/dev/null)"
-  [ -z "$current_start" ] || [ -z "$recorded_start" ] || [ "$current_start" = "$recorded_start" ]
+  [ -n "$current_start" ] || return 0
+  if [ -z "$recorded_start" ]; then
+    started="$(LC_ALL=C TZ=UTC0 date -j -f '%a %b %e %T %Y' "$current_start" +%s 2>/dev/null \
+      || LC_ALL=C TZ=UTC0 date -d "$current_start" +%s 2>/dev/null)"
+    [[ "$started" =~ ^[0-9]+$ ]] && age="$(_dir_age "$LOCKDIR/pid")" || return 0
+    [ $(( $(date +%s) - started + 60 )) -ge "$age" ]; return   # 60 s: slack for clock steps
+  fi
+  [ "$current_start" = "$recorded_start" ]
 }
 
-# $1 = lock directory; prints its age in seconds, fails when it cannot be read
+# $1 = lock directory or a file in it; prints its age in seconds, fails when it cannot be read
 # (its owner may have just released it, so "unknown" must not count as old).
 _dir_age() {
   local mtime
@@ -118,6 +126,9 @@ _dir_age() {
 # One waiter at a time may judge and delete a stale lock: with two, the slower
 # one deleted the lock the faster one had just reclaimed and taken.
 RECLAIMDIR="$LOCKDIR.reclaim"
+# Past 222 characters of ENC that name exceeds the 255-byte limit while the lock's still fits, and no stale lock
+# could be reclaimed. The usual name stays for the rest: hooks since 1.2.33 share it.
+[ "${#ENC}" -le 222 ] || RECLAIMDIR="$HOME/.claude/state/mh-reclaim-$ENC"
 RECLAIM_HELD=0
 _try_reclaim_stale_lock() {
   # No lock to reclaim: mkdir failed for another reason (unwritable dir, full disk).
@@ -146,13 +157,14 @@ _release_reclaim() {
 
 _reclaim_if_stale() {
   # Reclaim only on a POSITIVE confirmation the original owner is gone:
-  # missing/unreadable metadata past a conservative age (corrupted lock), or
-  # a PID that's dead or was reused. Never reclaims a live, identity-
-  # confirmed holder just because it's been running a while -- a real git
+  # no usable PID past a conservative age (corrupted lock), or a PID that's
+  # dead or was reused. Never reclaims a live
+  # holder just because it's been running a while -- a real git
   # commit can legitimately take longer than any fixed threshold on a large
   # repo or a loaded disk.
-  local pidfile="$LOCKDIR/pid" startfile="$LOCKDIR/start-utc" pid start
-  if [ ! -s "$pidfile" ] || [ ! -r "$startfile" ]; then
+  local pidfile="$LOCKDIR/pid" pid start
+  pid="$(cat "$pidfile" 2>/dev/null)"
+  if ! [[ "$pid" =~ ^[1-9][0-9]*$ ]]; then
     # Corrupted/incomplete lock metadata -- only reclaim once it's old
     # enough that a normal acquire-then-populate race is implausible.
     local age
@@ -163,9 +175,8 @@ _reclaim_if_stale() {
     fi
     return 1
   fi
-  pid="$(cat "$pidfile" 2>/dev/null)"
-  start="$(cat "$startfile" 2>/dev/null)"
-  [ -n "$pid" ] || return 1
+  # Missing (an older hook's lock, or a failed write) reads as empty: unknown, never "old enough".
+  start="$(cat "$LOCKDIR/start-utc" 2>/dev/null)"
   if _holder_is_alive "$pid" "$start"; then
     return 1   # live, identity-confirmed holder -- never reclaim
   fi
@@ -179,7 +190,8 @@ _reclaim_if_stale() {
 LOCK_HELD=0
 _release_lock() {
   if [ "$LOCK_HELD" -eq 1 ]; then
-    rm -rf "$LOCKDIR" 2>/dev/null
+    # Ours, or our pid was never written: a lock another session took over is not ours to delete.
+    case "$(cat "$LOCKDIR/pid" 2>/dev/null)" in "$$" | "") rm -rf "$LOCKDIR" 2>/dev/null ;; esac
     LOCK_HELD=0
   fi
 }
@@ -187,21 +199,25 @@ trap '_release_reclaim; _release_lock' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-_waited=0
+SECONDS=0   # real elapsed time: a zero or invalid poll interval must still reach the bound
 while true; do
   if mkdir "$LOCKDIR" 2>/dev/null; then
     printf '%s\n' "$$" > "$LOCKDIR/pid" 2>/dev/null
     printf '%s\n' "$_my_start" > "$LOCKDIR/start-utc" 2>/dev/null
     LOCK_HELD=1
+    # A hook before 1.2.34 finds no "start" here and takes the lock once the folder's mtime is
+    # LOCK_STALE_METADATA_SEC old, live holder or not. A future mtime holds it off past the 600 s after which
+    # Claude Code kills a hook; the cost is that it needs 20 min, not 5, to reclaim the lock of a killed one.
+    TZ=UTC0 touch -c -t "$(TZ=UTC0 date -v+15M +%Y%m%d%H%M 2>/dev/null || TZ=UTC0 date -d '+15 min' +%Y%m%d%H%M 2>/dev/null)" "$LOCKDIR" 2>/dev/null
     break
   fi
   _try_reclaim_stale_lock && continue
-  awk -v w="$_waited" -v m="$LOCK_WAIT_MAX" 'BEGIN{exit !(w>=m)}' && {
-    write_marker "lock wait timed out after ${LOCK_WAIT_MAX}s (could not take $LOCKDIR, recorded pid $(cat "$LOCKDIR/pid" 2>/dev/null || echo none); if no session is using it, delete that folder) -- this session's memory changes were not committed this turn; will retry next Stop."
+  awk -v w="$SECONDS" -v m="$LOCK_WAIT_MAX" 'BEGIN{exit !(w>=m+0)}' && {
+    _pid="$(cat "$LOCKDIR/pid" 2>/dev/null)"
+    write_marker "lock wait timed out after ${LOCK_WAIT_MAX}s (could not take $LOCKDIR, recorded pid ${_pid:-none}; if no session is using it, delete that folder) -- this session's memory changes were not committed this turn; will retry next Stop."
     exit 0
   }
-  sleep "$LOCK_POLL_INTERVAL"
-  _waited=$(awk -v w="$_waited" -v i="$LOCK_POLL_INTERVAL" 'BEGIN{print w+i}')
+  sleep "$LOCK_POLL_INTERVAL" 2>/dev/null || sleep 0.2
 done
 
 # --- Everything below runs with the lock held; _release_lock (trap) frees
