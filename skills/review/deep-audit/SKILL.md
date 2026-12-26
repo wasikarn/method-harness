@@ -115,7 +115,8 @@ override wins over the total; total and pass/fail are copied from `weighted-scor
 3. Changes made, each with its failure class
 4. Verification evidence (commands and exit codes)
 5. Final score and before → after
-6. Remaining risks, lenses that could not run, **insufficient evidence** dimensions, and the scope boundary: the audit
+6. Findings not fixed: for each, `path:line`, what goes wrong and when, why it was left, and the next step; "none" when there are none
+7. Remaining risks, lenses that could not run, **insufficient evidence** dimensions, and the scope boundary: the audit
    covers the diff it was pointed at, not the neighbourhood around it
 
 Write it for a reader who did not watch the session.
