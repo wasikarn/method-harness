@@ -12,6 +12,9 @@ Divergent ideation: five isolated generator agents under different cognitive fra
 critic agent that scores, clusters, ranks and deepens. Explicit (`ideate <problem>`,
 "brainstorm") and auto-routed invocations run the same algorithm.
 
+Which skill fits and what to pair it with: `references/playbook.md`. The calls, checks and fallbacks: `references/runbook.md`.
+Open the section you need.
+
 **In Codex.** Codex leaves the `CLAUDE_SKILL_DIR` placeholder below as text: put the folder that
 holds this SKILL.md in its place (its location in the skills list, without `/SKILL.md`), and
 open `../../../` paths with the shell (`cat`), which follows the symlink. Every Agent call

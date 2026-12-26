@@ -16,6 +16,9 @@ scored adopt/defer/reject decision. Converges on an already-formed external idea
 sonnet/high; unpinned, these agents ran on the session's Opus). Why each rule exists:
 `references/rationale.md` (not needed to run).
 
+Which skill fits and what to pair it with: `references/playbook.md`. The calls, checks and fallbacks: `references/runbook.md`.
+Open the section you need.
+
 **In Codex.** Read `references/codex.md` first.
 
 ## Pre-flight gate

@@ -11,6 +11,9 @@ Turn a session into durable memory: the cross-turn part that Claude Code's nativ
 Find the non-obvious, reusable things (corrections, stated conventions, repeated workflows, decisions and their *why*),
 save the ones that survive the filter, and report them.
 
+Which skill fits and what to pair it with: `references/playbook.md`. The calls, checks and fallbacks: `references/runbook.md`.
+Open the section you need.
+
 **When NOT to use:**
 
 - One known fact to record: write the memory file directly.
