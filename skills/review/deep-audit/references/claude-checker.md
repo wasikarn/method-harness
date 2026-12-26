@@ -4,8 +4,8 @@ Load before dispatching step 3's Claude `general-purpose` agent (in Codex: the `
 
 ## Brief
 
-Build the brief in the `docs/reference/spawn-brief.md` shape (open it through `realpath`, see
-SKILL.md step 3), with **only step 1's scope list**: the changed paths and the commit range or
+Build the brief in the `docs/reference/spawn-brief.md` shape (under `<mh>`,
+`runbook.md` R1), with **only step 1's scope list**: the changed paths and the commit range or
 diff to review. Task framing: assume the session is complacent; find what it missed across
 correctness, edge cases, failure modes, hidden assumptions, regressions, missing checks,
 consistency between files (doc versus code, two docs disagreeing), and drift between intent and
@@ -48,12 +48,7 @@ If you cannot go on without an answer only the operator has, return the single l
 
 ## Validating the verdict
 
-Pipe the
-agent's raw final message (never a fence-stripped copy) to the same script:
-```
-python3 "<skill folder>/scripts/check-verdict.py" <<< "$AGENT_FINAL_MESSAGE"
-```
-`<skill folder>` is the folder that holds this skill's SKILL.md, one level above this file.
+The call is `runbook.md` R3, item 7: the raw final message, never a fence-stripped copy.
 The script checks a literal `NEEDS-DECISION` first, then requires exactly one candidate object
 that fully validates (exact keys, booleans, non-empty `checked[]`, citation-shaped `evidence`);
 its docstring has the parsing detail. Exit 0 with the validated JSON on stdout means accept;

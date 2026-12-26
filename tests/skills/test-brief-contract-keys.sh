@@ -29,7 +29,7 @@ PAIRS = {
     "skills/workflow/idea-audit/references/attacker-brief.md": IDEA,
     "docs/reference/attack-proposal/attacker-brief.md": IDEA,
     "docs/reference/attack-proposal/validator-brief.md": DEEP,
-    "skills/review/deep-audit/references/whole-picture-brief.md": None,
+    "skills/review/deep-audit/references/runbook.md": None,  # holds the step-6 brief
     "skills/review/deep-audit/references/claude-checker.md": DEEP,  # the step-3 brief, not named *brief*
 }
 PLACEHOLDER = "\x01"  # marks a value the sketch left open; the text after it is the sketch's own

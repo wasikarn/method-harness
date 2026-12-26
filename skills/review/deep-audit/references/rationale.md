@@ -25,7 +25,7 @@ and two wrong lines were pushed. Round 5, the first whose brief named the instal
 found 2 MEDIUM and 2 LOW that the earlier rounds had passed. The installed copy is what runs, so it decides
 a behaviour claim. A claim the installed files are silent on (a known bug, a FAQ answer) can still be true:
 it stays in `checked[]` as web-only, neither a finding nor verified. The installed directory is outside the
-repo, so the citation check needs it as a `--root` (`citation-check.md`), or such a cite can come back
+repo, so the citation check needs it as a `--root` (`runbook.md` R3, item 8), or such a cite can come back
 `ambiguous-or-outside`. A web-only claim cites a backticked fetch of the page (a command needs no root), since
 the checker is read-only and saves no copy.
 
@@ -79,3 +79,9 @@ and still pass its own point-by-point verification. A strict "2+ fixes" gate wou
 that case. The 2-fix trigger can also hold only by coincidence: a finding can come from a peer
 commit consuming the fixed function as a black box, unrelated to whether the two fixes share a
 surface.
+
+## Steps 3 and 5: why the checker is fixed and the lenses are chosen
+
+Two real audits on 2026-12-01 ran the checker alone and it returned 7 and 8 findings that were then fixed. So the
+checker is the floor. A lens is added only for a question the checker does not ask, since two passes on one question
+cost twice and tend to agree for the same reasons. The limits per depth (0, 1, 2) are a judgement, not a measurement.
