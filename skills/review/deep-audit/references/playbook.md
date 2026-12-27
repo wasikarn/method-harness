@@ -89,8 +89,7 @@ Strongest first: a command run on the real thing after the change; a test seen r
 a line; two files compared; a model's opinion. A score rests on the strongest kind its dimension has.
 
 Stop when the checker's verdict is accepted, every kept finding is fixed or reported, and the re-verify is green. A clean
-result is an answer, not a reason for another reviewer. The same step failing twice for one reason, or a third round of
-fixes, ends the run: report the loop.
+result is an answer, not a reason for another reviewer. When to stop a run that keeps failing: SKILL.md step 5.
 
 | Outcome | Verdict |
 |---|---|

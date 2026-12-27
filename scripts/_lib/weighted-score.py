@@ -491,6 +491,9 @@ def _selftest():
 if __name__ == "__main__":
     if "--selftest" in sys.argv:
         _selftest()
+    elif len(sys.argv) > 1:
+        print("weighted-score: usage: weighted-score.py < scores.json (reads stdin only, no arguments)", file=sys.stderr)
+        sys.exit(2)
     else:
         try:
             payload = json.load(sys.stdin)

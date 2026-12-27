@@ -106,4 +106,12 @@ bad_code=$?
 /usr/bin/grep -q '^weighted-score: ' <<<"$bad_err" || { echo "FAIL: expected one-line weighted-score: reason on malformed JSON, got: $bad_err"; exit 1; }
 /usr/bin/grep -q 'Traceback' <<<"$bad_err" && { echo "FAIL: malformed JSON leaked a traceback: $bad_err"; exit 1; }
 
+# A file argument (or --help) used to wait on stdin for ever: usage and exit 2 at once, stdin never read.
+for arg in scores.json --help; do
+  arg_err=$(sleep 5 | python3 -c 'import subprocess, sys
+r = subprocess.run([sys.executable, *sys.argv[1:]], capture_output=True, text=True, timeout=3)
+print(r.returncode, r.stdout, r.stderr)' "$SCORER" "$arg" 2>&1)
+  /usr/bin/grep -q '^2  *weighted-score: usage: ' <<<"$arg_err" || { echo "FAIL: expected usage and exit 2 on argument $arg, got: $arg_err"; exit 1; }
+done
+
 echo "PASS: test-weighted-score"

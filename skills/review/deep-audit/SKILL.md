@@ -89,6 +89,8 @@ change that only moves the score is left out. Zero fixes: skip to step 7, baseli
   documents the new behaviour hides one); close a cheap self-inflicted one in the same pass.
 - When any fix touched 2+ files or a test, re-run step 3's checker once over the union of all fixes (Rule 4), and once
   more only if step 6 leads to a fix.
+- **Stop** when the same step fails twice for one reason, or at a third round of fixes: go to step 7 and report the
+  loop and what is still open.
 - A hook or installed skill fix is a repo claim; say whether evidence also covers the running copy.
 
 ## 6. Whole-picture adversarial challenge, when step 4's fixes can interact (R7)
