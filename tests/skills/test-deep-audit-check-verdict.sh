@@ -58,6 +58,21 @@ else
   echo "FAIL: two bad evidences not both reported (rc=$rc): $err"
 fi
 
+# --agent-log: the last assistant message, joined over its lines; an earlier verdict or a tool-only end is not it.
+log=$(mktemp)
+row() { python3 -c 'import json,sys; print(json.dumps({"type":"assistant","message":{"id":sys.argv[1],"content":[{"type":sys.argv[2],"text":sys.argv[3]}]}}))' "$@"; }
+agent_log() {
+  local desc=$1 want=$2 rc=0
+  python3 "$CHECK" --agent-log "$log" >/dev/null 2>&1 || rc=$?
+  if [ "$rc" -eq "$want" ]; then pass=$((pass + 1)); else fail=$((fail + 1)); echo "FAIL: $desc (rc=$rc, want $want)"; fi
+}
+{ row m1 text "$decoy"; row m2 text "${good:0:40}"; row m2 text "${good:40}"; echo '{"type":"attachment"}'; printf '{"half \340\270\n'; } > "$log"
+agent_log "agent log: last message accepted, earlier verdict ignored" 0
+row m3 tool_use x >> "$log"
+agent_log "agent log: ends without a final message, rejected" 1
+rm -f "$log"
+agent_log "agent log: missing file rejected" 1
+
 # #439: the acceptance paragraph must pipe its output through
 # check-verdict.py too, not accept on schema validity alone.
 accept_para=$(awk '/^\*\*Accept the result only if/{on=1} /^\*\*On any other outcome/{on=0} on' \

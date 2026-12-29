@@ -70,8 +70,9 @@ python3 <mh>/scripts/_lib/weighted-score.py < <work>/scores.json
    A scope file outside git that another session can edit: first `mkdir -p <work>/frozen && cp <file>... <work>/frozen/`, put the copies in place of the live paths in `scope.txt` and in the brief, and `cmp` each copy with its live file after item 8. A difference is another session's edit: read it before you fix. Copy again before each later checker.
 5. **Dispatch** `Agent` with `subagent_type: "general-purpose"`, `model: "sonnet"`, `effort: "high"`. Codex: `codex.md`.
 6. **Compare:** `python3 <skill>/scripts/scope-fingerprint.py compare <work>/manifest`.
-7. **Validate:** write the agent's final message to `<work>/checker.txt` exactly as it came, fences included (when it reaches you with `&lt;` for `<`, take the raw text from the agent's output file), then
-   `python3 <skill>/scripts/check-verdict.py < <work>/checker.txt > <work>/verdict.json`.
+7. **Validate** the raw final message straight from the agent's log, with the `agentId` the dispatch returned:
+   `python3 <skill>/scripts/check-verdict.py --agent-log "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/projects/*/*/subagents/agent-<agentId>.jsonl > <work>/verdict.json`.
+   No such log (Codex): write the message to `<work>/checker.txt` exactly as it came, fences included, and pass it on stdin.
 8. **Look up the citations** (report-only):
    `python3 <mh>/scripts/_lib/citation_exists.py --root <repo> --diff-paths <work>/paths.txt <work>/verdict.json`.
    Add one `--root` for each other repo in scope and for the authoritative source of item 2.

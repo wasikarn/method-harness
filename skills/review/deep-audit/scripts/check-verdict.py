@@ -5,7 +5,8 @@ deep-audit's step 3 dispatches a Claude general-purpose agent. Nothing
 enforces a schema on that agent, so this script is the only shape check its
 return value gets.
 
-stdin: the dispatched agent's raw final message text.
+stdin: the dispatched agent's raw final message text. Or `--agent-log <file>`:
+the agent's own .jsonl log, whose last assistant message is taken as that text.
 
 Behavior:
   - Checked first, unconditionally: a literal `NEEDS-DECISION` (docs/
@@ -137,8 +138,37 @@ def validate(obj):
     return True, ""
 
 
+def last_message(path):
+    """Text of the last assistant message in a Claude Code agent log ("" when it holds none)."""
+    last_id, text = None, ""
+    with open(path, encoding="utf-8", errors="replace") as log:
+        for line in log:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue  # a line still being written
+            if not isinstance(row, dict) or row.get("type") != "assistant":
+                continue
+            message = row["message"]
+            # One message spans several lines, one per content block.
+            if message["id"] != last_id:
+                last_id, text = message["id"], ""
+            text += "".join(b["text"] for b in message["content"] if b["type"] == "text")
+    return text
+
+
 def main():
-    text = sys.stdin.read()
+    if sys.argv[1:2] == ["--agent-log"]:
+        if len(sys.argv) != 3:
+            print("usage: check-verdict.py [--agent-log <agent log .jsonl>]", file=sys.stderr)
+            return 1
+        try:
+            text = last_message(sys.argv[2])
+        except OSError as e:
+            print(f"check-verdict: rejected — cannot read the agent log: {e}", file=sys.stderr)
+            return 1
+    else:
+        text = sys.stdin.read()
     # Checked first, unconditionally: the spawn-brief contract is either a
     # verdict object OR a NEEDS-DECISION escalation, never both. A literal
     # NEEDS-DECISION anywhere OUTSIDE any parsed JSON span means the agent
