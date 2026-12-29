@@ -6,7 +6,8 @@ enforces a schema on that agent, so this script is the only shape check its
 return value gets.
 
 stdin: the dispatched agent's raw final message text. Or `--agent-log <file>`:
-the agent's own .jsonl log, whose last assistant message is taken as that text.
+the agent's own .jsonl log, whose closing assistant message is taken as that text;
+a log that does not end with one is rejected.
 
 Behavior:
   - Checked first, unconditionally: a literal `NEEDS-DECISION` (docs/
@@ -139,28 +140,36 @@ def validate(obj):
 
 
 def last_message(path):
-    """Text of the last assistant message in a Claude Code agent log ("" when it holds none)."""
+    """Text of the assistant message a Claude Code agent log ends with ("" when the agent is not done)."""
     last_id, text = None, ""
     with open(path, encoding="utf-8", errors="replace") as log:
-        for line in log:
+        for line in filter(str.strip, log):
             try:
                 row = json.loads(line)
-            except ValueError:
-                continue  # a line still being written
-            if not isinstance(row, dict) or row.get("type") != "assistant":
+                kind = row["type"]
+            except (ValueError, KeyError, TypeError):
+                kind = "user"  # a line still being written, or of an unknown shape: do not trust what came before
+            if kind == "user":
+                last_id, text = None, ""  # a tool result or a follow-up: what came before is not the answer
+            if kind != "assistant":
                 continue
             message = row["message"]
             # One message spans several lines, one per content block.
             if message["id"] != last_id:
                 last_id, text = message["id"], ""
-            text += "".join(b["text"] for b in message["content"] if b["type"] == "text")
+            for block in message["content"]:
+                if block["type"] == "text":
+                    text += block["text"]
+                elif block["type"] == "tool_use":
+                    text = ""  # still working
     return text
 
 
 def main():
     if sys.argv[1:2] == ["--agent-log"]:
-        if len(sys.argv) != 3:
-            print("usage: check-verdict.py [--agent-log <agent log .jsonl>]", file=sys.stderr)
+        # A second session folder can hold a link to the same log.
+        if len({os.path.realpath(p) for p in sys.argv[2:]}) != 1:
+            print("usage: check-verdict.py [--agent-log <agent log .jsonl>] (one log)", file=sys.stderr)
             return 1
         try:
             text = last_message(sys.argv[2])

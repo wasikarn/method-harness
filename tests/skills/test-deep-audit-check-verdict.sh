@@ -66,9 +66,25 @@ agent_log() {
   python3 "$CHECK" --agent-log "$log" >/dev/null 2>&1 || rc=$?
   if [ "$rc" -eq "$want" ]; then pass=$((pass + 1)); else fail=$((fail + 1)); echo "FAIL: $desc (rc=$rc, want $want)"; fi
 }
-{ row m1 text "$decoy"; row m2 text "${good:0:40}"; row m2 text "${good:40}"; echo '{"type":"attachment"}'; printf '{"half \340\270\n'; } > "$log"
+{ row m1 text "$decoy"; row m2 text "${good:0:40}"; row m2 text "${good:40}"; echo '{"type":"attachment"}'; } > "$log"
 agent_log "agent log: last message accepted, earlier verdict ignored" 0
-row m3 tool_use x >> "$log"
+cp "$log" "$log.done"
+echo '{"type":"user"}' >> "$log"
+agent_log "agent log: resumed and not answered yet, earlier verdict rejected" 1
+cp "$log.done" "$log"; printf '{"half \340\270\n' >> "$log"
+agent_log "agent log: last line half written, rejected" 1
+cp "$log.done" "$log"; echo '[1]' >> "$log"
+agent_log "agent log: a row of an unknown shape, rejected" 1
+cp "$log.done" "$log"; echo >> "$log"
+agent_log "agent log: trailing blank line, accepted" 0
+cp "$log.done" "$log"; row m2 tool_use x >> "$log"
+agent_log "agent log: verdict text followed by a tool call in the same message, rejected" 1
+ln -s "$log.done" "$log.link"
+rc=0; python3 "$CHECK" --agent-log "$log.done" "$log.link" >/dev/null 2>&1 || rc=$?
+if [ "$rc" -eq 0 ]; then pass=$((pass + 1)); else fail=$((fail + 1)); echo "FAIL: one log found under two sessions (rc=$rc)"; fi
+rc=0; python3 "$CHECK" --agent-log "$log.done" "$log" >/dev/null 2>&1 || rc=$?
+if [ "$rc" -eq 1 ]; then pass=$((pass + 1)); else fail=$((fail + 1)); echo "FAIL: two different logs accepted (rc=$rc)"; fi
+rm -f "$log.link"; mv "$log.done" "$log"; row m3 tool_use x >> "$log"
 agent_log "agent log: ends without a final message, rejected" 1
 rm -f "$log"
 agent_log "agent log: missing file rejected" 1

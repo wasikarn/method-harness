@@ -80,11 +80,12 @@ python3 <mh>/scripts/_lib/weighted-score.py < <work>/scores.json
 - **Expect:** item 6 exits 0; item 7 exits 0 and `verdict.json` holds the verdict; item 8 prints `citations exist: N of M resolved`.
 - **If it fails:**
   - Item 6, exit 1 (it lists `changed:`, `appeared:`, `disappeared:`) or exit 2 (no usable manifest): list the scope again (R1 item 5), snapshot, and run the checker once more.
+  - Item 7, exit 1 with `usage:` or `cannot read the agent log`: the call is wrong, not the verdict. Fix the path; send the agent nothing.
   - Item 7, exit 1 on a finished review: send the stderr line to the same agent (`SendMessage`) and ask for the same verdict, corrected, with no new investigation. An unreachable agent, an empty message, no JSON or a refusal: one fresh dispatch.
   - Item 7, `scope_ok: false` while item 6 exits 0: open its `unexpected_files`. A gitignored build output is a note, anything else is a finding.
   - Item 7, exit 2: the checker returned `NEEDS-DECISION`. Report the question as open.
   - Item 8, a `missing` cite: open it yourself and recheck that finding. The printed `(line N)` is the Nth string value of the verdict, not a line of the file, so search `verdict.json` for the cite. It is not proof of fabrication. `ambiguous-or-outside` means a `--root` is absent, or the path has a space or a non-Latin letter, which the script cannot read. Exit 2 is a usage error: note it and go on. This item never changes `pass` and never drops a finding.
-- **Tested:** 2026-12-26.
+- **Tested:** 2026-12-29.
 
 ## R4. Lenses
 
