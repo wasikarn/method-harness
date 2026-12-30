@@ -3,7 +3,7 @@
 # or the changed files at --level low). Source it, then, from the root of the
 # tree to lint, pipe it the repo-relative paths, one per line:
 #   git ls-files | run_lint
-# Checks: bash -n and shellcheck -S warning (when installed) on *.sh and git-hooks/*, py_compile on
+# Checks: bash -n and shellcheck -S warning (when installed) on *.sh and git-hooks/*, a compile check on
 # *.py and a JSON parse on *.json, markdown-rewrap.py on *.md, and the home-path ban on every listed
 # file. Paths that are not regular files are dropped. Exit 1 when any check fails. Bash 3.2.
 _GAUNTLET_LINT_LIB="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""lint-files.py [--prefix P] <file>... -- py_compile every .py and JSON-parse every .json in one
-python process (run-gauntlet.sh used to start python once per file). Every bad
-file is reported, not just the first (`python3 -m py_compile a b` stops at the first error).
+"""lint-files.py [--prefix P] <file>... -- compile every .py and JSON-parse every .json in one python
+process (run-gauntlet.sh used to start python once per file). Every bad file is reported, not just
+the first. Writes nothing.
 Exit 1 if any file failed."""
 import json
-import py_compile
 import sys
 
 args = sys.argv[1:]
@@ -18,12 +17,11 @@ for f in args:
             with open(f, encoding="utf-8") as fh:
                 json.load(fh)
         else:
-            py_compile.compile(f, doraise=True)
-    except py_compile.PyCompileError as e:
-        print(e.msg, file=sys.stderr)
-        rc = 1
-    except Exception as e:  # bad JSON, unreadable file, bad encoding
-        kind = "invalid JSON" if f.endswith(".json") else "py_compile failed"
+            # compile() in memory: py_compile writes __pycache__, which fails in a tree this run cannot write
+            with open(f, "rb") as fh:
+                compile(fh.read(), f, "exec", dont_inherit=True)
+    except Exception as e:  # bad JSON, bad Python, unreadable file, bad encoding
+        kind = "invalid JSON" if f.endswith(".json") else "Python does not compile"
         print(f"{prefix}{kind}: {f}: {e}", file=sys.stderr)
         rc = 1
 sys.exit(rc)

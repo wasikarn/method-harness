@@ -32,9 +32,7 @@ printf '[ -z "${LEVELS_FAIL:-}" ] || { echo "  FAIL: forced"; exit 1; }\n' >>"$R
 printf 'src/a.txt medium tests/scripts/test-a.sh\ndocs.md low\n' >"$R/scripts/gauntlet-rules.txt"
 echo a >"$R/src/a.txt"; echo d >"$R/docs.md"; echo x >"$R/src/unmapped.txt"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$S/claude"; chmod +x "$S/claude"
-# The lint layer's py_compile leaves __pycache__ behind; keep it out of the fixture's status.
-printf '__pycache__/\n' >"$R/.gitignore"
-g add .gitignore scripts tests src docs.md
+g add scripts tests src docs.md
 g commit -qm base
 BASE=$(g rev-parse HEAD)
 
@@ -80,6 +78,14 @@ if [ "$rc" -eq 1 ] && [ -z "$(ran)" ] && /usr/bin/grep -q '^FAIL  lint' <<<"$out
   ok "low fails on a badly rewrapped Markdown line and names it"
 else bad "low rewrap rc=$rc ran='$(ran)': $out"; fi
 g revert --no-edit HEAD >/dev/null
+
+# lint-files.py writes nothing, so lint passes in a tree it cannot write, and still names a syntax error.
+P=$(mktemp -d "$M/py.XXXXXX"); printf 'x = 1\n' >"$P/good.py"; printf 'x = (\n' >"$P/bad.py"; chmod 555 "$P"
+if out=$(env -u PYTHONPYCACHEPREFIX python3 "$ROOT/scripts/_lib/lint-files.py" "$P/good.py" 2>&1) && [ -z "$out" ]; then ok "lint of a good .py passes in a read-only folder"
+else bad "read-only good.py: $out"; fi
+if out=$(python3 "$ROOT/scripts/_lib/lint-files.py" "$P/bad.py" 2>&1) || ! /usr/bin/grep -q 'bad.py.*line 1' <<<"$out"; then bad "bad.py not named: $out"
+else ok "lint names a .py syntax error"; fi
+chmod 755 "$P"
 
 # GH #814: live progress. On (GAUNTLET_PROGRESS=1), each run's progress ends at its own total, computed before
 # any step: full 4 (validate, lint, 2 tests), low on docs 1 (lint), medium 3 (validate, lint, 1 test), and

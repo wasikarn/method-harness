@@ -9,7 +9,7 @@
 #             known-benign warning, "CLAUDE.md not loaded as project context" —
 #             true and intentional, since METHODOLOGY.md is what ships via hooks)
 #   lint      bash -n (+shellcheck if installed) on tracked .sh,
-#             py_compile on tracked .py, JSON parse on tracked .json
+#             a compile check on tracked .py, JSON parse on tracked .json
 #             (2 jobs at a time; py+json in one python process)
 #   tests     every tests/hooks/*.sh on disk + tests/skills/**/test*.sh
 #             + tests/scripts/*.sh + tests/evals/*.sh + tests/skills/memory-lint python tests;
