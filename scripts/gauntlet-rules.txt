@@ -5,7 +5,7 @@
 # Every rule that matches a path counts: the path gets the highest of their levels and all their tests.
 # SELF in a test list stands for the changed path itself (a changed test file runs itself).
 # WHOLE-REPO in place of the path pattern names tests that scan the repo's own files, so any change can
-# fail them: every medium plan runs them, low and full plans ignore the line, and it maps no path.
+# fail them: every --level medium run includes them, also over a low plan. It maps no path; low runs no test.
 # A path no rule matches gives full, and the plan takes the highest level over all changed paths.
 # Tests come from the real layout: the files under tests/ that read or run the changed file.
 

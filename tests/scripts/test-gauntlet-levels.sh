@@ -106,5 +106,18 @@ if /usr/bin/grep -qE '^gauntlet: \[ *[0-9]+/4 +[0-9]+%\] FAIL  tests/scripts/tes
 else bad "no FAIL progress line: $out"; fi
 if [ "$last" = "failing: tests/scripts/test-b.sh" ]; then ok "with progress on, the last line is still the failing: list (GH #387)"; else bad "last line: '$last'"; fi
 
+# WHOLE-REPO tests run at every --level medium, also when the plan itself is low; --level low still runs none.
+printf 'WHOLE-REPO medium tests/scripts/test-b.sh\n' >>"$R/scripts/gauntlet-rules.txt"; g commit -qam "whole-repo rule"
+H=$(g rev-parse HEAD); echo d4 >>"$R/docs.md"; g commit -qam docs4
+reset; gauntlet --level medium --plan "$H"
+if [ "$rc" -eq 0 ] && [ "$(ran)" = "b " ]; then ok "medium over a low plan runs the WHOLE-REPO tests"
+else bad "medium over low rc=$rc ran='$(ran)': $out"; fi
+reset; gauntlet --level low --plan "$H"
+if [ "$rc" -eq 0 ] && [ -z "$(ran)" ]; then ok "low runs no WHOLE-REPO test"; else bad "low whole-repo rc=$rc ran='$(ran)': $out"; fi
+echo a4 >>"$R/src/a.txt"; g commit -qam src4
+reset; gauntlet --level medium --plan "$H"
+if [ "$rc" -eq 0 ] && [ "$(ran)" = "a b " ]; then ok "medium runs the planned test and the WHOLE-REPO one"
+else bad "medium whole-repo rc=$rc ran='$(ran)': $out"; fi
+
 echo "self-test: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

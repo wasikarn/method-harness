@@ -88,6 +88,10 @@ for f in .claude-plugin/plugin.json skills/workflow/ideate/SKILL.md; do
 done
 if [ -z "$(own_tests_of "$(plan .claude-plugin/plugin.json)")" ]; then ok "a path with no tests of its own gets only the WHOLE-REPO ones"
 else bad "plugin.json: $(plan .claude-plugin/plugin.json)"; fi
+# A low plan lists them apart, for --level medium over it.
+out=$(plan docs/reference/repo-gotchas.md)
+if [ "$(sed -n 's/^medium-test: //p' <<<"$out")" = "$whole" ]; then ok "a low plan lists the WHOLE-REPO tests as medium-test only"
+else bad "low medium-test: $out"; fi
 # The keyword is no path pattern: a file of that name is still unmapped.
 out=$(plan WHOLE-REPO)
 if [ "$(level_of "$out")" = full ] && [ -z "$(tests_of "$out")" ]; then ok "a path named WHOLE-REPO is unmapped, so full"

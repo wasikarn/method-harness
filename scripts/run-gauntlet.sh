@@ -18,7 +18,7 @@
 #             no layer runs (GH #448).
 # A plain test runner: a person or CI runs it; nothing blocks a commit, push or merge on it.
 # --level low|medium --plan <base> (GH #749) runs the level scripts/gauntlet-plan.sh <base> picks, before a
-# PR: low lints the changed files; medium adds validate and only the planned tests. A level
+# PR: low lints the changed files; medium adds validate and only the planned tests (always the WHOLE-REPO ones). A level
 # below the plan's is refused.
 # Live progress (GH #814, scripts/_lib/gauntlet-progress.sh) goes to stderr as plain lines: a step count, a
 # "[done/total pct%] PASS|FAIL <step> (time)" line as each layer or test file finishes, a heartbeat after 30 s
@@ -78,7 +78,7 @@ case "$(printf '%s\n' "$plan" | sed -n 's/^level: //p'):$level" in
     printf '%s\n' "$plan" | /usr/bin/grep -E '^(level|reason):' >&2
     exit 2 ;;
 esac
-[ "$level" = full ] || plan_tests=$(printf '%s\n' "$plan" | sed -n 's/^test: //p')
+[ "$level" = full ] || plan_tests=$(printf '%s\n' "$plan" | sed -nE 's/^(medium-)?test: //p')
 # tests/scripts/test-pipefail-grep-q-lint.sh parses every shell file with shfmt; say so up front.
 # Run with no files, the scanner checks only its shfmt (on PATH, and it finds the race in
 # `x | grep -q y`): a version check passes Ubuntu 24.04's apt 3.8.0, whose operators are numbers.
