@@ -68,10 +68,9 @@ diff afterward:
 - **The mutation** that would prove a test vacuous or a guard load-bearing (delete the guard →
   the test must fail).
 - **The query** that would confirm a state you're reasoning about (a `SELECT` on *staging* for a
-  column's existence or a row count). Never propose or run a query against production. A verifier
-  that reasoned about an abstract `git merge-tree` instead of the real diff + live state went
-  blind and cleared a real deleted-migration bug — so state the concrete check that would have
-  caught it, and let it be run where it's safe to run.
+  column's existence or a row count). Never propose or run a query against production. Reason from
+  the real diff and live state, not an abstract `git merge-tree`; state the concrete check that
+  would settle it, and let it be run where it's safe to run.
 
 ## Escalate every candidate to an earned severity (hard output contract)
 
