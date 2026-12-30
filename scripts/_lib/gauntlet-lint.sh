@@ -4,8 +4,8 @@
 # tree to lint, pipe it the repo-relative paths, one per line:
 #   git ls-files | run_lint
 # Checks: bash -n and shellcheck -S warning (when installed) on *.sh and git-hooks/*, py_compile on
-# *.py and a JSON parse on *.json, and the home-path ban on every listed file. Paths that are not regular files are
-# dropped. Exit 1 when any check fails. Bash 3.2.
+# *.py and a JSON parse on *.json, markdown-rewrap.py on *.md, and the home-path ban on every listed
+# file. Paths that are not regular files are dropped. Exit 1 when any check fails. Bash 3.2.
 _GAUNTLET_LINT_LIB="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 _lint_existing() { local f; while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done; return 0; }
@@ -29,6 +29,8 @@ run_lint() {
   fi
   # One python process for every .py and .json, instead of one per file.
   _lint_pick '[.]py$|[.]json$' "$all" | xargs -0 -r python3 "$_GAUNTLET_LINT_LIB/lint-files.py" || rc=1
+  _lint_pick '[.]md$' "$all" | xargs -0 -r python3 "$_GAUNTLET_LINT_LIB/markdown-rewrap.py" \
+    || { echo "Markdown check failed. A file:line above opens a block inside a paragraph: rewrap so the marker stays mid-line, or add a blank line before a real heading"; rc=1; }
   # Home-path ban on every listed file .
   # Env goes on xargs, not after it: BSD xargs treats `LC_ALL=C` as the command (exit 127,
   # once swallowed by 2>/dev/null). Hits are captured because xargs exits 123 on any batch

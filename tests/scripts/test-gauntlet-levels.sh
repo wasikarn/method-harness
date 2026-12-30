@@ -23,7 +23,7 @@ g() { git -C "$R" "$@"; }
 
 mkdir -p "$R/scripts/_lib" "$R/tests/_lib" "$R/tests/scripts" "$R/src"
 cp "$ROOT/scripts/run-gauntlet.sh" "$ROOT/scripts/gauntlet-plan.sh" "$R/scripts/"
-for f in gauntlet-lint.sh gauntlet-progress.sh stray-procs.sh lint-files.py tmp-delete.sh; do cp "$ROOT/scripts/_lib/$f" "$R/scripts/_lib/"; done
+for f in gauntlet-lint.sh gauntlet-progress.sh stray-procs.sh lint-files.py markdown-rewrap.py tmp-delete.sh; do cp "$ROOT/scripts/_lib/$f" "$R/scripts/_lib/"; done
 cp "$ROOT/tests/_lib/pipe_into_grep_q.py" "$R/tests/_lib/"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$R/scripts/check-observer-contract.sh"
 # test-b fails under LEVELS_FAIL=1 (GH #814: a failing step); each records what GAUNTLET_PROGRESS it saw.
@@ -73,6 +73,13 @@ D=$(g rev-parse HEAD); echo d2 >>"$R/docs.md"; g commit -qam docs
 reset; gauntlet --level low --plan "$D"
 if [ "$rc" -eq 0 ] && [ -z "$(ran)" ] && /usr/bin/grep -q '^PASS  lint' <<<"$out"; then ok "low on a docs plan lints only"
 else bad "low docs rc=$rc ran='$(ran)': $out"; fi
+# The lint layer reads a changed .md for a block marker that splits a paragraph.
+D=$(g rev-parse HEAD); printf 'a redirect wrapped as\n>/dev/null keeps going\n' >>"$R/docs.md"; g commit -qam rewrap
+reset; gauntlet --level low --plan "$D"
+if [ "$rc" -eq 1 ] && [ -z "$(ran)" ] && /usr/bin/grep -q '^FAIL  lint' <<<"$out" && /usr/bin/grep -q 'docs.md:[0-9]*: >/dev/null' <<<"$out"; then
+  ok "low fails on a badly rewrapped Markdown line and names it"
+else bad "low rewrap rc=$rc ran='$(ran)': $out"; fi
+g revert --no-edit HEAD >/dev/null
 
 # GH #814: live progress. On (GAUNTLET_PROGRESS=1), each run's progress ends at its own total, computed before
 # any step: full 4 (validate, lint, 2 tests), low on docs 1 (lint), medium 3 (validate, lint, 1 test), and
