@@ -137,4 +137,4 @@ attempt now re-checks `status` after the first transaction's commit, sees `'char
 
 ## Handoffs
 
-Code-level error-handling audit behind the Reliability Posture checklist: `docs/reference/silent-failure-review.md`.
+Code-level error-handling audit behind the Reliability Posture checklist: `docs/reference/silent-failure-review.md` in the method-harness repo.

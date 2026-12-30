@@ -122,7 +122,7 @@ cover both lenses.
 ### Severity anchors
 
 A severity label with no worked example is a guess wearing a rubric; anchoring is shown to raise
-judge consistency, not established to raise correctness (`docs/reference/rubric-anchoring-evidence.md`).
+judge consistency, not established to raise correctness (`docs/reference/rubric-anchoring-evidence.md` in the method-harness repo).
 Anchor each tier to the plan-review question it answers, not a vibe:
 
 - **Critical**: the plan ships broken or irreversible if this isn't fixed first — data loss, a
