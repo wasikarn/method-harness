@@ -10,11 +10,12 @@ every test under `tests/`. Nothing runs it for you: there are no git hooks, no C
 (owner order, 2026-11-30). Run it on a clean tree before merging a change that can break something.
 
 Gauntlet levels (GH #749): `low` lints the changed files; `medium` adds validate and
-only the tests the change can reach; `full` is the whole gauntlet. `bash scripts/run-gauntlet.sh
+the tests the change can reach, plus the ones that scan the whole repo; `full` is the whole gauntlet. `bash scripts/run-gauntlet.sh
 --level medium --plan origin/develop` asks `scripts/gauntlet-plan.sh origin/develop` for the level and
 tests of the committed changes since then (uncommitted edits are not planned). The plan maps each
 changed path through `scripts/gauntlet-rules.txt` (`<glob> <level> [tests...]`; every matching rule
-counts, `SELF` is the changed test file itself). A path no rule matches, and shared code
+counts, `SELF` is the changed test file itself). Its `WHOLE-REPO` lines name the tests that read files
+all over the repo; every `medium` plan runs them, so a new test of that kind goes there. A path no rule matches, and shared code
 (`tests/_lib/`, `scripts/_lib/`, `run-gauntlet.sh`, `hooks/*.json`), gives `full`; the highest level
 wins. A `--level` below the plan's is refused, a higher one runs.
 

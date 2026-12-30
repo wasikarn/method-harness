@@ -17,6 +17,9 @@ plan() { (cd "$ROOT" && printf '%s\n' "$@" | bash "$PLAN" -); }
 level_of() { printf '%s\n' "$1" | sed -n 's/^level: //p'; }
 tests_of() { printf '%s\n' "$1" | sed -n 's/^test: //p'; }
 NL=$'\n'
+# The WHOLE-REPO tests the real rules name: every medium plan carries them, so rows about one path's own tests drop them.
+whole=$(awk '$1 == "WHOLE-REPO" { for (i = 3; i <= NF; i++) print $i }' "$ROOT/scripts/gauntlet-rules.txt" | LC_ALL=C sort)
+own_tests_of() { tests_of "$1" | LC_ALL=C comm -23 - <(printf '%s\n' "$whole"); }
 has_test() { case "$NL$(tests_of "$1")$NL" in *"$NL$2$NL"*) return 0 ;; esac; return 1; }
 
 # 1. docs and *.md only: low, nothing to test.
@@ -55,7 +58,7 @@ else bad "sensor + unmapped: $out"; fi
 
 # SELF: a changed test file runs itself; a deleted one is not selected.
 out=$(plan tests/scripts/test-gauntlet-levels.sh tests/scripts/test-gone-forever.sh)
-if [ "$(tests_of "$out")" = tests/scripts/test-gauntlet-levels.sh ]; then ok "a changed test file selects itself, a deleted one nothing"
+if [ "$(own_tests_of "$out")" = tests/scripts/test-gauntlet-levels.sh ]; then ok "a changed test file selects itself, a deleted one nothing"
 else bad "SELF: $out"; fi
 
 # Files a test reads outside its own area: the ideate-run graders, and the plan, which test-gauntlet-levels.sh runs.
@@ -66,6 +69,29 @@ for f in scripts/gauntlet-plan.sh scripts/gauntlet-rules.txt; do
   out=$(plan "$f")
   if has_test "$out" tests/scripts/test-gauntlet-levels.sh; then ok "$f selects test-gauntlet-levels.sh"; else bad "$f: $out"; fi
 done
+
+# WHOLE-REPO: tests that scan the repo's own files run at every medium plan, whatever path changed.
+for t in tests/scripts/test-git-env-unset-lint.sh tests/scripts/test-markdown-rewrap-block-lint.sh \
+  tests/scripts/test-pipefail-grep-q-lint.sh tests/scripts/test-trash-empty-guard-lint.sh \
+  tests/skills/test-skill-dir-paths-resolve.sh; do
+  if /usr/bin/grep -qxF "$t" <<<"$whole"; then ok "WHOLE-REPO names $t"; else bad "WHOLE-REPO does not name $t"; fi
+done
+for t in $whole; do
+  if [ -f "$ROOT/$t" ]; then ok "WHOLE-REPO test exists: $t"; else bad "WHOLE-REPO names a missing file: $t"; fi
+done
+# .claude-plugin/* names no test of its own, so its plan is exactly the WHOLE-REPO list.
+for f in .claude-plugin/plugin.json skills/workflow/ideate/SKILL.md; do
+  out=$(plan "$f")
+  if [ "$(level_of "$out")" = medium ] && [ -n "$whole" ] && [ -z "$(tests_of "$out" | LC_ALL=C comm -13 - <(printf '%s\n' "$whole"))" ]; then
+    ok "a medium plan ($f) selects every WHOLE-REPO test"
+  else bad "WHOLE-REPO tests missing from the plan for $f: $out"; fi
+done
+if [ -z "$(own_tests_of "$(plan .claude-plugin/plugin.json)")" ]; then ok "a path with no tests of its own gets only the WHOLE-REPO ones"
+else bad "plugin.json: $(plan .claude-plugin/plugin.json)"; fi
+# The keyword is no path pattern: a file of that name is still unmapped.
+out=$(plan WHOLE-REPO)
+if [ "$(level_of "$out")" = full ] && [ -z "$(tests_of "$out")" ]; then ok "a path named WHOLE-REPO is unmapped, so full"
+else bad "path WHOLE-REPO: $out"; fi
 
 # The <base> form diffs <base>...HEAD in a git repo, with its own rules file at the top.
 source "$ROOT/tests/_lib/harness.sh"

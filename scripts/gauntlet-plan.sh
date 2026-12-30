@@ -4,9 +4,10 @@
 # holds `..`, or one path per line on stdin with `-`) and maps each through scripts/gauntlet-rules.txt
 # at the top of this checkout. Prints, from that top:
 #   level: low|medium|full    the highest level over all paths; a path no rule matches gives full
-#   test: <file>              each test file the rules select (none at full: full runs every test)
+#   test: <file>              each test file the rules select, at medium also the WHOLE-REPO ones
+#                             (none at full: full runs every test)
 #   changed: <path>           each changed path (the lint input)
-#   reason: ...               one line per rule that fired, and one per unmapped path
+#   reason: ...               one line per rule that fired, one per unmapped path, one per WHOLE-REPO line at medium
 # run-gauntlet.sh --level <level> --plan <base> runs the plan.
 # Exit 2 on a bad argument, a missing rules file or a failed git diff. Bash 3.2.
 set -uo pipefail
@@ -32,7 +33,7 @@ while IFS= read -r p; do
   [ -n "$p" ] || continue
   hit=0
   while read -r pat lvl rest; do
-    case $pat in '' | '#'*) continue ;; esac
+    case $pat in '' | '#'* | WHOLE-REPO) continue ;; esac
     # shellcheck disable=SC2254 # the rule's pattern is a glob on purpose
     case $p in $pat) ;; *) continue ;; esac
     r=$(rank "$lvl")
@@ -50,6 +51,17 @@ while IFS= read -r p; do
   done <"$rules"
   [ "$hit" = 1 ] || { best=3; reasons="${reasons}reason: $p is unmapped -> full$NL"; }
 done <<<"$paths"
+
+# Tests that scan the repo's own files: no changed path can rule them out, so every medium plan runs them.
+if [ "$best" -eq 2 ]; then
+  while read -r pat lvl rest; do
+    [ "$pat" = WHOLE-REPO ] || continue
+    for t in $rest; do
+      [ -f "$t" ] && add_once tests "$t"
+    done
+    reasons="${reasons}reason: WHOLE-REPO -> $lvl ($rest)$NL"
+  done <"$rules"
+fi
 
 case $best in 0 | 1) echo "level: low" ;; 2) echo "level: medium" ;; *) echo "level: full" ;; esac
 [ "$best" -ge 3 ] || printf '%s' "$tests" | LC_ALL=C sort | sed 's/^/test: /'
