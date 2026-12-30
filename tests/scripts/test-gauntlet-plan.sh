@@ -65,6 +65,11 @@ else bad "SELF: $out"; fi
 out=$(plan evals/ideate-run/graders/x.md)
 if has_test "$out" tests/skills/test-ideate-critic-default.sh; then ok "an ideate-run eval change selects test-ideate-critic-default.sh"
 else bad "ideate-run: $out"; fi
+# judge-models.tsv names eval cases, so an edit of it or of any case can break the check of the real file.
+for f in evals/judge-models.tsv evals/ideate-run/prompt.md; do
+  out=$(plan "$f")
+  if has_test "$out" tests/scripts/test-eval-judge-models.sh; then ok "$f selects test-eval-judge-models.sh"; else bad "$f: $out"; fi
+done
 for f in scripts/gauntlet-plan.sh scripts/gauntlet-rules.txt; do
   out=$(plan "$f")
   if has_test "$out" tests/scripts/test-gauntlet-levels.sh; then ok "$f selects test-gauntlet-levels.sh"; else bad "$f: $out"; fi

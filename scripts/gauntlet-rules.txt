@@ -51,7 +51,7 @@ scripts/cloud-setup.sh            low
 # Skills and agents: the skill's own tests plus the eval checks; the audit runs at medium anyway.
 skills/*                          medium tests/evals/test*.sh
 agents/*                          medium tests/evals/test*.sh tests/scripts/test-eval-fold.sh
-evals/*                           medium tests/evals/test*.sh tests/scripts/test-eval-fold.sh
+evals/*                           medium tests/evals/test*.sh tests/scripts/test-eval-fold.sh tests/scripts/test-eval-judge-models.sh
 evals/ideate-run/*                medium tests/skills/test-ideate-critic-default.sh
 skills/*/learn/*                  medium tests/skills/learn/test*.sh tests/scripts/test-transcript-user-turns.sh tests/skills/test-idea-audit-memory-dir.sh
 skills/*/memory-lint/*            medium tests/skills/memory-lint/test_*.py tests/hooks/test-memory-health-nudge.sh
