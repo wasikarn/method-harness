@@ -33,7 +33,7 @@ Return ONLY one JSON object, nothing before the `{` or after the `}`:
  "pass": <true when you found no defect>,
  "findings": [{"summary": "<[P1|P2|P3] what is wrong and what triggers it>", "evidence": "<path:line or `command`>"}],
  "checked": [{"claim": "<a claim you verified>", "evidence": "<path:line or `command`>"}],
- "scope_ok": <true when no file changed during your run>,
+ "scope_ok": <true when no file in the scope list changed during your run; a change elsewhere is not this field>,
  "unexpected_files": [<paths you changed>]}
 - Exactly these keys at every level; severity goes in `summary` as a [P1]-style prefix.
 - Every `evidence`, in findings and checked alike, holds a `path:line` or a backticked command,

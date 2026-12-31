@@ -62,7 +62,10 @@ operator as an open question. `pass: false` **with evidenced findings is a succe
 **On any other outcome, retry once** (R3 says when to ask the same agent and when to dispatch afresh).
 **No valid result, or still unstable after that retry, hard-forces the Final Verdict to fail,
 reason "verification incomplete"**, over any rubric total. Say this means the audit could not
-verify the work, not that the work is wrong.
+verify the work, not that the work is wrong. Such a report gives no rubric score. It lists
+the defects you found yourself, and with none it says "not checked", never "no findings": your own pass is not
+the blind one. When only a busy machine or a usage limit stopped the checker, set one wake-up to dispatch it
+later, and say when it runs.
 
 **Check the citations exist (report-only)** with `scripts/_lib/citation_exists.py`. Report "citations exist: N of M"
 (never "verified") under Final output item 4. It never changes `pass` and never drops a finding.
@@ -112,7 +115,7 @@ override wins over the total; total and pass/fail are copied from `weighted-scor
 `sensitivity.verdictStable` is `false`, add the fragility clause **after** the pass/fail word
 (R2). Then:
 
-1. Baseline score (per dimension, weighted total)
+1. Baseline score (per dimension, weighted total); on the hard-fail override, items 1 and 5 say "not scored"
 2. Findings, each marked by source (step 3's checker, a lens by name, step 6's pass when it ran, or your own)
 3. Changes made, each with its failure class
 4. Verification evidence (commands and exit codes)
