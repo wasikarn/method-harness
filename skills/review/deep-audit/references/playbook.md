@@ -93,7 +93,7 @@ result is an answer, not a reason for another reviewer. When to stop a run that 
 
 | Outcome | Verdict |
 |---|---|
-| No accepted checker verdict after the retry | fail, "verification incomplete", no score shown |
+| No accepted checker verdict after the retry | fail, "verification incomplete", no-verdict form of SKILL.md § Final output |
 | A lens could not run | the total decides; name the lens under Remaining risks |
 | The whole-picture pass was due and did not run | the total decides; say it did not run |
 | Total passes, `verdictStable` is false | pass, with the fragility clause |

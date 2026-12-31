@@ -30,11 +30,11 @@ to 12-04 were these shapes: prose evidence, an extra `severity` or `summary` key
 ## Output
 Return ONLY one JSON object, nothing before the `{` or after the `}`:
 {"contract_version": 1,
- "pass": <true when you found no defect>,
+ "pass": <true when you found no defect and unexpected_files is empty>,
  "findings": [{"summary": "<[P1|P2|P3] what is wrong and what triggers it>", "evidence": "<path:line or `command`>"}],
  "checked": [{"claim": "<a claim you verified>", "evidence": "<path:line or `command`>"}],
  "scope_ok": <true when no file in the scope list changed during your run; a change elsewhere is not this field>,
- "unexpected_files": [<paths you changed>]}
+ "unexpected_files": [<every path you changed, in or out of the scope list>]}
 - Exactly these keys at every level; severity goes in `summary` as a [P1]-style prefix.
 - Every `evidence`, in findings and checked alike, holds a `path:line` or a backticked command,
   then what it showed. A web page is a backticked `curl -sL <url>`. Prose alone is rejected.
