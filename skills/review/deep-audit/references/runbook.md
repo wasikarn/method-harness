@@ -82,7 +82,8 @@ python3 <mh>/scripts/_lib/weighted-score.py < <work>/scores.json
   - Item 6, exit 1 (it lists `changed:`, `appeared:`, `disappeared:`) or exit 2 (no usable manifest): list the scope again (R1 item 5), snapshot, and run the checker once more.
   - Item 7, exit 1 with `usage:` or `cannot read the agent log`: the call is wrong, not the verdict. Fix the path; send the agent nothing.
   - Item 7, exit 1 on a finished review: send the stderr line to the same agent (`SendMessage`) and ask for the same verdict, corrected, with no new investigation. An unreachable agent, an empty message, no JSON or a refusal: one fresh dispatch.
-  - `unexpected_files` not empty, or `scope_ok: false` while item 6 exits 0, whatever item 7's exit code: open each path. A cache or gitignored build output is a note, anything else is a finding. Only when item 7 exited 0, `pass: false` with no findings and only such notes counts as a clean pass.
+  - `scope_ok: false` while item 6 exits 0: a scope file changed and changed back during the run, so nobody knows which bytes were read. One fresh dispatch.
+  - `unexpected_files` not empty, whatever item 7's exit code: open each path. A cache, a gitignored build output or the checker's own temp file outside the repo is a note, anything else is a finding. Only when item 7 exited 0 with `scope_ok: true`, `pass: false` with no findings and only such notes counts as a clean pass.
   - Item 7, exit 2: the checker returned `NEEDS-DECISION`. Report the question as open.
   - Item 8, a `missing` cite: open it yourself and recheck that finding. The printed `(line N)` is the Nth string value of the verdict, not a line of the file, so search `verdict.json` for the cite. It is not proof of fabrication. `ambiguous-or-outside` means a `--root` is absent, or the path has a space or a non-Latin letter, which the script cannot read. Exit 2 is a usage error: note it and go on. This item never changes `pass` and never drops a finding.
 - **Tested:** 2026-12-29.
@@ -154,7 +155,7 @@ and the test that pins it are one. A test of the very behaviour the fix changes,
 
 ## R8. Report
 
-1. Score again (R2) with evidence from after the fixes only.
+1. Score again (R2) with evidence from after the fixes only. In the no-verdict form, skip this.
 2. Check your own report before sending it: re-run the command behind each number and each "fixed". When this machine has a claim checker (its global instructions name it, such as `claim-check <file>`), run the claims through it and paste its output.
 3. Write the report in the shape of `../SKILL.md` § Final output.
 4. Push only when the request or the repo's rules say so. Then confirm the remote has it: `git -C <repo> fetch`, and `git -C <repo> rev-parse HEAD '@{upstream}'` prints one SHA twice.

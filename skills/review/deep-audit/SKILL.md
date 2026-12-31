@@ -62,8 +62,8 @@ operator as an open question. `pass: false` **with evidenced findings is a succe
 **On any other outcome, retry once** (R3 says when to ask the same agent and when to dispatch afresh).
 **No valid result, or still unstable after that retry, hard-forces the Final Verdict to fail,
 reason "verification incomplete"**, over any rubric total. Say this means the audit could not
-verify the work, not that the work is wrong. Fix the defects you found yourself (steps 4 and 5), skip step 7,
-and report in the **no-verdict form** of Final output.
+verify the work, not that the work is wrong. Fix every finding you do have, whatever its source
+(steps 4 to 6), then report in the **no-verdict form** of Final output.
 
 **Check the citations exist (report-only)** with `scripts/_lib/citation_exists.py`. Report "citations exist: N of M"
 (never "verified") under Final output item 4. It never changes `pass` and never drops a finding.
@@ -103,6 +103,7 @@ A dispatch that failed did not run: report it so, never as clean or skipped.
 
 ## 7. Re-score on the same rubric (R2)
 
+Without an accepted checker verdict, skip this step whichever line sent you here.
 Report before, after, absolute delta and percentage per dimension and overall (near a zero
 baseline, delta only). Only post-change evidence beating the baseline counts; say why when unmoved.
 
@@ -124,12 +125,12 @@ override wins over the total; total and pass/fail are copied from `weighted-scor
 
 **No-verdict form**, whenever step 3's override holds, step 5's re-run of the checker included. Line one is
 "fail, verification incomplete" with the reason, and the report shows no rubric number anywhere: no dimension,
-total, delta or range. Items 1 and 5 say "not scored". Item 2 keeps every finding an earlier accepted checker or
-lens gave, with the revision it saw, adds the defects you found yourself, and says which revision went unchecked. With
-neither it says "not checked", never "no findings": your own pass is not the blind one.
+total, delta or range. Items 1 and 5 say "not scored". Item 2 keeps every finding from any source it names,
+with the revision that source saw, and says which revision went unchecked. With none
+it says "not checked", never "no findings": your own pass is not the blind one.
 
 When only a busy machine or a usage limit stopped the checker, set one wake-up if this host gives you a scheduler you may
-use and the scope outlasts R8's cleanup. Its prompt names the repo folder, the commit range, and each uncommitted path or
-path outside git with its `sha256`, to compare before the review. Say when it runs. Otherwise say "checker not scheduled".
+use and every change in the repo is committed on a branch that stays. Its prompt names the repo's main
+checkout (R8 deletes this run's worktree), the commit range, and each path outside git with its `sha256`, to compare before the review. Say when it runs. Otherwise say "checker not scheduled".
 
 Write it for a reader who did not watch the session.

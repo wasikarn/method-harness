@@ -30,7 +30,7 @@ to 12-04 were these shapes: prose evidence, an extra `severity` or `summary` key
 ## Output
 Return ONLY one JSON object, nothing before the `{` or after the `}`:
 {"contract_version": 1,
- "pass": <true when you found no defect and unexpected_files is empty>,
+ "pass": <true when you found no defect, scope_ok is true and unexpected_files is empty>,
  "findings": [{"summary": "<[P1|P2|P3] what is wrong and what triggers it>", "evidence": "<path:line or `command`>"}],
  "checked": [{"claim": "<a claim you verified>", "evidence": "<path:line or `command`>"}],
  "scope_ok": <true when no file in the scope list changed during your run; a change elsewhere is not this field>,
