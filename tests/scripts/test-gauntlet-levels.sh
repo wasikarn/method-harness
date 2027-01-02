@@ -32,6 +32,8 @@ printf '[ -z "${LEVELS_FAIL:-}" ] || { echo "  FAIL: forced"; exit 1; }\n' >>"$R
 printf 'src/a.txt medium tests/scripts/test-a.sh\ndocs.md low\n' >"$R/scripts/gauntlet-rules.txt"
 echo a >"$R/src/a.txt"; echo d >"$R/docs.md"; echo x >"$R/src/unmapped.txt"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$S/claude"; chmod +x "$S/claude"
+# A failing run keeps its log folder on purpose: put it in $M, which is deleted at the end. macOS mktemp ignores TMPDIR without a template.
+printf '#!/usr/bin/env bash\n[ "$*" != -d ] || set -- -d "$LEVELS_MARK/log.XXXXXX"\nexec "%s" "$@"\n' "$(type -P mktemp)" >"$S/mktemp"; chmod +x "$S/mktemp"
 g add scripts tests src docs.md
 g commit -qm base
 BASE=$(g rev-parse HEAD)
